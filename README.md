@@ -33,7 +33,7 @@ Outros programas (o Companion, por exemplo) comandam o motor pela API: ver `docs
 
 ## Compilar
 
-Precisa do Visual Studio 2022 Build Tools (C++), do Windows SDK e do Qt 6.8 (com `qtwebsockets` e `qthttpserver`). Os caminhos estão em `scripts\env.bat`.
+Precisa do Visual Studio 2022 Build Tools (C++), do Windows SDK e do Qt 6.8 (com `qtwebsockets`). Os caminhos estão em `scripts\env.bat`.
 
 ```
 scripts\build.bat      compila para build\

@@ -30,7 +30,7 @@ class LayerStack {
 
   void take(int layer, std::shared_ptr<const Scene> scene, FieldValues fields);     // qualquer estado → In, t = 0
   void out(int layer);                                                              // In/Hold → Out; Empty e Out não mudam
-  void update(int layer, FieldValues fields);                                       // só em In/Hold
+  void update(int layer, FieldValues fields);                                       // só em In/Hold; junta aos campos que já lá estão
   void clear(int layer);                                                            // imediato
   void clearAll();
   void restore(int layer, std::shared_ptr<const Scene> scene, FieldValues fields);  // direto para Hold

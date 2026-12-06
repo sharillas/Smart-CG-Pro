@@ -36,6 +36,7 @@ class FrameLoop {
   std::uint64_t stateVersion() const;                // sobe quando as camadas ou as saídas mudam
   std::vector<std::uint8_t> programPng(int width);   // o programa sobre xadrez; espera pelo frame seguinte; vazio se falhar
   bool deviceLost() const;
+  std::uint64_t framesDelivered() const;             // total de frames feitos; se parar de subir, o render parou
 
  private:
   struct Impl;

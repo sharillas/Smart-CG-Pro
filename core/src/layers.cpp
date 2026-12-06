@@ -58,7 +58,9 @@ void LayerStack::out(int layer) {
 void LayerStack::update(int layer, FieldValues fields) {
   LayerSlot& s = slot(layer);
   if (s.state != LayerState::In && s.state != LayerState::Hold) return;
-  s.fields = std::move(fields);
+  if (fields.empty()) return;
+  // Os campos que não vêm no pedido ficam como estavam.
+  for (auto& [id, value] : fields) s.fields.insert_or_assign(id, std::move(value));
   s.revision = nextRevision_++;
 }
 

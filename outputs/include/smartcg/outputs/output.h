@@ -21,6 +21,7 @@ class IOutput {
   virtual std::string name() const = 0;
   virtual OutputContent content() const = 0;
   virtual FrameRate rate() const = 0;
+  virtual int displayIndex() const { return 0; }  // número do ecrã; 0 se a saída não for um ecrã
 
   virtual bool start() = 0;
   virtual void stop() = 0;

@@ -3,51 +3,41 @@
 // Um motor a fingir, para testar o cliente do Studio sem gráfica: responde a tudo com {"ok":true},
 // guarda o último pedido e envia pelo WebSocket os estados que lhe mandarem.
 
-#include <QHttpServer>
-#include <QHttpServerRequest>
-#include <QHttpServerResponse>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QList>
-#include <QTcpServer>
 #include <QTest>
 #include <QWebSocket>
 #include <QWebSocketServer>
 
 #include <memory>
 
+#include "http_server.h"
+
 class FakeEngine {
  public:
   // port 0: escolhe duas portas livres seguidas (REST e WebSocket).
   explicit FakeEngine(int port = 0) {
-    using Method = QHttpServerRequest::Method;
-    http_.route(QStringLiteral("/api/<arg>"), Method::Get | Method::Post, [this](const QString&, const QHttpServerRequest& request) {
-      lastPath_ = request.url().path();
-      lastBody_ = QJsonDocument::fromJson(request.body()).object();
+    http_.setFallback([this](const smartcg::HttpRequest& request) {
+      lastPath_ = QString::fromStdString(request.path);
+      lastBody_ = QJsonDocument::fromJson(QByteArray::fromStdString(request.body)).object();
       requests_++;
       if (failStatus_ != 0) {
-        const auto status = static_cast<QHttpServerResponder::StatusCode>(failStatus_);
+        const int status = failStatus_;
         failStatus_ = 0;
-        return QHttpServerResponse(QByteArrayLiteral("application/json"), failBody_, status);
+        return smartcg::HttpReply{status, "application/json", failBody_};
       }
       if (lastPath_ == QLatin1String("/api/scenes"))
-        return QHttpServerResponse(QByteArrayLiteral("application/json"),
-                                   QByteArrayLiteral(R"({"scenes":[{"id":"oraculo","name":"Oráculo","defaultLayer":10,"fields":[]}]})"));
+        return smartcg::HttpReply{200, "application/json", R"({"scenes":[{"id":"oraculo","name":"Oráculo","defaultLayer":10,"fields":[]}]})"};
       if (lastPath_ == QLatin1String("/api/displays"))
-        return QHttpServerResponse(QByteArrayLiteral("application/json"),
-                                   QByteArrayLiteral(R"({"displays":[{"index":1,"name":"A","width":1920,"height":1080,"refreshHz":50,"primary":true}]})"));
-      return QHttpServerResponse(QByteArrayLiteral("application/json"), QByteArrayLiteral(R"({"ok":true})"));
+        return smartcg::HttpReply{200, "application/json", R"({"displays":[{"index":1,"name":"A","width":1920,"height":1080,"refreshHz":50,"primary":true}]})"};
+      return smartcg::HttpReply{200, "application/json", R"({"ok":true})"};
     });
 
     for (int attempt = 0; attempt < 50 && port_ == 0; attempt++) {
-      auto tcp = std::make_unique<QTcpServer>();
-      if (!tcp->listen(QHostAddress::LocalHost, static_cast<quint16>(port))) continue;
-      const int candidate = tcp->serverPort();
-      if (!sockets_.listen(QHostAddress::LocalHost, static_cast<quint16>(candidate + 1))) continue;
-      if (http_.bind(tcp.get())) {
-        tcp.release();
-        port_ = candidate;
-      }
+      if (!http_.listen(port, nullptr)) continue;
+      if (sockets_.listen(QHostAddress::LocalHost, static_cast<quint16>(http_.port() + 1))) port_ = http_.port();
+      else http_.close();
     }
     QObject::connect(&sockets_, &QWebSocketServer::newConnection, &sockets_, [this] {
       while (QWebSocket* client = sockets_.nextPendingConnection()) {
@@ -87,7 +77,7 @@ class FakeEngine {
   const QJsonObject lastBody() const { return lastBody_; }
 
  private:
-  QHttpServer http_;
+  smartcg::HttpServer http_;
   QWebSocketServer sockets_{QStringLiteral("motor a fingir"), QWebSocketServer::NonSecureMode};
   QList<QWebSocket*> clients_;
   QStringList pending_;

@@ -17,6 +17,7 @@
 #include <QNetworkRequest>
 #include <QProcess>
 #include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QThread>
 #include <QTimer>
@@ -170,6 +171,22 @@ class EngineUnderTest {
   int shutdownAndWait() {
     post("/api/shutdown", "");
     return process_.waitForFinished(5000) ? process_.exitCode() : -1;
+  }
+
+  // Volta a lançar o motor (depois de ele ter saído) na mesma pasta de trabalho, sem --output.
+  void startAgain() { start({}); }
+
+  // Envia bytes tal e qual para a porta da API e devolve a resposta inteira (até o motor fechar a ligação).
+  QByteArray rawRequest(const QByteArray& bytes) {
+    QTcpSocket socket;
+    socket.setProxy(QNetworkProxy::NoProxy);
+    socket.connectToHost(QHostAddress(QHostAddress::LocalHost), static_cast<quint16>(port_));
+    if (!socket.waitForConnected(3000)) return QByteArray();
+    socket.write(bytes);
+    QByteArray response;
+    while (socket.waitForReadyRead(3000)) response += socket.readAll();
+    response += socket.readAll();
+    return response;
   }
 
   // Fecha o motor a bem e volta a lançá-lo na mesma pasta de trabalho, sem --output.

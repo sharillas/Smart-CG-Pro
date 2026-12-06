@@ -35,6 +35,10 @@ FieldValues parseFields(const json& root) {
   } else {
     refuse("\"fields\" tem de ser um objeto ou uma lista");
   }
+  if (fields.size() > static_cast<std::size_t>(kMaxFields)) refuse("campos demais: o máximo é " + std::to_string(kMaxFields));
+  for (const auto& [id, value] : fields)
+    if (value.size() > kMaxFieldLength)
+      refuse("o campo \"" + id + "\" é grande demais: o máximo é " + std::to_string(kMaxFieldLength) + " bytes");
   return fields;
 }
 
@@ -114,7 +118,7 @@ std::string statusJson(const EngineStatus& status) {
     layers.push_back({{"layer", layer.layer}, {"scene", layer.scene}, {"state", layer.state}, {"fields", layer.fields}});
   ordered_json outputs = ordered_json::array();
   for (const OutputInfo& output : status.outputs)
-    outputs.push_back({{"name", output.name}, {"content", output.content}, {"status", output.status}});
+    outputs.push_back({{"name", output.name}, {"content", output.content}, {"status", output.status}, {"display", output.display}});
 
   const ordered_json root = {
       {"name", "Smart CG Pro"},

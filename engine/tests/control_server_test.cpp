@@ -94,3 +94,50 @@ TEST_CASE("fecho pedido: responde, sai com 0 e deixa o registo do dia na pasta d
   CHECK(hasLog);
   CHECK(std::filesystem::is_directory(engine.workspacePath() / "estado"));
 }
+
+TEST_CASE("fecho a pedido limpa o diário: ao reabrir, nada volta sozinho para o ar") {
+  EngineUnderTest engine;
+  engine.post("/api/playout", R"({"command":"play","scene":"oraculo-de-exemplo","fields":{"f0":"Ana"}})");
+  engine.waitForState(10, "hold");
+  CHECK(parseJournal(engine.read("estado/no-ar.json")).size() == 1);
+  CHECK(engine.shutdownAndWait() == 0);
+  CHECK(parseJournal(engine.read("estado/no-ar.json")).empty());         // quem fecha de propósito tira do ar
+  engine.startAgain();
+  CHECK(engine.getJson("/api/state")["layers"].toArray().isEmpty());
+}
+
+TEST_CASE("API: update só mexe nos campos que vêm no pedido; o estado diz o ecrã de cada saída") {
+  EngineUnderTest engine;
+  engine.post("/api/playout", R"({"command":"play","scene":"oraculo-de-exemplo","fields":{"f0":"João Ferreira","f1":"Realizador"}})");
+  engine.waitForState(10, "hold");
+  CHECK(engine.post("/api/playout", R"({"command":"update","layer":10,"fields":{"f0":"Ana Sousa"}})").status == 200);
+  REQUIRE(waitUntil([&] { return engine.getJson("/api/state")["layers"][0]["fields"]["f0"].toString() == "Ana Sousa"; }, 2.0));
+  CHECK(engine.getJson("/api/state")["layers"][0]["fields"]["f1"].toString() == "Realizador");
+  CHECK(engine.getJson("/api/state")["outputs"][0]["display"].toInt() == 0);         // relógio interno: não é um ecrã
+  const int primary = engine.getJson("/api/displays")["displays"][0]["index"].toInt();
+  CHECK(engine.post("/api/outputs", QString(R"({"outputs":[{"display":%1,"content":"fill"}]})").arg(primary)).status == 200);
+  CHECK(engine.getJson("/api/state")["outputs"][0]["display"].toInt() == primary);
+  const std::string huge(3000, 'W');
+  CHECK(engine.post("/api/playout", R"({"command":"update","layer":10,"fields":{"f0":")" + huge + R"("}})").status == 400);
+}
+
+TEST_CASE("API: páginas web de fora, tipos errados e pedidos estragados são recusados, e o motor continua") {
+  EngineUnderTest engine;
+  const auto status = [&](const QByteArray& request) { return engine.rawRequest(request).left(12); };
+  const QByteArray body = R"({"command":"play","scene":"oraculo-de-exemplo"})";
+  const auto post = [&](const QByteArray& extraHeaders, const QByteArray& type) {
+    return "POST /api/playout HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: " + type + "\r\nContent-Length: " + QByteArray::number(body.size()) +
+           "\r\n" + extraHeaders + "\r\n" + body;
+  };
+  CHECK(status(post("Origin: https://exemplo.pt\r\n", "application/json")) == "HTTP/1.1 403");    // página web de fora
+  CHECK(status(post("", "text/plain")) == "HTTP/1.1 415");                                          // formulário de página web
+  CHECK(status("POST /api/shutdown HTTP/1.1\r\nOrigin: https://exemplo.pt\r\nContent-Length: 0\r\n\r\n") == "HTTP/1.1 403");
+  CHECK(status("OPTIONS /api/playout HTTP/1.1\r\nOrigin: https://exemplo.pt\r\n\r\n") == "HTTP/1.1 403");
+  CHECK(engine.getJson("/api/state")["layers"].toArray().isEmpty());                                  // nada disto foi para o ar
+  CHECK(status("isto nao e http\r\n\r\n") == "HTTP/1.1 400");
+  CHECK(status("GET /api/playout HTTP/1.1\r\n\r\n") == "HTTP/1.1 405");
+  CHECK(status("POST /api/playout HTTP/1.1\r\nContent-Length: 99999999\r\n\r\n") == "HTTP/1.1 413");
+  CHECK(status(post("Origin: http://127.0.0.1:8000\r\n", "application/json")) == "HTTP/1.1 200");  // página desta máquina: aceite
+  engine.waitForState(10, "hold");
+  CHECK(engine.get("/api/state").status == 200);
+}

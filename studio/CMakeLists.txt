@@ -1,4 +1,4 @@
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Network WebSockets HttpServer Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Network WebSockets Test)
 
 enable_language(RC)  # para o ícone do executável
 
@@ -23,6 +23,8 @@ target_compile_definitions(smartcg_studio_lib PUBLIC QT_NO_KEYWORDS SMARTCG_SOUR
 add_executable(smartcg WIN32 src/main.cpp resources/studio.qrc resources/studio.rc)
 target_link_libraries(smartcg PRIVATE smartcg_studio_lib)
 
-add_executable(smartcg_studio_tests tests/engine_client_test.cpp tests/fake_engine.h)
-target_link_libraries(smartcg_studio_tests PRIVATE smartcg_studio_lib Qt6::HttpServer Qt6::Test)
+# O motor a fingir dos testes usa o servidor HTTP do motor verdadeiro.
+add_executable(smartcg_studio_tests tests/engine_client_test.cpp tests/fake_engine.h ${CMAKE_SOURCE_DIR}/engine/src/http_server.cpp)
+target_include_directories(smartcg_studio_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
+target_link_libraries(smartcg_studio_tests PRIVATE smartcg_studio_lib Qt6::Test)
 add_test(NAME studio COMMAND smartcg_studio_tests)

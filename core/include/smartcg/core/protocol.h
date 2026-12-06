@@ -2,6 +2,7 @@
 
 #include <smartcg/core/layers.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <stdexcept>
@@ -26,6 +27,10 @@ struct PlayoutRequest {
   FieldValues fields{};
 };
 
+// Limites de um pedido: um campo desmedido pararia o render enquanto o texto é desenhado.
+inline constexpr int kMaxFields = 64;
+inline constexpr std::size_t kMaxFieldLength = 2000;  // bytes de UTF-8 por campo
+
 PlayoutRequest parsePlayout(std::string_view json, int maxLayers);  // lança ProtocolError(400, …)
 
 struct LayerInfo {
@@ -39,6 +44,7 @@ struct OutputInfo {
   std::string name;
   std::string content;  // "fill" "fill-straight" "key" "preview"
   std::string status;   // "ok" "perdida"
+  int display = 0;      // número do ecrã; 0 se a saída não for um ecrã
 };
 
 struct EngineStatus {

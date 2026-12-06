@@ -2,6 +2,7 @@
 
 #include <smartcg/core/journal.h>
 #include <smartcg/core/restart_policy.h>
+#include <smartcg/core/stall_detector.h>
 #include <smartcg/core/version.h>
 #include <smartcg/outputs/display_output.h>
 #include <smartcg/outputs/null_output.h>
@@ -9,6 +10,7 @@
 #include <smartcg/render/strings.h>
 
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QTimer>
 
 #include <cstdio>
@@ -115,17 +117,29 @@ int main(int argc, char** argv) {
     server.attach(gpu, loop, library, config.workspace);
     JournalWriter journal(loop, config.workspace / "estado" / "no-ar.json");
 
-    QTimer deviceWatch;
-    QObject::connect(&deviceWatch, &QTimer::timeout, &app, [&] {
+    // Vigia o render: gráfica perdida ou frames parados fecham o motor, para a guarda o relançar.
+    QTimer watch;
+    QElapsedTimer uptime;
+    uptime.start();
+    StallDetector stall(3.0);
+    QObject::connect(&watch, &QTimer::timeout, &app, [&] {
       if (loop.deviceLost()) QCoreApplication::exit(kExitGpuLost);
+      else if (stall.stalled(loop.framesDelivered(), static_cast<double>(uptime.elapsed()) / 1000.0)) {
+        logLine("o render deixou de produzir frames; o motor fecha já para ser relançado");
+        TerminateProcess(GetCurrentProcess(), static_cast<UINT>(kExitStalled));  // sem esperar por um fio que está parado
+      }
     });
-    deviceWatch.start(200);
+    watch.start(250);
 
     SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
     logLine("pronto: API em 127.0.0.1:" + std::to_string(config.port) + ", WebSocket em 127.0.0.1:" + std::to_string(config.port + 1));
 
     const int code = QCoreApplication::exec();
     loop.stop();
+    // Fecho a pedido: quem fecha de propósito tira do ar. O diário fica vazio, para nada voltar sozinho
+    // no arranque seguinte. (Depois de uma falha o diário fica como estava, e é por ele que se repõe.)
+    if (code == kExitOk && !writeFileAtomically(config.workspace / "estado" / "no-ar.json", "{\"version\":1,\"layers\":[]}\n"))
+      logLine("não consegui limpar o diário do que estava no ar");
     logLine("a fechar com o código " + std::to_string(code));
     return code;
   } catch (const std::exception& e) {

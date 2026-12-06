@@ -5,6 +5,7 @@ add_library(smartcg_core STATIC
   src/command_line.cpp
   src/commands.cpp
   src/easing.cpp
+  src/http.cpp
   src/journal.cpp
   src/layers.cpp
   src/pose.cpp
@@ -36,12 +37,14 @@ add_executable(smartcg_core_tests
   tests/main.cpp
   tests/command_line_test.cpp
   tests/commands_test.cpp
+  tests/http_test.cpp
   tests/journal_test.cpp
   tests/layers_test.cpp
   tests/no_alloc_test.cpp
   tests/pose_test.cpp
   tests/protocol_test.cpp
   tests/restart_policy_test.cpp
+  tests/stall_detector_test.cpp
   tests/scene_json_test.cpp
   tests/track_test.cpp
   tests/version_test.cpp

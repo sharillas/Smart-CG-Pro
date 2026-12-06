@@ -61,3 +61,13 @@ TEST_CASE("cena sem animações: entra já em permanência e sai de imediato") {
   CHECK(stack.slots()[1].state == LayerState::Hold);
   stack.out(2); stack.advance(0.02); CHECK(stack.slots()[1].state == LayerState::Empty);
 }
+
+TEST_CASE("update junta os campos novos aos que já estavam, em vez de os substituir") {
+  LayerStack stack; stack.restore(10, exampleScene(), {{"f0", "João Ferreira"}, {"f1", "Realizador"}});
+  stack.update(10, {{"f0", "Ana Sousa"}});
+  CHECK(stack.slots()[9].fields.at("f0") == "Ana Sousa");
+  CHECK(stack.slots()[9].fields.at("f1") == "Realizador");          // o cargo não volta ao texto da cena
+  auto rev = stack.slots()[9].revision;
+  stack.update(10, {});                                             // sem campos: nada muda, nem a revisão
+  CHECK(stack.slots()[9].revision == rev); CHECK(stack.slots()[9].fields.size() == 2);
+}

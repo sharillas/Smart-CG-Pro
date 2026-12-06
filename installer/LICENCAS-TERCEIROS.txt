@@ -9,7 +9,7 @@ Qt 6
 ----
 Copyright (C) The Qt Company Ltd. e outros contribuidores. https://www.qt.io
 
-O Smart CG Pro usa as bibliotecas do Qt (Core, Gui, Widgets, Network, WebSockets, HttpServer) por ligação
+O Smart CG Pro usa as bibliotecas do Qt (Core, Gui, Widgets, Network, WebSockets) por ligação
 dinâmica, com a licença GNU Lesser General Public License, versão 3 (LGPLv3). Os textos da LGPLv3 e da GPLv3
 estão na pasta "licencas", ao lado deste ficheiro.
 

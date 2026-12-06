@@ -5,6 +5,9 @@ O motor (`smartcg-engine.exe`) é comandado por HTTP e publica o estado por WebS
 - Só escuta em `127.0.0.1`.
 - REST na porta `5700` (muda-se com `--port`). WebSocket na porta seguinte (`5701`).
 - Pedidos e respostas em JSON, UTF-8. Um erro vem como `{"error":"mensagem"}` com o código HTTP adequado.
+- Um pedido com corpo leva `Content-Type: application/json` (senão a resposta é 415).
+- Cada ligação serve um pedido e fecha.
+- Páginas web abertas num navegador não podem comandar o motor: um pedido com o cabeçalho `Origin` de outro sítio é recusado com 403. Os programas (Studio, Companion, scripts) não enviam esse cabeçalho.
 
 ## Resumo
 
@@ -39,12 +42,12 @@ Há 20 camadas. A 1 fica atrás e a 20 à frente. Cada camada tem um grafismo de
     { "layer": 10, "scene": "oraculo-de-exemplo", "state": "hold", "fields": { "f0": "João Ferreira" } }
   ],
   "outputs": [
-    { "name": "Ecrã 2", "content": "fill", "status": "ok" }
+    { "name": "Ecrã 2 (1920×1080)", "content": "fill", "status": "ok", "display": 2 }
   ]
 }
 ```
 
-`renderMs` é o tempo de render do último frame. `frames.dropped` conta os frames que não chegaram a tempo à saída que marca o ritmo. Uma saída que se perdeu (monitor desligado, por exemplo) fica com `status` igual a `perdida`.
+`renderMs` é o tempo de render do último frame. `frames.dropped` conta os frames que não chegaram a tempo à saída que marca o ritmo. Uma saída que se perdeu (monitor desligado, por exemplo) fica com `status` igual a `perdida`. `display` é o número do ecrã da saída, ou 0 se não for um ecrã.
 
 ## GET /api/scenes
 
@@ -84,7 +87,7 @@ Tirar do ar (com a animação de saída):
 { "command": "stop", "layer": 10 }
 ```
 
-Mudar os campos de um grafismo que está no ar, sem o reanimar:
+Mudar campos de um grafismo que está no ar, sem o reanimar. Os campos que não vierem no pedido ficam como estavam:
 
 ```json
 { "command": "update", "layer": 10, "fields": { "f0": "Ana Sousa" } }
@@ -94,7 +97,7 @@ Resposta: `{"ok":true,"layer":10}`.
 
 | Código | Quando |
 |---|---|
-| 400 | O pedido não é JSON válido, falta o comando, ou a camada não existe |
+| 400 | O pedido não é JSON válido, falta o comando, a camada não existe, ou um campo passa de 2000 bytes (ou há mais de 64 campos) |
 | 404 | A cena não existe |
 | 422 | A cena tem erros ou falta-lhe uma imagem. O que está no ar não muda |
 | 503 | Chegaram pedidos demais ao mesmo tempo. Repetir |
@@ -143,7 +146,7 @@ O programa sobre xadrez, em PNG. `?width=480` escolhe a largura (entre 64 e a la
 
 ## POST /api/shutdown
 
-Sem corpo. O motor responde `{"ok":true}` e fecha com o código 0. A guarda não o relança.
+Sem corpo. O motor responde `{"ok":true}` e fecha com o código 0. A guarda não o relança. O que estava no ar sai: no arranque seguinte não volta nada sozinho. (Depois de uma falha é diferente: o motor relançado repõe o que estava no ar.)
 
 ## WebSocket
 
@@ -170,4 +173,4 @@ smartcg-engine.exe --workspace <pasta> [--port 5700] [--width 1920] [--height 10
 | `--warp` | Render por software, para testes em máquinas sem placa gráfica |
 | `--no-restore` | Não repõe o que estava no ar quando o motor fechou |
 
-Códigos de saída: `0` fecho pedido, `2` configuração inválida ou porta ocupada, `3` placa gráfica perdida. Qualquer outro é uma falha.
+Códigos de saída: `0` fecho pedido, `2` configuração inválida ou porta ocupada, `3` placa gráfica perdida, `4` o render deixou de produzir frames. Qualquer outro é uma falha. Com 3, 4 ou uma falha, a guarda relança o motor.

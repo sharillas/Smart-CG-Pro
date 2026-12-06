@@ -66,3 +66,16 @@ TEST_CASE("ecrã reconfigurado durante a emissão: a saída perde-se e a janela 
   for (int i = 0; i < 100 && !lost; i++) { lost = !out.present(c.result(), true); }
   CHECK(lost); CHECK(out.lost()); CHECK(out.window() == nullptr);
 }
+
+TEST_CASE("com a janela à vista, o ritmo vem do ecrã e não do temporizador") {
+  auto gpu = GpuDevice::create(true); Compositor c(gpu, 640, 360);
+  c.begin(); c.drawRect({0, 0, 640, 360}, parseColor("#3FC1F2"), 0); c.end();
+  auto displays = listDisplays(); auto primary = *std::ranges::find_if(displays, [](auto& d) { return d.primary; });
+  DisplayOutput out(gpu, primary, OutputContent::Fill); REQUIRE(out.start());
+  CHECK(out.displayIndex() == primary.index);
+  SetForegroundWindow(out.window());
+  for (int i = 0; i < 60; i++) REQUIRE(out.present(c.result(), true));
+  // Se o temporizador marcasse o passo, a fila do ecrã nunca enchia e o programa ficava mais lento do que o monitor.
+  CHECK(out.timerPacedFrames() <= 5);
+  out.stop();
+}

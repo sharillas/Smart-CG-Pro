@@ -1,6 +1,7 @@
 #include <smartcg/outputs/display_output.h>
 
 #include <dxgi1_2.h>
+#include <dxgi.h>
 #include <smartcg/render/strings.h>
 
 #include <algorithm>
@@ -58,7 +59,7 @@ struct DisplayOutput::Impl {
   std::atomic<HWND> hwnd{nullptr};
   std::atomic<bool> alive{false};     // a janela existe
   std::atomic<bool> lost{false};
-  std::atomic<std::uint64_t> delivered{0}, dropped{0};
+  std::atomic<std::uint64_t> delivered{0}, dropped{0}, timerPaced{0};
 
   ComPtr<IDXGISwapChain1> swapChain;
   ComPtr<ID3D11RenderTargetView> target;
@@ -174,6 +175,9 @@ bool DisplayOutput::Impl::createSwapChain() {
   desc.Scaling = DXGI_SCALING_STRETCH;
   desc.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
   if (FAILED(factory->CreateSwapChainForHwnd(device.Get(), window, &desc, nullptr, nullptr, &swapChain))) return false;
+  // Um frame em fila, no máximo: Present espera pelo ecrã logo a partir do segundo frame, e o atraso é mínimo.
+  ComPtr<IDXGIDevice1> latency;
+  if (SUCCEEDED(device.As(&latency))) latency->SetMaximumFrameLatency(1);
   factory->MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER);
   return createTarget();
 }
@@ -204,6 +208,8 @@ FrameRate DisplayOutput::rate() const { return rateForRefresh(impl_->display.ref
 bool DisplayOutput::lost() const { return impl_->lost; }
 OutputStats DisplayOutput::stats() const { return {impl_->delivered, impl_->dropped}; }
 HWND DisplayOutput::window() const { return impl_->hwnd; }
+int DisplayOutput::displayIndex() const { return impl_->display.index; }
+std::uint64_t DisplayOutput::timerPacedFrames() const { return impl_->timerPaced; }
 
 bool DisplayOutput::start() {
   if (impl_->thread.joinable()) return !impl_->lost;
@@ -239,6 +245,7 @@ bool DisplayOutput::present(ID3D11ShaderResourceView* composite, bool waitForClo
   RECT client{};
   GetClientRect(window, &client);
   const int width = client.right - client.left, height = client.bottom - client.top;
+  bool unseen = true;  // sem área visível, o ecrã não marca o passo
   if (width > 0 && height > 0) {
     if (width != s.bufferWidth || height != s.bufferHeight) {
       // A janela mudou de tamanho: refaz os buffers.
@@ -253,18 +260,22 @@ bool DisplayOutput::present(ID3D11ShaderResourceView* composite, bool waitForClo
       s.bufferHeight = height;
     }
     s.pass.render(composite, s.target.Get(), width, height, s.content);
-    if (FAILED(s.swapChain->Present(waitForClock ? 1 : 0, 0))) {  // gráfica removida ou driver reiniciado
+    const HRESULT presented = s.swapChain->Present(waitForClock ? 1 : 0, 0);
+    if (FAILED(presented)) {  // gráfica removida ou driver reiniciado
       s.lose();
       return false;
     }
+    unseen = presented == DXGI_STATUS_OCCLUDED;
   }
   s.delivered++;
 
   if (waitForClock) {
     auto now = Clock::now();
     if (s.hasLastPresent) {
-      // Janela minimizada ou tapada: o Windows não espera pelo ecrã. Mantém o passo com o relógio.
-      if (now - s.lastPresent < periodTicks * 7 / 10) {
+      // Normalmente é o ecrã que marca o passo (Present espera por ele). Com a janela minimizada ou tapada
+      // o Windows não espera: aí, e só aí, marca-se o passo com o relógio do sistema.
+      if (unseen || now - s.lastPresent < periodTicks / 4) {
+        s.timerPaced++;
         sleepUntil(s.lastPresent + periodTicks);
         now = Clock::now();
       }

@@ -40,9 +40,9 @@ OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent
   auto* activeLayout = new QVBoxLayout(activePanel);
   activeLayout->setContentsMargins(20, 18, 20, 18);
   activeLayout->addWidget(ui::label(QStringLiteral("SAÍDAS ATIVAS"), "section"));
-  active_ = ui::label(QStringLiteral("À espera do motor."), "value");
-  active_->setWordWrap(true);
-  activeLayout->addWidget(active_);
+  activeText_ = ui::label(QStringLiteral("À espera do motor."), "value");
+  activeText_->setWordWrap(true);
+  activeLayout->addWidget(activeText_);
   root->addWidget(activePanel);
   root->addStretch();
 
@@ -50,11 +50,14 @@ OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent
   connect(applyButton_, &QPushButton::clicked, this, [this] { apply(); });
   connect(client_, &EngineClient::displaysReceived, this, [this](const QJsonArray& displays) { showDisplays(displays); });
   connect(client_, &EngineClient::stateChanged, this, [this](const QJsonObject& state) { showActive(state); });
-  connect(client_, &EngineClient::outputsApplied, this, [this] { Q_EMIT notice(QStringLiteral("Saídas aplicadas.")); });
+  connect(client_, &EngineClient::outputsApplied, this, [this] {
+    touched_.clear();
+    Q_EMIT notice(QStringLiteral("Saídas aplicadas."));
+  });
   connect(client_, &EngineClient::connectedChanged, this, [this](bool connected) {
     applyButton_->setEnabled(connected);
     if (connected) client_->requestDisplays();
-    else active_->setText(QStringLiteral("À espera do motor."));
+    else activeText_->setText(QStringLiteral("À espera do motor."));
   });
   applyButton_->setEnabled(client_->connected());
   showDisplays(QJsonArray());
@@ -62,9 +65,11 @@ OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent
 }
 
 void OutputsPage::showDisplays(const QJsonArray& displays) {
-  // Guarda o que já estava escolhido, para atualizar a lista não desfazer as escolhas.
-  QMap<int, QString> chosen;
-  for (const Row& row : rows_) chosen.insert(row.display, row.content->currentData().toString());
+  // Cada ecrã mostra o que está mesmo ativo no motor, a não ser que o operador já lhe tenha mexido:
+  // assim, "Aplicar saídas" nunca fecha por engano uma saída que está no ar.
+  QMap<int, QString> chosen = active_;
+  for (const Row& row : rows_)
+    if (touched_.contains(row.display)) chosen.insert(row.display, row.content->currentData().toString());
   rows_.clear();
   ui::clearLayout(displaysLayout_);
 
@@ -99,6 +104,7 @@ void OutputsPage::showDisplays(const QJsonArray& displays) {
     content->setCurrentIndex(qMax(0, content->findData(chosen.value(index))));
     content->setAccessibleName(QStringLiteral("Sinal do ecrã %1").arg(index));
     caption->setBuddy(content);
+    connect(content, &QComboBox::activated, this, [this, index] { touched_.insert(index); });
     rowLayout->addWidget(content);
     displaysLayout_->addWidget(row);
     rows_.append({index, content});
@@ -107,13 +113,18 @@ void OutputsPage::showDisplays(const QJsonArray& displays) {
 
 void OutputsPage::showActive(const QJsonObject& state) {
   QStringList lines;
+  active_.clear();
   for (const auto& entry : state.value(QStringLiteral("outputs")).toArray()) {
     const QJsonObject output = entry.toObject();
     const bool lost = output.value(QStringLiteral("status")).toString() != QLatin1String("ok");
+    const int display = output.value(QStringLiteral("display")).toInt();
+    if (display > 0 && !lost) active_.insert(display, output.value(QStringLiteral("content")).toString());
     lines << QStringLiteral("%1 · %2%3").arg(output.value(QStringLiteral("name")).toString(), output.value(QStringLiteral("content")).toString(),
                                               lost ? QStringLiteral(" · PERDIDA: volte a aplicar as saídas") : QString());
   }
-  active_->setText(lines.isEmpty() ? QStringLiteral("Nenhuma.") : lines.join(QStringLiteral("\n")));
+  activeText_->setText(lines.isEmpty() ? QStringLiteral("Nenhuma.") : lines.join(QStringLiteral("\n")));
+  for (const Row& row : rows_)
+    if (!touched_.contains(row.display)) row.content->setCurrentIndex(qMax(0, row.content->findData(active_.value(row.display))));
 }
 
 void OutputsPage::apply() {

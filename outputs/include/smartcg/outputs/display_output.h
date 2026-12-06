@@ -37,6 +37,7 @@ class DisplayOutput : public IOutput {
   std::string name() const override;
   OutputContent content() const override;
   FrameRate rate() const override;
+  int displayIndex() const override;
   bool start() override;
   void stop() override;
   bool present(ID3D11ShaderResourceView* composite, bool waitForClock) override;
@@ -44,6 +45,8 @@ class DisplayOutput : public IOutput {
   OutputStats stats() const override;
 
   HWND window() const;  // nullptr se a janela não existir
+  // Frames em que o passo foi marcado pelo relógio do sistema, por o ecrã não o marcar (janela tapada ou minimizada).
+  std::uint64_t timerPacedFrames() const;
 
  private:
   struct Impl;

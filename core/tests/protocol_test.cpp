@@ -38,3 +38,19 @@ TEST_CASE("estado e diário") {
   CHECK(parseJournal("lixo").empty());
   CHECK(statusJson({.version = "0.1.0", .width = 1920, .height = 1080, .maxLayers = 20}).find("\"Smart CG Pro\"") != std::string::npos);
 }
+
+TEST_CASE("playout: campos desmedidos são recusados antes de chegarem ao render") {
+  auto status = [](const std::string& json) { try { parsePlayout(json, 20); return 200; } catch (const ProtocolError& e) { return e.status; } };
+  const std::string limit(kMaxFieldLength, 'a'), over(kMaxFieldLength + 1, 'a');
+  CHECK(status(R"({"command":"play","scene":"x","fields":{"f0":")" + limit + R"("}})") == 200);
+  CHECK(status(R"({"command":"play","scene":"x","fields":{"f0":")" + over + R"("}})") == 400);
+  std::string many = R"({"command":"update","layer":1,"fields":{)";
+  for (int i = 0; i <= kMaxFields; i++) many += (i ? "," : "") + std::string("\"c") + std::to_string(i) + "\":\"v\"";
+  CHECK(status(many + "}}") == 400);
+}
+
+TEST_CASE("o estado diz em que ecrã está cada saída") {
+  EngineStatus status{.version = "0.1.0", .outputs = {{"Ecrã 2 (1920×1080)", "fill", "ok", 2}, {"Relógio interno (50 fps)", "fill", "ok"}}};
+  const std::string text = statusJson(status);
+  CHECK(text.find("\"display\":2") != std::string::npos); CHECK(text.find("\"display\":0") != std::string::npos);
+}

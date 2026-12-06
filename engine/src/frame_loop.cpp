@@ -199,9 +199,9 @@ void FrameLoop::Impl::publishOutputs() {
   for (std::size_t i = 0; i < active.size(); i++) {
     const bool lost = active[i]->lost();
     lastLost[i] = lost ? 1 : 0;
-    infos.push_back({active[i]->name(), std::string(nameOf(active[i]->content())), lost ? "perdida" : "ok"});
+    infos.push_back({active[i]->name(), std::string(nameOf(active[i]->content())), lost ? "perdida" : "ok", active[i]->displayIndex()});
   }
-  if (active.empty()) infos.push_back({fallback.name(), std::string(nameOf(fallback.content())), "ok"});
+  if (active.empty()) infos.push_back({fallback.name(), std::string(nameOf(fallback.content())), "ok", 0});
   const std::lock_guard lock(snapshotMutex);
   outputInfos = std::move(infos);
 }
@@ -360,6 +360,8 @@ std::string FrameLoop::journal() const {
 std::uint64_t FrameLoop::stateVersion() const { return impl_->stateVersion; }
 
 bool FrameLoop::deviceLost() const { return impl_->deviceLost; }
+
+std::uint64_t FrameLoop::framesDelivered() const { return impl_->delivered; }
 
 std::vector<std::uint8_t> FrameLoop::programPng(int width) {
   Impl& s = *impl_;

@@ -4,6 +4,8 @@
 #include <QJsonArray>
 #include <QLabel>
 #include <QList>
+#include <QMap>
+#include <QSet>
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -26,11 +28,13 @@ class OutputsPage : public QWidget {
 
   EngineClient* client_;
   QVBoxLayout* displaysLayout_;
-  QLabel* active_;
+  QLabel* activeText_;
   QPushButton* applyButton_;
   struct Row {
     int display;
     QComboBox* content;
   };
   QList<Row> rows_;
+  QMap<int, QString> active_;  // o que o motor diz que cada ecrã está a mostrar
+  QSet<int> touched_;          // ecrãs em que o operador já mexeu e ainda não aplicou
 };
