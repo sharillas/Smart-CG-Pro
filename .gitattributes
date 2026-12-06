@@ -3,3 +3,8 @@
 *.png binary
 *.jpg binary
 *.ico binary
+
+# Para a barra de linguagens do GitHub mostrar o código do projeto.
+third_party/** linguist-vendored
+prototipo/** linguist-vendored
+installer/licencas/** linguist-vendored

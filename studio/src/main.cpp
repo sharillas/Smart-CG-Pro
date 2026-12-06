@@ -52,6 +52,12 @@ int main(int argc, char** argv) {
 
   EngineClient client(port);
   MainWindow window(&client, workspace);
+  if (!screenshot.isEmpty()) {
+    // A captura não tira o foco a quem está a trabalhar, nem reage ao teclado ou ao rato dessa pessoa.
+    window.setAttribute(Qt::WA_ShowWithoutActivating);
+    window.setAttribute(Qt::WA_TransparentForMouseEvents);
+    window.setWindowFlag(Qt::WindowDoesNotAcceptFocus);
+  }
   window.show();
   if (!running) window.showNotice(launcher.error());
 

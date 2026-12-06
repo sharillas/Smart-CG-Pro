@@ -1,27 +1,55 @@
-# Smart CG Pro
+<p align="center">
+  <img src="studio/resources/logo.png" width="96" alt="Smart CG Pro">
+</p>
 
-Gerador de caracteres para emissões ao vivo: oráculos, marcadores e outros grafismos, com saída em fill e key.
+<h1 align="center">Smart CG Pro</h1>
 
-É um programa nativo para Windows (C++, Direct3D 11 e Qt). Não usa HTML nem tecnologia web.
+<p align="center">
+  Gerador de caracteres para emissões ao vivo: oráculos, marcadores e outros grafismos, com saída em fill e key.
+</p>
 
-## Estado
+<p align="center">
+  <img alt="Versão 0.1.0" src="https://img.shields.io/badge/vers%C3%A3o-0.1.0-3FC1F2">
+  <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-3DA639">
+  <img alt="Windows 10 e 11, 64 bits" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20(64%20bits)-0078D4">
+  <img alt="Último commit" src="https://img.shields.io/github/last-commit/sharillas/Smart-CG-Pro?label=%C3%BAltimo%20commit&color=4A453F">
+</p>
 
-Versão 0.1.0. Põe oráculos e outros grafismos no ar pela placa gráfica, com fill e key, comandados pelo Studio ou pela API. As saídas SDI (Blackmagic DeckLink e AJA) vêm a seguir.
+<p align="center">
+  <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white">
+  <img alt="Direct3D 11" src="https://img.shields.io/badge/Direct3D-11-107C10">
+  <img alt="HLSL" src="https://img.shields.io/badge/HLSL-shaders-5C2D91">
+  <img alt="Qt 6.8" src="https://img.shields.io/badge/Qt-6.8-41CD52?logo=qt&logoColor=white">
+  <img alt="CMake" src="https://img.shields.io/badge/CMake-3.24%2B-064F8C?logo=cmake&logoColor=white">
+  <img alt="PowerShell" src="https://img.shields.io/badge/PowerShell-testes-5391FE?logo=powershell&logoColor=white">
+  <img alt="Inno Setup" src="https://img.shields.io/badge/Inno%20Setup-instalador-264B99">
+</p>
 
-## Instalar
+---
 
-Corra `SmartCGPro-0.1.0-setup.exe`. Instala para o utilizador atual, sem pedir administrador, e traz tudo o que precisa (Qt e runtime de C++). Precisa do Windows 10 (22H2) ou 11, de 64 bits, e de uma placa gráfica com Direct3D 11.
+É um programa nativo para Windows, escrito em C++ com Direct3D 11 e Qt. Não usa HTML nem tecnologia web: o motor de grafismo é próprio, feito para dar sinal a um misturador de vídeo.
 
-Na primeira vez, o Studio cria a pasta de trabalho em `Documentos\Smart CG Pro` com uma cena de exemplo.
+![O Studio com um oráculo no ar](docs/imagens/studio-operar.png)
 
-## Usar
+## Fill e key
 
-1. Em **Saídas**, escolha o sinal de cada ecrã (Fill, Fill straight ou Key) e carregue em "Aplicar saídas". Num ecrã que não é o principal, a saída ocupa o ecrã inteiro.
-2. Em **Operar**, escolha a cena, preencha os campos e carregue em "Pôr no ar" (ou Espaço). "Tirar do ar" faz a animação de saída; Esc limpa tudo de imediato.
+Cada saída mostra a cor (fill) ou o recorte (key) do mesmo programa, para o misturador juntar os dois sobre a imagem da emissão.
 
-Cada cena é uma pasta dentro de `cenas\`, com um `scene.json`. Veja `exemplos\cenas\oraculo-de-exemplo`.
+| Fill | Key |
+|---|---|
+| ![Saída fill](docs/imagens/saida-fill.png) | ![Saída key](docs/imagens/saida-key.png) |
 
-Outros programas (o Companion, por exemplo) comandam o motor pela API: ver `docs/API.md`.
+## O que já faz
+
+- **20 camadas**, cada uma com entrada, permanência e saída animadas.
+- **Cenas em JSON**: retângulos, imagens (PNG, JPG, BMP, TIFF) e texto, com campos que o operador preenche.
+- **Composição na placa gráfica**, com alfa premultiplied e 16 bits por canal; texto com DirectWrite.
+- **Saídas pela placa gráfica** (Intel, AMD ou NVIDIA): fill, fill straight ou key em cada ecrã, em ecrã inteiro.
+- **API local** (REST e WebSocket) para o Studio, o Companion ou qualquer outro programa: ver [`docs/API.md`](docs/API.md).
+- **Guarda** que relança o motor se ele cair, com os grafismos de volta ao ar sem animação de entrada.
+- **Instalador** com tudo o que o programa precisa.
+
+As saídas SDI (Blackmagic DeckLink e AJA) são a fase seguinte.
 
 ## Os três programas
 
@@ -30,6 +58,45 @@ Outros programas (o Companion, por exemplo) comandam o motor pela API: ver `docs
 | `smartcg.exe` | Studio: a janela do operador |
 | `smartcg-engine.exe` | Motor: camadas, composição, saídas e API |
 | `smartcg-guard.exe` | Guarda: relança o motor se ele cair |
+
+O motor corre separado do Studio. Se o Studio fechar por engano ou falhar, o que está no ar continua no ar.
+
+## O Studio
+
+**Saídas**: o sinal de cada ecrã.
+
+![Página Saídas](docs/imagens/studio-saidas.png)
+
+**Sistema**: a placa gráfica, os frames por segundo e o tempo de render.
+
+![Página Sistema](docs/imagens/studio-sistema.png)
+
+## Usar
+
+1. Em **Saídas**, escolha o sinal de cada ecrã (Fill, Fill straight ou Key) e carregue em "Aplicar saídas". Num ecrã que não é o principal, a saída ocupa o ecrã inteiro.
+2. Em **Operar**, escolha a cena, preencha os campos e carregue em "Pôr no ar" (ou Espaço). "Tirar do ar" faz a animação de saída; Esc limpa tudo de imediato.
+
+Na primeira vez, o Studio cria a pasta de trabalho em `Documentos\Smart CG Pro` com uma cena de exemplo. Cada cena é uma pasta dentro de `cenas\`, com um `scene.json`: veja [`exemplos/cenas/oraculo-de-exemplo`](exemplos/cenas/oraculo-de-exemplo/scene.json).
+
+### Comandar por API
+
+```powershell
+# Pôr o oráculo no ar
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5700/api/playout -ContentType "application/json" `
+  -Body '{"command":"play","scene":"oraculo-de-exemplo","fields":{"f0":"João Ferreira","f1":"Realizador"}}'
+
+# Tirá-lo do ar
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5700/api/playout -ContentType "application/json" `
+  -Body '{"command":"stop","layer":10}'
+```
+
+A API só escuta em `127.0.0.1`.
+
+## Instalar
+
+O instalador (`SmartCGPro-0.1.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
+
+Precisa do Windows 10 (22H2) ou 11, de 64 bits, e de uma placa gráfica com Direct3D 11.
 
 ## Compilar
 
@@ -62,9 +129,25 @@ ctest --test-dir build-core
 | `exemplos/` | Cenas de exemplo |
 | `tests/e2e/` | Testes de ponta a ponta |
 | `installer/` | Instalador (Inno Setup) |
-| `docs/` | Requisitos, desenho do motor e API |
-| `prototipo/` | A versão 0.2.0 em Electron, guardada como referência |
+| `docs/` | Requisitos, desenho do motor, API e decisões |
+| `prototipo/` | A primeira versão, em Electron, guardada como referência |
+
+## Caminho
+
+| Fase | O que traz | Estado |
+|---|---|---|
+| 0 e 1 | Motor nativo, primeiro oráculo, fill e key pela placa gráfica, Studio, instalador | Feito |
+| 2 | Saída SDI com Blackmagic DeckLink | A seguir |
+| 3 | Saída SDI com AJA | |
+| 4 | Janela de operação completa (alinhamento, antevisão e programa) | |
+| 5 | Editor de cenas, com PNG e SVG, e ligação ao Illustrator | |
+| 6 | Fontes de dados, Companion, OSC, RossTalk e tally | |
+| 7 | Vídeo e áudio | |
+| 8 | Cor e UHD | |
+| 9 | Integrações: MOS, antevisão sobre uma entrada SDI, Bluefish | |
+
+O desenho está em [`docs/DESENHO-MOTOR-NATIVO.md`](docs/DESENHO-MOTOR-NATIVO.md), os requisitos em [`docs/REQUISITOS.md`](docs/REQUISITOS.md) e o que se decidiu pelo caminho, com as limitações conhecidas, em [`docs/DECISOES-FASES-0-1.md`](docs/DECISOES-FASES-0-1.md).
 
 ## Licença
 
-MIT. Ver `LICENSE`. As licenças do software de terceiros estão em `installer/LICENCAS-TERCEIROS.txt`.
+MIT. Ver [`LICENSE`](LICENSE). As licenças do software de terceiros estão em [`installer/LICENCAS-TERCEIROS.txt`](installer/LICENCAS-TERCEIROS.txt).
