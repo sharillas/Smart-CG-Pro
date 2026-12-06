@@ -52,3 +52,17 @@ TEST_CASE("fechar a janela perde a saída, sem rebentar; e o ritmo é o do ecrã
   CHECK(lost); CHECK(out.lost()); CHECK_FALSE(out.present(c.result(), true));
   out.stop(); out.stop();                                          // parar duas vezes não faz mal
 }
+
+TEST_CASE("ecrã reconfigurado durante a emissão: a saída perde-se e a janela fecha") {
+  auto gpu = GpuDevice::create(true); Compositor c(gpu, 640, 360);
+  c.begin(); c.end();
+  auto displays = listDisplays(); auto changed = *std::ranges::find_if(displays, [](auto& d) { return d.primary; });
+  // Faz de conta que é um ecrã de saída que, entretanto, mudou de tamanho.
+  changed.primary = false; changed.width = 320; changed.height = 180;
+  DisplayOutput out(gpu, changed, OutputContent::Fill); REQUIRE(out.start());
+  CHECK(out.present(c.result(), false)); CHECK_FALSE(out.lost());
+  PostMessageW(out.window(), WM_DISPLAYCHANGE, 32, MAKELPARAM(1920, 1080));   // o Windows avisa que os ecrãs mudaram
+  bool lost = false;
+  for (int i = 0; i < 100 && !lost; i++) { lost = !out.present(c.result(), true); }
+  CHECK(lost); CHECK(out.lost()); CHECK(out.window() == nullptr);
+}
