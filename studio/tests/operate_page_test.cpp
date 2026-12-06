@@ -673,7 +673,7 @@ class OperatePageTest : public QObject {
     QCOMPARE(rig.page.findChild<QLabel*>(QStringLiteral("freeLayers"))->text(), QStringLiteral("18 camadas livres"));
     auto* countdown = rig.page.findChild<QLabel*>(QStringLiteral("countdown_10"));
     QVERIFY(countdown != nullptr);
-    QVERIFY2(countdown->text().startsWith(QStringLiteral("sai em ")), qPrintable(countdown->text()));
+    QVERIFY2(countdown->text().contains(QStringLiteral("sai em ")), qPrintable(countdown->text()));
     QVERIFY(rig.page.findChild<QLabel*>(QStringLiteral("countdown_14")) == nullptr);
 
     QTest::mouseClick(rig.button("outLayer_10"), Qt::LeftButton);   // é um item do alinhamento

@@ -25,6 +25,7 @@ QLabel[role="value"] { font-size: 11pt; }
 QLabel[role="alert"] { color: #F07A70; font-weight: 600; }
 QLabel[tag="onair"] { background: #C4302B; color: #FFFFFF; border-radius: 4px; padding: 2px 8px; font-size: 8pt; font-weight: 700; }
 QLabel[tag="leaving"] { background: #4A453F; color: #F1EEEA; border-radius: 4px; padding: 2px 8px; font-size: 8pt; font-weight: 700; }
+#itemBody, #onAirPanel { background: transparent; }
 #monitor { background: #1E1B18; border: 1px solid #4A453F; border-radius: 6px; }
 
 QPushButton { background: #3E3A36; border: 1px solid #4A453F; border-radius: 6px; padding: 7px 14px; }

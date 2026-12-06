@@ -253,7 +253,7 @@ void OperatePage::buildBottom(QVBoxLayout* root) {
 
   // Item
   auto* itemPanel = ui::panel();
-  itemPanel->setFixedWidth(300);
+  itemPanel->setFixedWidth(310);
   auto* itemLayout = new QVBoxLayout(itemPanel);
   itemLayout->setContentsMargins(14, 12, 14, 12);
   itemLayout->setSpacing(8);
@@ -268,12 +268,14 @@ void OperatePage::buildBottom(QVBoxLayout* root) {
   itemLayout->addWidget(itemHint_);
 
   itemBody_ = new QWidget;
+  itemBody_->setObjectName(QStringLiteral("itemBody"));
   auto* bodyLayout = new QVBoxLayout(itemBody_);
   bodyLayout->setContentsMargins(0, 0, 0, 0);
   bodyLayout->setSpacing(6);
   fieldsLayout_ = new QVBoxLayout;
   fieldsLayout_->setSpacing(4);
   bodyLayout->addLayout(fieldsLayout_);
+  bodyLayout->addWidget(ui::label(QStringLiteral("NO ALINHAMENTO"), "section"));
 
   const auto labelled = [&](const QString& text, QWidget* widget, const QString& tip) {
     auto* line = new QHBoxLayout;
@@ -288,10 +290,11 @@ void OperatePage::buildBottom(QVBoxLayout* root) {
   nameEdit_ = new QLineEdit;
   nameEdit_->setObjectName(QStringLiteral("itemName"));
   nameEdit_->setPlaceholderText(QStringLiteral("o primeiro campo"));
-  labelled(QStringLiteral("Nome"), nameEdit_, QStringLiteral("Como o item aparece no alinhamento. Vazio: mostra o primeiro campo preenchido"));
+  labelled(QStringLiteral("Nome do item"), nameEdit_, QStringLiteral("Como o item aparece no alinhamento. Vazio: mostra o primeiro campo preenchido"));
   layerSpin_ = new QSpinBox;
   layerSpin_->setObjectName(QStringLiteral("itemLayer"));
   layerSpin_->setRange(1, 20);
+  layerSpin_->setButtonSymbols(QAbstractSpinBox::NoButtons);
   labelled(QStringLiteral("Camada"), layerSpin_, QStringLiteral("1 fica atrás, 20 fica à frente"));
   keyCombo_ = new QComboBox;
   keyCombo_->setObjectName(QStringLiteral("itemKey"));
@@ -303,6 +306,7 @@ void OperatePage::buildBottom(QVBoxLayout* root) {
   durationSpin_->setRange(0, 86400);
   durationSpin_->setDecimals(1);
   durationSpin_->setSingleStep(0.5);
+  durationSpin_->setButtonSymbols(QAbstractSpinBox::NoButtons);
   durationSpin_->setSuffix(QStringLiteral(" s"));
   durationSpin_->setSpecialValueText(QStringLiteral("até ser tirado"));
   labelled(QStringLiteral("Tempo no ar"), durationSpin_, QStringLiteral("Ao fim deste tempo o item sai sozinho. 0: fica até ser tirado"));
@@ -334,7 +338,7 @@ void OperatePage::buildBottom(QVBoxLayout* root) {
 
   // No ar agora
   auto* airPanel = ui::panel();
-  airPanel->setFixedWidth(270);
+  airPanel->setFixedWidth(300);
   auto* airLayout = new QVBoxLayout(airPanel);
   airLayout->setContentsMargins(12, 12, 12, 12);
   airLayout->setSpacing(8);
@@ -596,37 +600,39 @@ void OperatePage::refreshOnAir() {
     auto* rowFrame = new QFrame;
     rowFrame->setProperty("row", true);
     rowFrame->setObjectName(QStringLiteral("onAir_%1").arg(number));
-    auto* rowLayout = new QHBoxLayout(rowFrame);
+    // Em cima: a etiqueta, a camada e o botão. Por baixo, em toda a largura: o que é, e quanto falta para sair.
+    auto* rowLayout = new QVBoxLayout(rowFrame);
     rowLayout->setContentsMargins(10, 8, 8, 8);
+    rowLayout->setSpacing(4);
+    auto* top = new QHBoxLayout;
     auto* tag = new QLabel(leaving ? QStringLiteral("A SAIR") : QStringLiteral("NO AR"));
     tag->setProperty("tag", leaving ? "leaving" : "onair");
-    rowLayout->addWidget(tag, 0, Qt::AlignTop);
-    auto* texts = new QVBoxLayout;
-    texts->setSpacing(1);
-    auto* head = new QLabel(QStringLiteral("C%1 · %2").arg(number).arg(sceneName));
+    top->addWidget(tag);
+    auto* layerLabel = ui::label(QStringLiteral("C%1").arg(number), "muted");
+    layerLabel->setToolTip(QStringLiteral("Camada %1").arg(number));
+    top->addWidget(layerLabel);
+    top->addStretch();
+    auto* head = new QLabel(title.isEmpty() ? sceneName : title);
     head->setMinimumWidth(40);
     head->setToolTip(head->text());
-    texts->addWidget(head);
-    if (!title.isEmpty()) {
-      auto* sub = ui::label(title, "muted");
-      sub->setMinimumWidth(40);
-      sub->setToolTip(title);
-      texts->addWidget(sub);
-    }
+    auto* countdown = ui::label(title.isEmpty() ? QString() : sceneName, "muted");
+    countdown->setMinimumWidth(40);
     if (remainingAtReceipt_.contains(number)) {
-      auto* countdown = ui::label(QString(), "muted");
       countdown->setObjectName(QStringLiteral("countdown_%1").arg(number));
+      countdown->setProperty("scene", title.isEmpty() ? QString() : sceneName);
       countdowns_.insert(number, countdown);
-      texts->addWidget(countdown);
     }
-    rowLayout->addLayout(texts, 1);
     auto* outLayer = button(QStringLiteral("Tirar"), qPrintable(QStringLiteral("outLayer_%1").arg(number)), QStringLiteral("Tira esta camada do ar, com a animação de saída"));
     outLayer->setEnabled(!leaving);
     connect(outLayer, &QPushButton::clicked, this, [this, number, itemId] {
       if (!itemId.isEmpty() && model_.rowOf(itemId) >= 0) send({{"command", "out"}, {"item", itemId}});
       else client_->stop(number);  // posto no ar pela API, sem item do alinhamento
     });
-    rowLayout->addWidget(outLayer, 0, Qt::AlignVCenter);
+    top->addWidget(outLayer);
+    rowLayout->addLayout(top);
+    rowLayout->addWidget(head);
+    rowLayout->addWidget(countdown);
+    countdown->setVisible(!countdown->text().isEmpty() || remainingAtReceipt_.contains(number));
     onAirLayout_->addWidget(rowFrame);
   }
   onAirLayout_->addStretch();
@@ -636,7 +642,9 @@ void OperatePage::refreshOnAir() {
 void OperatePage::refreshCountdowns() {
   for (auto it = countdowns_.begin(); it != countdowns_.end(); ++it) {
     const qint64 left = qMax<qint64>(0, remainingAtReceipt_.value(it.key()) - sinceRundown_.elapsed());
-    it.value()->setText(QStringLiteral("sai em %1 s").arg((left + 999) / 1000));
+    const QString sceneName = it.value()->property("scene").toString();
+    const QString leaves = QStringLiteral("sai em %1 s").arg((left + 999) / 1000);
+    it.value()->setText(sceneName.isEmpty() ? leaves : QStringLiteral("%1 · %2").arg(sceneName, leaves));
   }
 }
 
