@@ -1,0 +1,46 @@
+Smart CG Pro: software de terceiros
+===================================
+
+O Smart CG Pro é distribuído com a licença MIT (ver LICENSE). Inclui ou usa o software abaixo, cada um com
+a sua licença.
+
+
+Qt 6
+----
+Copyright (C) The Qt Company Ltd. e outros contribuidores. https://www.qt.io
+
+O Smart CG Pro usa as bibliotecas do Qt (Core, Gui, Widgets, Network, WebSockets, HttpServer) por ligação
+dinâmica, com a licença GNU Lesser General Public License, versão 3 (LGPLv3). Os textos da LGPLv3 e da GPLv3
+estão na pasta "licencas", ao lado deste ficheiro.
+
+As bibliotecas do Qt são os ficheiros Qt6*.dll e as pastas de plugins ao lado dos programas. Pode trocá-las
+por outra versão compatível do Qt 6, compilada por si. O código-fonte do Qt está em
+https://download.qt.io/official_releases/qt/ e o Smart CG Pro não o modifica.
+
+
+JSON for Modern C++ (nlohmann/json)
+-----------------------------------
+Copyright (c) 2013-2023 Niels Lohmann. https://github.com/nlohmann/json
+
+Licença MIT:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without
+limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+Software, and to permit persons to whom the Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+Bibliotecas de execução do Microsoft Visual C++
+-----------------------------------------------
+Os ficheiros msvcp140*.dll, vcruntime140*.dll e concrt140.dll são da Microsoft e são distribuídos nos termos
+da licença do Visual Studio para ficheiros redistribuíveis.
