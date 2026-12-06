@@ -79,3 +79,20 @@ TEST_CASE("com a janela à vista, o ritmo vem do ecrã e não do temporizador") 
   CHECK(out.timerPacedFrames() <= 5);
   out.stop();
 }
+
+TEST_CASE("janela minimizada: o relógio do sistema marca o passo sem atrasar o programa") {
+  auto gpu = GpuDevice::create(true); Compositor c(gpu, 640, 360);
+  c.begin(); c.end();
+  auto displays = listDisplays(); auto primary = *std::ranges::find_if(displays, [](auto& d) { return d.primary; });
+  DisplayOutput out(gpu, primary, OutputContent::Fill); REQUIRE(out.start());
+  ShowWindow(out.window(), SW_MINIMIZE);
+  for (int i = 0; i < 10; i++) REQUIRE(out.present(c.result(), true));      // deixa a janela minimizar
+  const auto pacedBefore = out.timerPacedFrames();
+  const auto begin = std::chrono::steady_clock::now();
+  for (int i = 0; i < 100; i++) REQUIRE(out.present(c.result(), true));
+  const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+  CHECK(out.timerPacedFrames() - pacedBefore == 100);
+  CHECK(seconds == doctest::Approx(100 * out.rate().frameDuration()).epsilon(0.008));   // o atraso de cada despertar não se acumula
+  CHECK(out.stats().dropped == 0);
+  out.stop();
+}

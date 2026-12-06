@@ -276,8 +276,12 @@ bool DisplayOutput::present(ID3D11ShaderResourceView* composite, bool waitForClo
       // o Windows não espera: aí, e só aí, marca-se o passo com o relógio do sistema.
       if (unseen || now - s.lastPresent < periodTicks / 4) {
         s.timerPaced++;
-        sleepUntil(s.lastPresent + periodTicks);
+        const auto deadline = s.lastPresent + periodTicks;
+        sleepUntil(deadline);
         now = Clock::now();
+        // O passo conta-se pelo instante marcado, não pela hora a que o fio acordou: o atraso de cada
+        // despertar não se acumula e o programa não fica mais lento do que a sua cadência.
+        if (now - deadline < periodTicks) now = deadline;
       }
       const double elapsed = std::chrono::duration<double>(now - s.lastPresent).count();
       const auto late = static_cast<long long>(std::floor(elapsed / period + 0.5)) - 1;
