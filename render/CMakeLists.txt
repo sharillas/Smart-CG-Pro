@@ -5,6 +5,7 @@ add_library(smartcg_render STATIC
   src/gpu_device.cpp
   src/quad_drawer.cpp
   src/readback.cpp
+  src/text_renderer.cpp
 )
 target_include_directories(smartcg_render PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(smartcg_render PUBLIC smartcg_core d3d11 dxgi dxguid d2d1 dwrite windowscodecs ole32)
@@ -16,6 +17,7 @@ smartcg_compile_shader(smartcg_render shaders/texture_ps.hlsl ps_4_0 g_texture_p
 add_executable(smartcg_render_tests
   tests/main.cpp
   tests/compositor_test.cpp
+  tests/text_test.cpp
 )
 target_link_libraries(smartcg_render_tests PRIVATE smartcg_render smartcg_test_support)
 target_compile_definitions(smartcg_render_tests PRIVATE

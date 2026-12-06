@@ -27,6 +27,9 @@ target_include_directories(smartcg_test_support INTERFACE ${CMAKE_CURRENT_SOURCE
 target_sources(smartcg_test_support INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/tests/alloc_counter.cpp)
 target_compile_definitions(smartcg_test_support INTERFACE EXEMPLOS_DIR="${CMAKE_SOURCE_DIR}/exemplos")
 target_link_libraries(smartcg_test_support INTERFACE Threads::Threads)
+if(MSVC)
+  target_compile_definitions(smartcg_test_support INTERFACE _CRT_SECURE_NO_WARNINGS)
+endif()
 
 add_executable(smartcg_core_tests
   tests/main.cpp
