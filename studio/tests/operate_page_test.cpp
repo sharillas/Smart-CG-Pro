@@ -622,6 +622,28 @@ class OperatePageTest : public QObject {
     QCOMPARE(rig.posts().last().value(QStringLiteral("duration")).toDouble(), 4.5);
   }
 
+  void comOCursorNumaOpcaoDoItemAsTeclasNaoOperam() {
+    Rig rig;
+    auto* key = rig.page.findChild<QComboBox*>(QStringLiteral("itemKey"));
+    rig.focus(key);
+    QTest::keyClick(key, Qt::Key_Space);
+    QTest::keyClick(key, Qt::Key_Space, Qt::ShiftModifier);
+    QTest::keyClick(key, Qt::Key_Delete);
+    auto* layer = rig.page.findChild<QSpinBox*>(QStringLiteral("itemLayer"));
+    rig.focus(layer);
+    QTest::keyClick(layer, Qt::Key_Space);
+    QTest::keyClick(layer, Qt::Key_Delete);
+    rig.settle();
+    QTest::qWait(250);
+    for (const QString& command : rig.commands()) QVERIFY2(command == QLatin1String("edit"), qPrintable(command));
+    // Esc devolve o teclado ao alinhamento sem limpar o ar; daí o Espaço volta a operar.
+    QTest::keyClick(layer, Qt::Key_Escape);
+    QTRY_VERIFY(rig.list()->hasFocus());
+    QVERIFY(rig.fake.posts(QStringLiteral("/api/clear")).isEmpty());
+    QTest::keyClick(rig.list(), Qt::Key_Space);
+    QTRY_VERIFY(rig.commands().contains(QStringLiteral("take")));
+  }
+
   void umItemQueNaoPodeIrParaOArNaoVai() {
     Rig rig;
     QJsonArray items = threeItems();

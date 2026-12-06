@@ -718,15 +718,17 @@ bool OperatePage::inTextField() const {
   return focus && isAncestorOf(focus) && (qobject_cast<QLineEdit*>(focus) || qobject_cast<QAbstractSpinBox*>(focus) || qobject_cast<QComboBox*>(focus));
 }
 
+// Com o cursor num campo, numa caixa de escolha ou num número, o teclado é de quem está a editar o item: as
+// teclas que põem no ar, tiram ou removem não fazem nada. (Num campo de texto nem chegam cá: o campo fica com elas.)
 void OperatePage::take() {
-  if (!takeButton_->isEnabled()) return;
+  if (!takeButton_->isEnabled() || inTextField()) return;
   flushEdits();
   send({{"command", "take"}});
   search_->clear();  // para se ver onde ficou a antevisão
 }
 
 void OperatePage::out() {
-  if (!outButton_->isEnabled()) return;
+  if (!outButton_->isEnabled() || inTextField()) return;
   send({{"command", "out"}});
 }
 
@@ -755,7 +757,7 @@ void OperatePage::toggleKey(int number) {
 }
 
 void OperatePage::removeCurrent() {
-  if (cursorId().isEmpty() || !client_->connected()) return;
+  if (cursorId().isEmpty() || !client_->connected() || inTextField()) return;
   dirtyFields_.clear();  // o que se estava a escrever era deste item
   send({{"command", "remove"}, {"item", cursorId()}});
 }

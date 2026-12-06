@@ -32,6 +32,8 @@ que se decidiu ao construir, o que ficou diferente e o que se sabe que falta.
 | Os botões da página não ficam com o foco do teclado. | Um Espaço nunca "carrega" no último botão em que se clicou. | Não se chega aos botões com Tab; tudo o que fazem tem tecla própria. |
 | Apagar projetos e alinhamentos move-os para `lixo\`. | Num evento não se destrói nada por engano. | A pasta `lixo` cresce; esvazia-se à mão. |
 | Os nomes das pastas derivam do nome dado e não mudam quando o nome muda. | Mudar um nome não pode partir ligações (sessão, Companion). | O nome da pasta pode deixar de parecer o nome que se vê. |
+| Com o cursor num campo, numa caixa de escolha ou num número do painel Item, o Espaço, o Shift+Espaço e o Delete não operam. | Quem está a editar um item não pode pôr nada no ar nem remover nada por engano. | Para operar é preciso voltar ao alinhamento (Esc, Enter ou um clique na lista). As teclas F e o Esc funcionam sempre. |
+| Uma Antevisão que não se consegue fazer fica vazia, com o motivo escrito. | Deixar à vista o item anterior levava a tomá-lo pelo escolhido. | Não se vê nada do item com problema. |
 | Os campos "Camada" e "Tempo no ar" não têm setas. | As setas do tema ficavam ilegíveis. | O valor escreve-se, ou muda-se com as setas do teclado e a roda do rato. |
 
 ## O que ficou diferente do desenho
@@ -60,6 +62,8 @@ que se decidiu ao construir, o que ficou diferente e o que se sabe que falta.
    pedidos seguintes esperam. É a mesma regra da fase 2.
 7. **As teclas só funcionam com o Studio em primeiro plano** e com a página
    Operar à vista.
+8. **Cada alteração reenvia o alinhamento inteiro** ao Studio. Com centenas
+   de itens não se nota; perto do limite de 2000 pode notar-se ao escrever.
 
 ## Verificado à mão, sem teste automático
 

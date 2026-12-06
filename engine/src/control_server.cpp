@@ -199,6 +199,10 @@ HttpReply ControlServer::Impl::rundownCommand(const HttpRequest& request, bool p
     return jsonReply(reply);
   } catch (const RundownError& e) {
     return httpError(e.status(), e.what());
+  } catch (const std::exception& e) {
+    // Nada do que a mesa faz devia chegar aqui; se chegar, o motor responde e continua no ar.
+    logLine(std::string("erro inesperado num pedido ao alinhamento: ") + e.what());
+    return httpError(500, "o motor não conseguiu cumprir o pedido");
   }
 }
 

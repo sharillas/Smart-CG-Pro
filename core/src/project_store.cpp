@@ -186,7 +186,7 @@ std::string ProjectStore::createProject(const std::string& name) {
   const std::string clean = cleanName(name);
   std::error_code ec;
   fs::create_directories(root_, ec);
-  const std::string id = freeId(slugFor(clean), [&](const std::string& candidate) { return fs::exists(root_ / candidate); });
+  const std::string id = freeId(slugFor(clean), [&](const std::string& candidate) { std::error_code probe; return fs::exists(root_ / candidate, probe); });
   const fs::path dir = root_ / id;
   fs::create_directories(dir / "alinhamentos", ec);
   if (ec) fail(500, "não consegui criar a pasta do projeto");
@@ -212,7 +212,7 @@ std::string ProjectStore::createRundown(const std::string& project, const std::s
   const std::string clean = cleanName(name);
   std::error_code ec;
   fs::create_directories(dir, ec);
-  const std::string id = freeId(slugFor(clean), [&](const std::string& candidate) { return fs::exists(dir / (candidate + ".json")); });
+  const std::string id = freeId(slugFor(clean), [&](const std::string& candidate) { std::error_code probe; return fs::exists(dir / (candidate + ".json"), probe); });
   write(dir / (id + ".json"), rundownJson(Rundown{.name = clean}));
   return id;
 }
@@ -227,7 +227,7 @@ std::string ProjectStore::duplicateRundown(const std::string& project, const std
   Rundown content = load(project, rundown);
   const fs::path dir = projectDir(project) / "alinhamentos";
   content.name = content.name.substr(0, kMaxNameBytes - 10) + " (cópia)";
-  const std::string id = freeId(slugFor(content.name), [&](const std::string& candidate) { return fs::exists(dir / (candidate + ".json")); });
+  const std::string id = freeId(slugFor(content.name), [&](const std::string& candidate) { std::error_code probe; return fs::exists(dir / (candidate + ".json"), probe); });
   write(dir / (id + ".json"), rundownJson(content));
   return id;
 }

@@ -300,6 +300,20 @@ TEST_CASE("uma antevisão que não se consegue fazer diz porquê, sem recusar o 
   CHECK(t.state()["previewError"] == "");
 }
 
+TEST_CASE("uma antevisão que não se consegue fazer fica vazia, em vez de mostrar o item anterior") {
+  Table t; t.three();
+  t.port.previewResult = {422, "falta a imagem logo.png"};
+  t.cmd({{"command", "cursor"}, {"item", "i2"}});
+  REQUIRE(t.port.calls.size() >= 2);
+  CHECK(t.port.calls[t.port.calls.size() - 2] == "preview oraculo Bruno");   // tentou
+  CHECK(t.port.calls.back() == "preview ");                                     // e, como falhou, limpou
+  CHECK(t.state()["previewError"] == "falta a imagem logo.png");
+  // Voltar a pedir o mesmo não repete o trabalho.
+  const std::size_t before = t.port.calls.size();
+  t.cmd({{"command", "edit"}, {"item", "i2"}, {"key", "F3"}});
+  CHECK(t.port.calls.size() == before);
+}
+
 TEST_CASE("seguinte e anterior andam pela ordem do alinhamento") {
   Table t; t.three();
   t.cmd({{"command", "next"}}); CHECK(t.state()["cursor"] == "i2");

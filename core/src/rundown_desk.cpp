@@ -193,6 +193,8 @@ void RundownDesk::refreshPreview() {
   previewScene_ = scene;
   previewFields_ = fields;
   previewError_ = result.status == 200 ? std::string() : (result.error.empty() ? "não consegui fazer a antevisão" : result.error);
+  // O que não se consegue mostrar não pode deixar à vista o item anterior: quem opera tomava-o pelo escolhido.
+  if (result.status != 200 && !scene.empty()) port_.preview(std::string(), FieldValues{});
 }
 
 std::string RundownDesk::command(std::string_view bodyText, double now) {
