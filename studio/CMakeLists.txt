@@ -10,8 +10,11 @@ add_library(smartcg_studio_lib STATIC
   src/engine_client.cpp src/engine_client.h
   src/engine_launcher.cpp src/engine_launcher.h
   src/main_window.cpp src/main_window.h
+  src/monitor_view.cpp src/monitor_view.h
   src/operate_page.cpp src/operate_page.h
   src/outputs_page.cpp src/outputs_page.h
+  src/projects_dialog.cpp src/projects_dialog.h
+  src/rundown_model.cpp src/rundown_model.h
   src/system_page.cpp src/system_page.h
   src/theme.cpp src/theme.h
 )
@@ -34,3 +37,8 @@ add_executable(smartcg_studio_page_tests tests/outputs_page_test.cpp tests/fake_
 target_include_directories(smartcg_studio_page_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
 target_link_libraries(smartcg_studio_page_tests PRIVATE smartcg_studio_lib Qt6::Test)
 add_test(NAME studio_paginas COMMAND smartcg_studio_page_tests -platform offscreen)
+
+add_executable(smartcg_studio_operate_tests tests/operate_page_test.cpp tests/fake_engine.h ${CMAKE_SOURCE_DIR}/engine/src/http_server.cpp)
+target_include_directories(smartcg_studio_operate_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
+target_link_libraries(smartcg_studio_operate_tests PRIVATE smartcg_studio_lib Qt6::Test)
+add_test(NAME studio_operar COMMAND smartcg_studio_operate_tests -platform offscreen)

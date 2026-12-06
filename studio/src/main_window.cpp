@@ -11,13 +11,14 @@
 
 #include "operate_page.h"
 #include "outputs_page.h"
+#include "projects_dialog.h"
 #include "system_page.h"
 #include "widgets.h"
 
 MainWindow::MainWindow(EngineClient* client, const QString& workspace, QWidget* parent) : QWidget(parent), client_(client) {
   setWindowTitle(QStringLiteral("Smart CG Pro"));
   setMinimumSize(1180, 700);
-  resize(1320, 780);
+  resize(1400, 860);
 
   auto* root = new QHBoxLayout(this);
   root->setContentsMargins(0, 0, 0, 0);
@@ -49,7 +50,12 @@ MainWindow::MainWindow(EngineClient* client, const QString& workspace, QWidget* 
     connect(button, &QPushButton::clicked, this, [this, index] { showPageAt(index); });
   };
   auto* outputs = new OutputsPage(client_);
-  addPage(QStringLiteral("Operar"), new OperatePage(client_, workspace));
+  auto* operate = new OperatePage(client_, workspace);
+  connect(operate, &OperatePage::projectsRequested, this, [this] {
+    ProjectsDialog dialog(client_, this);
+    dialog.exec();
+  });
+  addPage(QStringLiteral("Operar"), operate);
   addPage(QStringLiteral("Saídas"), outputs);
   addPage(QStringLiteral("Sistema"), new SystemPage(client_, workspace));
   showPageAt(0);

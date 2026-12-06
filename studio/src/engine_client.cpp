@@ -14,9 +14,13 @@ EngineClient::EngineClient(int port, QObject* parent) : QObject(parent), port_(p
   connect(&socket_, &QWebSocket::disconnected, this, [this] { setConnected(false); });
   connect(&socket_, &QWebSocket::textMessageReceived, this, [this](const QString& message) {
     const QJsonObject event = QJsonDocument::fromJson(message.toUtf8()).object();
-    if (event.value(QStringLiteral("event")).toString() != QLatin1String("state")) return;
-    state_ = event;
-    Q_EMIT stateChanged(state_);
+    const QString kind = event.value(QStringLiteral("event")).toString();
+    if (kind == QLatin1String("state")) {
+      state_ = event;
+      Q_EMIT stateChanged(state_);
+    } else if (kind == QLatin1String("rundown")) {
+      acceptRundown(event);
+    }
   });
 
   // O motor pode ainda estar a arrancar, ou ter sido relançado pela guarda: tenta de segundo a segundo.
@@ -32,6 +36,7 @@ void EngineClient::openSocket() { socket_.open(QUrl(QStringLiteral("ws://127.0.0
 void EngineClient::setConnected(bool connected) {
   if (connected_ == connected) return;
   connected_ = connected;
+  if (!connected) rundownRevision_ = -1;  // um motor relançado recomeça a contagem das revisões
   Q_EMIT connectedChanged(connected);
 }
 
@@ -120,4 +125,59 @@ void EngineClient::requestProgram(int width) {
           if (!image.isNull()) Q_EMIT programReceived(image);
         },
         /*quiet=*/true);
+}
+
+void EngineClient::requestRundown() {
+  watch(send(QStringLiteral("/api/rundown"), nullptr), [this](const QByteArray& body) { acceptRundown(QJsonDocument::fromJson(body).object()); });
+}
+
+// O alinhamento chega pelo WebSocket e, a pedido, por HTTP: uma resposta que se atrase não pode pôr um
+// alinhamento antigo por cima de um mais recente.
+void EngineClient::acceptRundown(const QJsonObject& rundown) {
+  const QJsonValue revision = rundown.value(QStringLiteral("revision"));
+  if (revision.isDouble()) {
+    if (revision.toInteger() < rundownRevision_) return;
+    rundownRevision_ = revision.toInteger();
+  }
+  rundown_ = rundown;
+  Q_EMIT rundownChanged(rundown_);
+}
+
+void EngineClient::requestProjects() {
+  watch(send(QStringLiteral("/api/projects"), nullptr), [this](const QByteArray& body) { Q_EMIT projectsReceived(QJsonDocument::fromJson(body).object()); });
+}
+
+void EngineClient::rundownCommand(const QJsonObject& body, Reply onDone) {
+  queue_.append({QStringLiteral("/api/rundown"), body, std::move(onDone)});
+  sendNext();
+}
+
+void EngineClient::projectsCommand(const QJsonObject& body, Reply onDone) {
+  queue_.append({QStringLiteral("/api/projects"), body, std::move(onDone)});
+  sendNext();
+}
+
+void EngineClient::sendNext() {
+  if (sending_ || queue_.isEmpty()) return;
+  sending_ = true;
+  const Queued next = queue_.takeFirst();
+  QNetworkReply* reply = send(next.path, &next.body);
+  connect(reply, &QNetworkReply::finished, this, [this, reply, onDone = next.onDone] {
+    reply->deleteLater();
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QJsonObject body = QJsonDocument::fromJson(reply->readAll()).object();
+    sending_ = false;
+    if (status >= 200 && status < 300) {
+      if (onDone) onDone(body);
+    } else if (status == 0) {
+      // O motor não respondeu: o que estava à espera já não faz sentido quando ele voltar.
+      queue_.clear();
+      Q_EMIT requestFailed(QStringLiteral("O motor não respondeu. Se acabou de arrancar, tente outra vez daqui a pouco."));
+    } else {
+      const QString reason = body.value(QStringLiteral("error")).toString();
+      Q_EMIT requestFailed(reason.isEmpty() ? QStringLiteral("O motor recusou o pedido (código %1).").arg(status) : reason);
+    }
+    sendNext();
+    if (!sending_ && queue_.isEmpty()) Q_EMIT commandsIdle();
+  });
 }

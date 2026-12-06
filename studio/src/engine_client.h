@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QImage>
+#include <QList>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QMap>
@@ -24,6 +25,17 @@ class EngineClient : public QObject {
   int port() const { return port_; }
   bool connected() const { return connected_; }
   QJsonObject state() const { return state_; }
+  QJsonObject rundown() const { return rundown_; }  // o alinhamento aberto, como o motor o enviou da última vez
+
+  // Pedidos ao alinhamento (POST /api/rundown) e aos projetos (POST /api/projects). Saem pela ordem em que são
+  // feitos, cada um depois da resposta do anterior: escrever um texto e carregar logo em Espaço não troca a ordem.
+  // `onDone` recebe a resposta quando o pedido corre bem; se for recusado sai requestFailed com o motivo.
+  using Reply = std::function<void(const QJsonObject&)>;
+  void rundownCommand(const QJsonObject& body, Reply onDone = {});
+  void projectsCommand(const QJsonObject& body, Reply onDone = {});
+  int pendingCommands() const { return static_cast<int>(queue_.size()) + (sending_ ? 1 : 0); }
+  void requestRundown();
+  void requestProjects();
 
   void play(const QString& scene, int layer, const QMap<QString, QString>& fields);  // layer 0 = a da cena
   void stop(int layer);
@@ -39,6 +51,9 @@ class EngineClient : public QObject {
  Q_SIGNALS:
   void connectedChanged(bool connected);
   void stateChanged(const QJsonObject& state);
+  void rundownChanged(const QJsonObject& rundown);
+  void projectsReceived(const QJsonObject& projects);
+  void commandsIdle();  // o último pedido ao alinhamento ou aos projetos já teve resposta
   void scenesReceived(const QJsonArray& scenes);
   void displaysReceived(const QJsonArray& displays);
   void sdiReceived(const QJsonObject& sdi);
@@ -52,6 +67,16 @@ class EngineClient : public QObject {
   void watch(QNetworkReply* reply, std::function<void(const QByteArray&)> onSuccess, bool quiet = false);
   void setConnected(bool connected);
   void openSocket();
+  void sendNext();
+  void acceptRundown(const QJsonObject& rundown);
+
+  struct Queued {
+    QString path;
+    QJsonObject body;
+    Reply onDone;
+  };
+  QList<Queued> queue_;
+  bool sending_ = false;
 
   int port_;
   QNetworkAccessManager http_;
@@ -59,5 +84,6 @@ class EngineClient : public QObject {
   QTimer reconnect_;
   bool connected_ = false;
   bool programPending_ = false;
-  QJsonObject state_;
+  QJsonObject state_, rundown_;
+  qint64 rundownRevision_ = -1;  // a do alinhamento que se tem; -1 enquanto não chegou nenhum deste motor
 };
