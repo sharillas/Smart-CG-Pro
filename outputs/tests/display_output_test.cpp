@@ -1,0 +1,54 @@
+#include <doctest/doctest.h>
+#include <smartcg/core/scene_json.h>
+#include <smartcg/outputs/display_output.h>
+#include <smartcg/render/compositor.h>
+
+#include <algorithm>
+#include <chrono>
+#include <set>
+#include <thread>
+
+using namespace smartcg;
+
+TEST_CASE("há pelo menos um ecrã e exatamente um principal") {
+  auto displays = listDisplays(); REQUIRE(!displays.empty());
+  CHECK(std::count_if(displays.begin(), displays.end(), [](auto& d) { return d.primary; }) == 1);
+}
+
+TEST_CASE("os ecrãs contam-se a partir de 1 e têm medidas reais") {
+  auto displays = listDisplays(); std::set<int> seen;
+  for (std::size_t i = 0; i < displays.size(); i++) {
+    const auto& d = displays[i];
+    CHECK(d.index == static_cast<int>(i) + 1); CHECK(seen.insert(d.index).second);
+    CHECK(d.width >= 640); CHECK(d.height >= 480); CHECK(d.refreshHz >= 23); CHECK(d.refreshHz <= 500); CHECK_FALSE(d.name.empty());
+  }
+  CHECK(rateForRefresh(50).fps() == doctest::Approx(50)); CHECK(rateForRefresh(59).fps() == doctest::Approx(59.94).epsilon(0.001));
+  CHECK(rateForRefresh(60).fps() == doctest::Approx(60)); CHECK(rateForRefresh(0).fps() == doctest::Approx(60));
+}
+
+TEST_CASE("saída no ecrã principal abre em janela, apresenta e fecha") {
+  auto gpu = GpuDevice::create(false); Compositor c(gpu, 1920, 1080);
+  c.begin(); c.drawRect({0, 0, 1920, 1080}, parseColor("#3FC1F2"), 0); c.end();
+  auto displays = listDisplays(); auto primary = *std::ranges::find_if(displays, [](auto& d) { return d.primary; });
+  DisplayOutput out(gpu, primary, OutputContent::Fill); REQUIRE(out.start());
+  for (int i = 0; i < 30; i++) CHECK(out.present(c.result(), true));
+  CHECK(out.stats().delivered == 30); out.stop();
+}
+
+TEST_CASE("fechar a janela perde a saída, sem rebentar; e o ritmo é o do ecrã") {
+  auto gpu = GpuDevice::create(true); Compositor c(gpu, 640, 360);
+  c.begin(); c.drawRect({0, 0, 640, 360}, parseColor("#12355B"), 0); c.end();
+  auto displays = listDisplays(); auto primary = *std::ranges::find_if(displays, [](auto& d) { return d.primary; });
+  DisplayOutput out(gpu, primary, OutputContent::Key); REQUIRE(out.start());
+  CHECK(out.content() == OutputContent::Key); CHECK(out.rate().fps() == doctest::Approx(primary.refreshHz).epsilon(0.01));
+  auto begin = std::chrono::steady_clock::now();
+  for (int i = 0; i < 20; i++) CHECK(out.present(c.result(), true));
+  double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+  CHECK(seconds > 15.0 / primary.refreshHz);                       // esperou pelo ecrã: não disparou os frames todos de uma vez
+  REQUIRE(out.window() != nullptr);
+  PostMessageW(out.window(), WM_CLOSE, 0, 0);
+  bool lost = false;
+  for (int i = 0; i < 100 && !lost; i++) { lost = !out.present(c.result(), true); }
+  CHECK(lost); CHECK(out.lost()); CHECK_FALSE(out.present(c.result(), true));
+  out.stop(); out.stop();                                          // parar duas vezes não faz mal
+}

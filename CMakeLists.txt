@@ -30,4 +30,5 @@ add_subdirectory(core)
 
 if(NOT SMARTCG_CORE_ONLY)
   add_subdirectory(render)
+  add_subdirectory(outputs)
 endif()

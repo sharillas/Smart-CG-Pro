@@ -108,16 +108,18 @@ Sem corpo. Tira tudo do ar de imediato, sem animação. Resposta: `{"ok":true}`.
 ```json
 {
   "displays": [
-    { "index": 0, "name": "\\\\.\\DISPLAY1", "width": 2560, "height": 1440, "refreshHz": 60.0, "primary": true },
-    { "index": 1, "name": "\\\\.\\DISPLAY2", "width": 1920, "height": 1080, "refreshHz": 50.0, "primary": false }
+    { "index": 1, "name": "\\\\.\\DISPLAY1", "width": 2560, "height": 1440, "refreshHz": 60.0, "primary": true },
+    { "index": 2, "name": "\\\\.\\DISPLAY2", "width": 1920, "height": 1080, "refreshHz": 50.0, "primary": false }
   ]
 }
 ```
 
+Os ecrãs contam-se a partir de 1.
+
 ## POST /api/outputs
 
 ```json
-{ "outputs": [ { "display": 1, "content": "fill" }, { "display": 2, "content": "key" } ] }
+{ "outputs": [ { "display": 2, "content": "fill" }, { "display": 3, "content": "key" } ] }
 ```
 
 `content` é um de:
