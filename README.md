@@ -1,64 +1,46 @@
-# Smart Overlay
+# Smart CG Pro
 
-> **Protótipo.** O produto passa a chamar-se **Smart CG Pro** e vai ter um
-> motor de render nativo, sem HTML. Esta versão (0.2.0) fica como referência.
-> Ver [docs/DESENHO-MOTOR-NATIVO.md](docs/DESENHO-MOTOR-NATIVO.md).
+Gerador de caracteres para emissões ao vivo: oráculos, marcadores e outros grafismos, com saída em fill e key.
 
-Grafismo ao vivo para eventos — oráculos, marcadores e afins — numa só
-aplicação Windows: **operar**, **editar** e **saídas**.
+É um programa nativo para Windows (C++, Direct3D 11 e Qt). Não usa HTML nem tecnologia web.
 
-Código aberto, licença MIT.
+## Estado
 
-## Arrancar
+Em construção. Esta fase põe o primeiro oráculo no ar pela placa gráfica, com fill e key, comandado pelo Studio e pela API. As saídas SDI (Blackmagic DeckLink e AJA) vêm a seguir.
 
-É preciso o [Node.js](https://nodejs.org) 22 ou mais recente.
+## Os três programas
 
-Duplo clique em `Iniciar Smart Overlay.bat`, ou numa linha de comandos:
+| Programa | O que faz |
+|---|---|
+| `smartcg.exe` | Studio: a janela do operador |
+| `smartcg-engine.exe` | Motor: camadas, composição, saídas e API |
+| `smartcg-guard.exe` | Guarda: relança o motor se ele cair |
+
+## Compilar
+
+Precisa do Visual Studio 2022 Build Tools (C++), do Windows SDK e do Qt 6.8 (com `qtwebsockets` e `qthttpserver`). Os caminhos estão em `scripts\env.bat`.
 
 ```
-npm install
-npm start
+scripts\build.bat
+scripts\test.bat
 ```
 
-O primeiro arranque descarrega o Electron.
+A biblioteca `core` não depende do Windows e compila em Linux:
 
-## O que faz
-
-- **Operar** — projetos, rundowns e play/stop dos grafismos, com atalhos de
-  teclado.
-- **Editor** — monta um grafismo com PNG/SVG e campos de texto na resolução do
-  evento, testa-o no ar e envia-o para um projeto.
-- **Saídas** — ecrã inteiro num ecrã externo, janela de pré-visualização, ou
-  um endereço para OBS, vMix, Resolume e CasparCG. 20 camadas, em HD, 4K ou
-  numa resolução personalizada (LED walls).
-- **API** — controlo externo para Stream Deck, Bitfocus Companion e automação.
-  Ver [docs/API.md](docs/API.md).
-- **Sem internet** — não liga a nenhum servidor externo; funciona numa régie isolada.
+```
+cmake -S . -B build-core -DSMARTCG_CORE_ONLY=ON
+cmake --build build-core
+ctest --test-dir build-core
+```
 
 ## Pastas
 
-| Pasta | O que é |
+| Pasta | Conteúdo |
 |---|---|
-| `app/` | A aplicação (Electron): janelas, saídas, gestão do motor |
-| `editor/` | O editor de grafismos |
-| `engine/` | O motor: controlador, playout, saída web e API |
-| `plugins/illustrator/` | Plano da ligação ao Illustrator |
-| `docs/` | Arquitetura, API e plano |
-| `scripts/` | Gerador do conteúdo de exemplo |
-| `tests/` | Testes: `npm test` e `npm run smoke` |
-| `workspace/` | Criada ao arrancar: configuração, grafismos, projetos, registos |
+| `core/` | Cenas, camadas, comandos e protocolo (sem Windows nem Qt) |
+| `docs/` | Requisitos e desenho do motor |
+| `prototipo/` | A versão 0.2.0 em Electron, guardada como referência |
 
-## Saber mais
+## Licença
 
-- [Arquitetura](docs/ARQUITETURA.md)
-- [API](docs/API.md)
-- [Plano](docs/ROADMAP.md)
-- [Requisitos de broadcast](docs/REQUISITOS.md)
-
-## Licença e créditos
-
-[MIT](LICENSE).
-
-O motor parte do [SPX-GC](https://github.com/TuomoKu/SPX-GC), © 2020– Tuomo
-Kulomaa, também sob licença MIT. Os templates feitos para SPX ou CasparCG são
-compatíveis.
+MIT. Ver `LICENSE`.

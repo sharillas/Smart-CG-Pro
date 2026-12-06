@@ -1,0 +1,8 @@
+#pragma once
+
+// Gerado pelo CMake a partir da versão do projeto.
+#define SMARTCG_VERSION "@PROJECT_VERSION@"
+
+namespace smartcg {
+const char* versionString();
+}

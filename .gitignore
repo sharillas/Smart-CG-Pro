@@ -1,5 +1,15 @@
+# Compilação e pacotes
+/build/
+/build-*/
+/dist/
+*.log
+
+# Planos de trabalho e ficheiros temporários
+/docs/superpowers/
+/.superpowers/
+/.patch/
+
+# Protótipo (Electron)
 node_modules/
 workspace/
 workspace-*/
-dist/
-*.log

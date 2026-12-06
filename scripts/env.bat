@@ -1,0 +1,16 @@
+@echo off
+rem Ambiente de compilacao do Smart CG Pro.
+rem Se as ferramentas estiverem noutro sitio, define SMARTCG_QT_DIR e SMARTCG_VCVARS antes de chamar.
+if not defined SMARTCG_QT_DIR set "SMARTCG_QT_DIR=H:\DevTools\Qt\6.8.3\msvc2022_64"
+if not defined SMARTCG_VCVARS set "SMARTCG_VCVARS=H:\DevTools\VS2022BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+if not exist "%SMARTCG_VCVARS%" (
+  echo Nao encontro o Visual Studio Build Tools em "%SMARTCG_VCVARS%".
+  exit /b 1
+)
+if not exist "%SMARTCG_QT_DIR%\bin\Qt6Core.dll" (
+  echo Nao encontro o Qt em "%SMARTCG_QT_DIR%".
+  exit /b 1
+)
+if not defined VSCMD_VER call "%SMARTCG_VCVARS%" >nul
+set "PATH=%SMARTCG_QT_DIR%\bin;%PATH%"
+exit /b 0
