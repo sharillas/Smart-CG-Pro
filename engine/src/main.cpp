@@ -54,6 +54,8 @@ void restoreFromJournal(const std::filesystem::path& journalFile, SceneLibrary& 
 }  // namespace
 
 int main(int argc, char** argv) {
+  // Sem caixas de erro do Windows: se o motor rebentar, sai logo e a guarda relança-o.
+  SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
   QCoreApplication app(argc, argv);
   QCoreApplication::setApplicationName(QStringLiteral("Smart CG Pro"));
   QCoreApplication::setApplicationVersion(QStringLiteral(SMARTCG_VERSION));

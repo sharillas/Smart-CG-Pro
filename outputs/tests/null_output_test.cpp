@@ -16,7 +16,9 @@ TEST_CASE("o relógio simulado marca 50 frames por segundo") {
 
 TEST_CASE("um frame que chega tarde conta como perdido e o relógio não acumula atraso") {
   NullOutput out(kRate50); out.start(); out.present(nullptr, true);
-  std::this_thread::sleep_for(std::chrono::milliseconds(70));      // 3 frames de atraso
+  // 3 frames de atraso. Espera ativa: sleep_for no Windows pode dormir mais 15 ms e passar para o 4.º.
+  const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(70);
+  while (std::chrono::steady_clock::now() < until) {}
   out.present(nullptr, true); CHECK(out.stats().dropped == 3);
 }
 
