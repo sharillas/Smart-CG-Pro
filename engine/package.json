@@ -1,0 +1,40 @@
+{
+  "name": "smart-overlay-engine",
+  "version": "0.2.0",
+  "description": "Motor do Smart Overlay: controlador, rundowns e playout de grafismos HTML. Baseado no SPX-GC 1.4.1.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "Tuomo Kulomaa <tuomo@spxgraphics.com> (autor do SPX-GC, em que este motor se baseia)",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^0.30.0",
+    "body-parser": "^1.20.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "express-handlebars": "^8.0.1",
+    "express-session": "^1.18.1",
+    "glob": "^11.0.0",
+    "ip": "^2.0.1",
+    "jsdom": "^25.0.1",
+    "macaddress": "^0.5.1",
+    "moment": "^2.29.4",
+    "morgan": "^1.9.1",
+    "node-html-parser": "^6.1.13",
+    "node-wav-player": "^1.0.0",
+    "node-xlsx": "^0.24.0",
+    "open": "^10.1.0",
+    "openurl": "^1.1.1",
+    "osc": "^2.4.5",
+    "path": "^0.12.7",
+    "rotating-file-stream": "^3.2.5",
+    "socket.io": "^4.8.0",
+    "sox-play": "0.0.2",
+    "winston": "^3.17.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  }
+}

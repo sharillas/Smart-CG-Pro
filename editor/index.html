@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: blob: data:; style-src 'self'; script-src 'self'">
+  <title>Smart Overlay — Editor</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <header class="bar">
+    <button class="btn" id="newBtn">Novo</button>
+    <button class="btn" id="openBtn">Abrir…</button>
+    <label class="inline grow">
+      <span>Nome</span>
+      <input id="nameInput" type="text" maxlength="60">
+    </label>
+    <label class="inline">
+      <span>Resolução</span>
+      <select id="sizePreset">
+        <option value="1920x1080">1920 × 1080 (HD)</option>
+        <option value="3840x2160">3840 × 2160 (4K)</option>
+        <option value="1280x720">1280 × 720</option>
+        <option value="custom">Personalizada</option>
+      </select>
+    </label>
+    <label class="inline"><span>L</span><input id="widthInput" type="number" min="16" max="16384" step="1"></label>
+    <label class="inline"><span>A</span><input id="heightInput" type="number" min="16" max="16384" step="1"></label>
+    <span id="status" class="status" role="status"></span>
+    <button class="btn" id="sendBtn" title="Põe este grafismo num projeto do controlador">Enviar para projeto…</button>
+    <button class="btn primary" id="saveBtn">Guardar grafismo</button>
+  </header>
+
+  <div class="work">
+    <aside class="side" aria-label="Camadas">
+      <h2>Camadas</h2>
+      <div class="row">
+        <button class="btn" id="addImageBtn">Importar PNG/SVG</button>
+        <button class="btn" id="addTextBtn">Adicionar texto</button>
+      </div>
+      <ul id="layerList" class="layers"></ul>
+      <p id="layersEmpty" class="hint">Sem camadas. Importa um PNG ou SVG (também podes largar os ficheiros em cima do palco) ou adiciona um texto.</p>
+      <input id="fileInput" type="file" accept=".png,.svg,.jpg,.jpeg,.webp" multiple hidden>
+    </aside>
+
+    <main id="stageWrap" class="stage-wrap">
+      <div id="stageBox" class="stage-box">
+        <div id="stage" class="stage"></div>
+      </div>
+    </main>
+
+    <aside class="side" aria-label="Propriedades">
+      <h2>Camada selecionada</h2>
+      <div id="props" class="props"></div>
+
+      <h2>No ar</h2>
+      <div class="props">
+        <label><span>Camada de saída</span>
+          <select id="playLayer"></select>
+        </label>
+        <label><span>Animação</span>
+          <select id="animType">
+            <option value="fade">Desvanecer</option>
+            <option value="slide-up">Subir</option>
+            <option value="slide-left">Entrar pela esquerda</option>
+            <option value="none">Corte</option>
+          </select>
+        </label>
+        <label><span>Duração (ms)</span><input id="animDuration" type="number" min="0" max="5000" step="50"></label>
+        <div class="row">
+          <button class="btn" id="playBtn">Pôr no ar</button>
+          <button class="btn" id="stopBtn">Tirar do ar</button>
+        </div>
+        <p class="hint">O teste sai na saída aberta em Saídas.</p>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="openDialog">
+    <h2>Abrir grafismo</h2>
+    <ul id="projectList" class="layers"></ul>
+    <p id="projectsEmpty" class="hint">Ainda não há grafismos guardados.</p>
+    <div class="row end"><button class="btn" id="closeDialogBtn">Cancelar</button></div>
+  </dialog>
+
+  <dialog id="sendDialog">
+    <h2>Enviar para projeto</h2>
+    <p class="hint">O grafismo fica disponível nesse projeto do controlador. Se já lá estiver, a definição é atualizada.</p>
+    <ul id="sendProjectList" class="layers"></ul>
+    <p id="sendEmpty" class="hint">Ainda não há projetos. Cria um em Operar → Projetos.</p>
+    <div class="row end"><button class="btn" id="closeSendBtn">Cancelar</button></div>
+  </dialog>
+
+  <script src="editor.js"></script>
+</body>
+</html>

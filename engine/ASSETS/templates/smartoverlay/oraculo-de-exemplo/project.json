@@ -1,0 +1,51 @@
+{
+  "id": "oraculo-de-exemplo",
+  "name": "Oráculo de exemplo",
+  "width": 1920,
+  "height": 1080,
+  "playLayer": 10,
+  "anim": {
+    "type": "slide-up",
+    "duration": 400
+  },
+  "layers": [
+    {
+      "id": "barra",
+      "kind": "image",
+      "name": "Barra",
+      "file": "barra.svg",
+      "x": 120,
+      "y": 820,
+      "w": 1100,
+      "h": 170
+    },
+    {
+      "id": "nome",
+      "kind": "text",
+      "name": "Nome",
+      "field": "f0",
+      "text": "Maria Antónia Lopes",
+      "x": 170,
+      "y": 845,
+      "fontSize": 64,
+      "fontFamily": "Arial",
+      "fontWeight": 700,
+      "color": "#ffffff",
+      "align": "left"
+    },
+    {
+      "id": "cargo",
+      "kind": "text",
+      "name": "Cargo",
+      "field": "f1",
+      "text": "Diretora de Produção",
+      "x": 172,
+      "y": 925,
+      "fontSize": 36,
+      "fontFamily": "Arial",
+      "fontWeight": 400,
+      "color": "#ffffff",
+      "align": "left"
+    }
+  ]
+}

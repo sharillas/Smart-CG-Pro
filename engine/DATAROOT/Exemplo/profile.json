@@ -1,0 +1,34 @@
+{
+  "templates": [
+    {
+      "description": "Oráculo de exemplo",
+      "playserver": "OVERLAY",
+      "playchannel": "1",
+      "playlayer": "10",
+      "webplayout": "10",
+      "out": "manual",
+      "dataformat": "json",
+      "uicolor": "2",
+      "DataFields": [
+        {
+          "field": "f0",
+          "ftype": "textfield",
+          "title": "Nome",
+          "value": "Maria Antónia Lopes"
+        },
+        {
+          "field": "f1",
+          "ftype": "textfield",
+          "title": "Cargo",
+          "value": "Diretora de Produção"
+        }
+      ],
+      "onair": "false",
+      "imported": "1796515200000",
+      "relpath": "/smartoverlay/oraculo-de-exemplo/index.html"
+    }
+  ],
+  "general": {
+    "background": ""
+  }
+}

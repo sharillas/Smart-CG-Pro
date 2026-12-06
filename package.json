@@ -1,0 +1,19 @@
+{
+  "name": "smart-overlay",
+  "productName": "Smart Overlay",
+  "version": "0.2.0",
+  "description": "Grafismo ao vivo para live events: controlador, editor e saídas numa só aplicação Windows.",
+  "author": "sharillas",
+  "license": "MIT",
+  "main": "app/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "postinstall": "npm install --prefix engine --omit=dev --no-audit --no-fund",
+    "test": "node --test \"tests/*.test.js\"",
+    "smoke": "node tests/smoke/run.js"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1"
+  }
+}

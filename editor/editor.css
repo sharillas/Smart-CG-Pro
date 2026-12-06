@@ -1,0 +1,90 @@
+:root {
+  --bg: #1b1c1f;
+  --surface: #25272b;
+  --line: #34373d;
+  --text: #e8e9eb;
+  --muted: #9a9ea6;
+  --accent: #3fc1f2;
+  --bad: #ef5350;
+  --ok: #4cc38a;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--text);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; }
+body { display: flex; flex-direction: column; }
+h2 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+
+.bar {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.inline { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.inline.grow { flex: 1; min-width: 160px; }
+.inline.grow input { flex: 1; min-width: 0; }
+.status { min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status.ok { color: var(--ok); }
+.status.bad { color: var(--bad); }
+
+input, select {
+  height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px;
+  background: #111214; color: var(--text); font: inherit;
+}
+input[type="number"] { width: 84px; }
+input[type="color"] { width: 44px; padding: 2px; }
+input:focus-visible, select:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.btn {
+  height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+  background: #2d3035; color: var(--text); font: inherit; white-space: nowrap;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #1b1c1f; font-weight: 600; }
+.btn.icon { width: 30px; padding: 0; }
+.btn:disabled { opacity: .4; cursor: default; }
+
+.work { flex: 1; min-height: 0; display: flex; }
+.side { width: 264px; flex: none; padding: 12px; overflow: auto; background: #202226; }
+.side:first-child { border-right: 1px solid var(--line); }
+.side:last-child { border-left: 1px solid var(--line); }
+.side h2:not(:first-child) { margin-top: 20px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row.end { justify-content: flex-end; margin-top: 12px; }
+.hint { color: var(--muted); line-height: 1.45; margin: 10px 0 0; }
+
+.layers { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.layers li {
+  display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: pointer;
+}
+.layers li.selected { border-color: var(--accent); }
+.layers li .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layers li .kind { color: var(--muted); font-size: 11px; }
+
+.props { display: flex; flex-direction: column; gap: 8px; }
+.props label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); }
+.props label input[type="text"], .props label select { width: 150px; }
+.props label.check { justify-content: flex-start; }
+.props label.check input { height: auto; }
+
+.stage-wrap { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #131416; }
+.stage-wrap.drop { outline: 2px dashed var(--accent); outline-offset: -8px; }
+.stage-box { position: relative; flex: none; box-shadow: 0 0 0 1px var(--line); }
+.stage {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden;
+  background-color: #3a3c41;
+  background-image: linear-gradient(45deg, #2f3135 25%, transparent 25%, transparent 75%, #2f3135 75%),
+                    linear-gradient(45deg, #2f3135 25%, transparent 25%, transparent 75%, #2f3135 75%);
+  background-size: 48px 48px; background-position: 0 0, 24px 24px;
+}
+.layer { position: absolute; cursor: move; user-select: none; }
+.layer.text { white-space: nowrap; line-height: 1.15; }
+.layer.selected { outline: calc(2px / var(--scale, 1)) solid var(--accent); }
+.handle {
+  position: absolute; width: calc(14px / var(--scale, 1)); height: calc(14px / var(--scale, 1));
+  margin: calc(-7px / var(--scale, 1)); background: var(--accent); border-radius: 50%; cursor: nwse-resize;
+}
+
+dialog { width: 420px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); padding: 16px; }
+dialog::backdrop { background: rgba(0, 0, 0, .55); }

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <title>Smart Overlay — Ajuda</title>
+  <link rel="icon" href="/img/so.ico">
+  <style>
+    body { margin: 0; padding: 32px 40px; background: #1b1c1f; color: #e8e9eb; font: 15px/1.55 "Segoe UI", system-ui, sans-serif; }
+    main { max-width: 760px; }
+    h1 { font-size: 24px; margin: 0 0 4px; }
+    h2 { font-size: 13px; margin: 28px 0 8px; color: #9a9ea6; text-transform: uppercase; letter-spacing: .04em; }
+    p, li { color: #cfd1d5; }
+    code, kbd { padding: 1px 6px; background: #111214; border: 1px solid #34373d; border-radius: 4px; font: 13px Consolas, monospace; }
+    a { color: #3fc1f2; }
+    table { border-collapse: collapse; }
+    td { padding: 4px 16px 4px 0; vertical-align: top; }
+    .muted { color: #9a9ea6; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Smart Overlay</h1>
+  <p class="muted">Ajuda rápida do controlador. Funciona sem internet.</p>
+
+  <h2>Como se organiza</h2>
+  <ul>
+    <li><strong>Projeto</strong> — um evento ou programa. Guarda os templates (grafismos) que esse evento usa.</li>
+    <li><strong>Rundown</strong> — o alinhamento: a lista de itens que vão para o ar, cada um com os seus textos.</li>
+    <li><strong>Template</strong> — o grafismo em si. Os feitos no editor aparecem na pasta <code>smartoverlay</code>.</li>
+  </ul>
+
+  <h2>Pôr um grafismo no ar</h2>
+  <ol>
+    <li>No editor, guarda o grafismo e carrega em <em>Enviar para projeto</em>.</li>
+    <li>No controlador, abre o rundown e adiciona um item com esse template.</li>
+    <li>Preenche os campos e carrega em <em>Play</em>. <em>Stop</em> tira-o do ar.</li>
+  </ol>
+
+  <h2>Atalhos do rundown</h2>
+  <table>
+    <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Mudar o item em foco</td></tr>
+    <tr><td><kbd>Espaço</kbd></td><td>Play, continuar ou Stop do item em foco</td></tr>
+    <tr><td><kbd>Enter</kbd></td><td>Abrir ou fechar o item para editar</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Tirar do ar tudo o que este rundown tem no ar</td></tr>
+    <tr><td><kbd>F1</kbd></td><td>Lista completa de atalhos</td></tr>
+  </table>
+
+  <h2>Saídas</h2>
+  <p>A saída é a página <code>/renderer</code> deste endereço, com fundo transparente. Serve como fonte de browser no OBS, vMix, Resolume e CasparCG. Tem 20 camadas: a 1 fica mais atrás, a 20 mais à frente.</p>
+
+  <h2>Controlo externo</h2>
+  <p>Stream Deck, Bitfocus Companion e automação usam a API: a lista de endpoints está em <a href="/so/api">/so/api</a>.</p>
+
+  <h2>Créditos</h2>
+  <p class="muted">O controlador baseia-se no SPX-GC, © 2020– Tuomo Kulomaa &amp; SPX Graphics, usado sob licença MIT.</p>
+</main>
+</body>
+</html>

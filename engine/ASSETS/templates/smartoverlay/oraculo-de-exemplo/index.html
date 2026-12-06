@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt">
+<!-- Gerado pelo Smart Overlay. Não editar à mão: é reescrito ao guardar no editor. -->
+<head>
+  <meta charset="utf-8">
+  <title>Oráculo de exemplo</title>
+  <style>
+    html, body { margin: 0; padding: 0; overflow: hidden; background: transparent; }
+    #so-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+    #so-anim { position: absolute; inset: 0; opacity: 0; }
+    .so-layer { position: absolute; }
+    .so-text { white-space: nowrap; line-height: 1.15; }
+  </style>
+  <script>
+    window.SPXGCTemplateDefinition = {
+  "description": "Oráculo de exemplo",
+  "playserver": "OVERLAY",
+  "playchannel": "1",
+  "playlayer": "10",
+  "webplayout": "10",
+  "out": "manual",
+  "dataformat": "json",
+  "uicolor": "2",
+  "DataFields": [
+    {
+      "field": "f0",
+      "ftype": "textfield",
+      "title": "Nome",
+      "value": "Maria Antónia Lopes"
+    },
+    {
+      "field": "f1",
+      "ftype": "textfield",
+      "title": "Cargo",
+      "value": "Diretora de Produção"
+    }
+  ]
+};
+  </script>
+</head>
+<body>
+  <div id="so-stage">
+    <div id="so-anim">
+    <img class="so-layer" src="assets/barra.svg" alt="" style="left:120px;top:820px;width:1100px;height:170px">
+    <div class="so-layer so-text" data-field="f0" style="left:170px;top:845px;transform:translateX(0);font-size:64px;font-family:Arial,sans-serif;font-weight:700;color:#ffffff;text-align:left">Maria Antónia Lopes</div>
+    <div class="so-layer so-text" data-field="f1" style="left:172px;top:925px;transform:translateX(0);font-size:36px;font-family:Arial,sans-serif;font-weight:400;color:#ffffff;text-align:left">Diretora de Produção</div>
+    </div>
+  </div>
+  <script>
+    (function runtime(cfg) {
+  const stage = document.getElementById('so-stage')
+  const anim = document.getElementById('so-anim')
+
+  function fit() {
+    const scale = Math.min(window.innerWidth / cfg.width, window.innerHeight / cfg.height)
+    const left = (window.innerWidth - cfg.width * scale) / 2
+    const top = (window.innerHeight - cfg.height * scale) / 2
+    stage.style.transform = `translate(${left}px,${top}px) scale(${scale})`
+  }
+  window.addEventListener('resize', fit)
+  fit()
+
+  function decode(text) {
+    return new DOMParser().parseFromString(String(text), 'text/html').documentElement.textContent
+  }
+
+  const hidden = {
+    fade: { opacity: 0 },
+    'slide-up': { opacity: 0, transform: `translateY(${cfg.height * 0.08}px)` },
+    'slide-left': { opacity: 0, transform: `translateX(${-cfg.width * 0.06}px)` },
+    none: { opacity: 0 },
+  }[cfg.anim.type] || { opacity: 0 }
+  const shown = { opacity: 1, transform: 'none' }
+
+  function run(from, to) {
+    const duration = cfg.anim.type === 'none' ? 0 : cfg.anim.duration
+    anim.animate([from, to], { duration, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' })
+  }
+
+  window.update = function (data) {
+    const values = typeof data === 'string' ? JSON.parse(data) : data || {}
+    for (const field of Object.keys(values)) {
+      for (const el of document.querySelectorAll(`[data-field="${field}"]`)) {
+        const value = values[field]
+        el.textContent = value == null || value === 'undefined' || value === 'null' ? '' : decode(value)
+      }
+    }
+  }
+  window.play = function () {
+    run(hidden, shown)
+  }
+  window.stop = function () {
+    run(shown, hidden)
+  }
+  window.next = function () {}
+})({
+  "width": 1920,
+  "height": 1080,
+  "anim": {
+    "type": "slide-up",
+    "duration": 400
+  }
+});
+  </script>
+</body>
+</html>

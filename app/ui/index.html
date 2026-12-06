@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+  <title>Smart Overlay</title>
+  <link rel="stylesheet" href="shell.css">
+</head>
+<body>
+  <nav class="rail" aria-label="Áreas">
+    <button class="rail-btn" data-section="operar" title="Pôr grafismos no ar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>
+      <span>Operar</span>
+    </button>
+    <button class="rail-btn" data-section="editor" title="Criar e editar grafismos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5V20h2.5L17.8 8.7l-2.5-2.5zM19.7 6.8a1 1 0 0 0 0-1.4l-1.1-1.1a1 1 0 0 0-1.4 0l-1 1 2.5 2.5z"/></svg>
+      <span>Editor</span>
+    </button>
+    <button class="rail-btn" data-section="saidas" title="Ecrãs e ligações de saída">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM9 19h6v1.5H9z"/></svg>
+      <span>Saídas</span>
+    </button>
+    <button class="rail-btn" data-section="sistema" title="Estado do motor e pastas">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
+      <span>Sistema</span>
+    </button>
+    <div class="rail-status" id="engineBadge" title="">
+      <i class="dot"></i><span id="engineBadgeText">Motor</span>
+    </div>
+  </nav>
+
+  <main class="content">
+    <section class="panel" id="panel-operar" hidden>
+      <div class="center">
+        <h1 id="engineHeadline">A arrancar o motor…</h1>
+        <p id="engineDetail" class="muted"></p>
+        <button id="retryEngine" class="btn" hidden>Reiniciar motor</button>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-saidas" hidden>
+      <h1>Saídas</h1>
+
+      <h2>Resolução do evento</h2>
+      <p class="muted">O tamanho, em píxeis, em que os grafismos saem. Para uma LED wall escolhe Personalizada.</p>
+      <div class="row">
+        <select id="resolutionPreset" aria-label="Resolução">
+          <option value="HD">1920 × 1080 (HD)</option>
+          <option value="4K">3840 × 2160 (4K)</option>
+          <option value="custom">Personalizada</option>
+          <option value="AUTO">Automática (enche a janela)</option>
+        </select>
+        <label class="field">L <input id="resolutionWidth" type="number" min="16" max="16384" step="1"></label>
+        <label class="field">A <input id="resolutionHeight" type="number" min="16" max="16384" step="1"></label>
+        <button class="btn primary" id="applyResolution">Aplicar resolução</button>
+        <span id="resolutionStatus" class="muted" role="status"></span>
+      </div>
+      <p class="muted small">Ao aplicar, a saída aberta recarrega. No OBS, vMix ou Resolume é preciso atualizar a fonte de browser.</p>
+
+      <h2>Ecrãs deste computador</h2>
+      <ul class="list" id="displayList"></ul>
+
+      <h2>Outros programas (OBS, vMix, Resolume, CasparCG)</h2>
+      <p class="muted">Adiciona uma fonte de browser com este endereço. O fundo é transparente.</p>
+      <div class="row">
+        <code id="rendererUrl"></code>
+        <button class="btn" id="copyUrl">Copiar endereço</button>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-sistema" hidden>
+      <h1>Sistema</h1>
+      <dl class="facts">
+        <dt>Versão</dt><dd id="version"></dd>
+        <dt>Motor</dt><dd id="engineLine"></dd>
+        <dt>Pasta de trabalho</dt><dd id="workspaceDir"></dd>
+      </dl>
+      <div class="row">
+        <button class="btn" data-folder="workspace">Abrir pasta de trabalho</button>
+        <button class="btn" data-folder="templates">Abrir grafismos</button>
+        <button class="btn" data-folder="logs">Abrir registos</button>
+        <button class="btn" id="restartEngine">Reiniciar motor</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="shell.js"></script>
+</body>
+</html>
