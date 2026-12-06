@@ -27,3 +27,7 @@ target_include_directories(smartcg_third_party SYSTEM INTERFACE ${CMAKE_SOURCE_D
 enable_testing()
 
 add_subdirectory(core)
+
+if(NOT SMARTCG_CORE_ONLY)
+  add_subdirectory(render)
+endif()
