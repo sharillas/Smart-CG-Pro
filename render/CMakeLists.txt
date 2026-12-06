@@ -2,6 +2,7 @@ include(${CMAKE_SOURCE_DIR}/cmake/CompileShaders.cmake)
 
 add_library(smartcg_render STATIC
   src/compositor.cpp
+  src/frame_readback.cpp
   src/gpu_device.cpp
   src/image_loader.cpp
   src/layer_preparer.cpp
@@ -24,6 +25,7 @@ smartcg_compile_shader(smartcg_render shaders/texture_ps.hlsl ps_4_0 g_texture_p
 add_executable(smartcg_render_tests
   tests/main.cpp
   tests/compositor_test.cpp
+  tests/frame_readback_test.cpp
   tests/image_test.cpp
   tests/layer_preparer_test.cpp
   tests/output_pass_test.cpp

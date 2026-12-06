@@ -33,6 +33,10 @@ const wchar_t* contentTitle(OutputContent content) {
       return L"Key";
     case OutputContent::Preview:
       return L"Antevisão";
+    case OutputContent::FillKey:
+      return L"Fill com alfa";
+    case OutputContent::FillKeyStraight:
+      return L"Fill straight com alfa";
   }
   return L"";
 }

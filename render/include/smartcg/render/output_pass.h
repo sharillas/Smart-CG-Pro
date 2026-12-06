@@ -11,13 +11,16 @@ class QuadDrawer;
 
 // O que uma saída mostra da composição.
 enum class OutputContent {
-  Fill,          // a cor premultiplied sobre preto
-  FillStraight,  // a cor sem premultiplicar (cor ÷ alfa); preto onde o alfa é 0
-  Key,           // o alfa em tons de cinzento
-  Preview,       // a composição sobre xadrez, para conferir
+  Fill,             // a cor premultiplied sobre preto
+  FillStraight,     // a cor sem premultiplicar (cor ÷ alfa); preto onde o alfa é 0
+  Key,              // o alfa em tons de cinzento
+  Preview,          // a composição sobre xadrez, para conferir
+  FillKey,          // cor premultiplied e alfa no mesmo frame, para o keyer de uma placa SDI
+  FillKeyStraight,  // cor sem premultiplicar e alfa no mesmo frame
 };
 
-OutputContent contentFromName(std::string_view name);  // "fill" "fill-straight" "key" "preview"; lança std::invalid_argument
+// "fill" "fill-straight" "key" "preview" "fill+key" "fill+key-straight"; lança std::invalid_argument
+OutputContent contentFromName(std::string_view name);
 std::string_view nameOf(OutputContent content);
 
 // O último passo antes de uma saída: converte a composição para o sinal pedido.
@@ -29,7 +32,7 @@ class OutputPass {
   OutputPass& operator=(const OutputPass&) = delete;
 
   // Desenha `composite` em `target` (BGRA de 8 bits), ajustado ao tamanho do alvo sem deformar,
-  // com barras pretas se sobrar. Não aloca memória.
+  // com barras pretas se sobrar (transparentes nos conteúdos com alfa). Não aloca memória.
   void render(ID3D11ShaderResourceView* composite, ID3D11RenderTargetView* target, int targetWidth, int targetHeight, OutputContent content);
 
  private:

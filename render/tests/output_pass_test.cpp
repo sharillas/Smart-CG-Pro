@@ -52,3 +52,37 @@ TEST_CASE("antevisão: grafismo opaco tapa o xadrez; saída mais pequena reduz a
   for (int i = 0; i < 20; i++) pass.render(c.result(), view.Get(), 320, 180, OutputContent::Key);
   CHECK(scope.count() == 0);
 }
+
+TEST_CASE("fill+key: cor premultiplied e alfa no mesmo frame; fora do grafismo é transparente") {
+  auto gpu = GpuDevice::create(true); Compositor c(gpu, 640, 360); OutputPass pass(gpu);
+  c.begin(); c.drawRect({0, 0, 320, 360, 0.5f}, parseColor("#FF0000"), 0); c.end();
+  auto out = renderTo(gpu, pass, c, 640, 360, OutputContent::FillKey);
+  const auto inside = pixel(out, 640, 100, 180);
+  CHECK(inside[0] == 0); CHECK(inside[1] == 0);
+  CHECK(inside[2] == doctest::Approx(128).epsilon(0.01)); CHECK(inside[3] == doctest::Approx(128).epsilon(0.01));
+  CHECK(pixel(out, 640, 500, 180) == std::array<int,4>{0, 0, 0, 0});
+}
+
+TEST_CASE("fill+key-straight: a cor vem por multiplicar, o alfa é o mesmo") {
+  auto gpu = GpuDevice::create(true); Compositor c(gpu, 640, 360); OutputPass pass(gpu);
+  c.begin(); c.drawRect({0, 0, 320, 360, 0.5f}, parseColor("#FF0000"), 0); c.end();
+  auto out = renderTo(gpu, pass, c, 640, 360, OutputContent::FillKeyStraight);
+  const auto inside = pixel(out, 640, 100, 180);
+  CHECK(inside[0] == 0); CHECK(inside[2] == 255); CHECK(inside[3] == doctest::Approx(128).epsilon(0.01));
+  CHECK(pixel(out, 640, 500, 180) == std::array<int,4>{0, 0, 0, 0});
+}
+
+TEST_CASE("fill+key com outra proporção: as barras ficam transparentes, não pretas opacas") {
+  auto gpu = GpuDevice::create(true); Compositor c(gpu, 640, 360); OutputPass pass(gpu);
+  c.begin(); c.drawRect({0, 0, 640, 360}, parseColor("#FFFFFF"), 0); c.end();
+  auto out = renderTo(gpu, pass, c, 640, 480, OutputContent::FillKey);
+  CHECK(pixel(out, 640, 320, 240) == std::array<int,4>{255, 255, 255, 255});
+  CHECK(pixel(out, 640, 320, 20) == std::array<int,4>{0, 0, 0, 0});
+}
+
+TEST_CASE("os nomes novos") {
+  CHECK(contentFromName("fill+key") == OutputContent::FillKey);
+  CHECK(contentFromName("fill+key-straight") == OutputContent::FillKeyStraight);
+  CHECK(nameOf(OutputContent::FillKey) == "fill+key");
+  CHECK(nameOf(OutputContent::FillKeyStraight) == "fill+key-straight");
+}

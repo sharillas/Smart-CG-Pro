@@ -15,7 +15,10 @@ OutputContent contentFromName(std::string_view name) {
   if (name == "fill-straight") return OutputContent::FillStraight;
   if (name == "key") return OutputContent::Key;
   if (name == "preview") return OutputContent::Preview;
-  throw std::invalid_argument("conteúdo de saída desconhecido \"" + std::string(name) + "\": use fill, fill-straight, key ou preview");
+  if (name == "fill+key") return OutputContent::FillKey;
+  if (name == "fill+key-straight") return OutputContent::FillKeyStraight;
+  throw std::invalid_argument("conteúdo de saída desconhecido \"" + std::string(name) +
+                              "\": use fill, fill-straight, key, preview, fill+key ou fill+key-straight");
 }
 
 std::string_view nameOf(OutputContent content) {
@@ -28,6 +31,10 @@ std::string_view nameOf(OutputContent content) {
       return "key";
     case OutputContent::Preview:
       return "preview";
+    case OutputContent::FillKey:
+      return "fill+key";
+    case OutputContent::FillKeyStraight:
+      return "fill+key-straight";
   }
   return "fill";
 }
@@ -35,7 +42,7 @@ std::string_view nameOf(OutputContent content) {
 OutputPass::OutputPass(GpuDevice& gpu) : gpu_(gpu), quad_(std::make_unique<QuadDrawer>(gpu)) {
   check(gpu_.device()->CreatePixelShader(g_output_ps, sizeof(g_output_ps), nullptr, &shader_), "CreatePixelShader (saída)");
   D3D11_BLEND_DESC blendDesc{};
-  blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;  // sem mistura: a saída é opaca
+  blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;  // sem mistura: o shader escreve o píxel final
   check(gpu_.device()->CreateBlendState(&blendDesc, &opaque_), "CreateBlendState (saída)");
 }
 
@@ -49,8 +56,10 @@ void OutputPass::render(ID3D11ShaderResourceView* composite, ID3D11RenderTargetV
   context->OMSetRenderTargets(1, &target, nullptr);
   const D3D11_VIEWPORT viewport{0, 0, static_cast<float>(targetWidth), static_cast<float>(targetHeight), 0, 1};
   context->RSSetViewports(1, &viewport);
-  const float black[4] = {0, 0, 0, 1};
-  context->ClearRenderTargetView(target, black);
+  // Onde a composição não chega: preto opaco; nos conteúdos com alfa, transparente (o keyer não deve tapar nada aí).
+  const bool withAlpha = content == OutputContent::FillKey || content == OutputContent::FillKeyStraight;
+  const float background[4] = {0, 0, 0, withAlpha ? 0.0f : 1.0f};
+  context->ClearRenderTargetView(target, background);
   if (!composite) {
     context->OMSetRenderTargets(0, nullptr, nullptr);
     return;
