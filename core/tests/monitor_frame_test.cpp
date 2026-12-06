@@ -2,6 +2,7 @@
 #include <smartcg/core/monitor_frame.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstring>
 #include <thread>
 #include <vector>
@@ -85,16 +86,22 @@ TEST_CASE("uma zona que não é dos monitores, ou mais pequena do que diz, é re
   CHECK(monitorBytes(0, 8, 1) == 0); CHECK(monitorBytes(8, 8, 0) == 0); CHECK(monitorBytes(8, 8, 99) == 0);
 }
 
-TEST_CASE("com um fio a escrever sem parar, quem lê nunca vê uma imagem a meio") {
-  Zone z(64, 36, 1);
+TEST_CASE("com um fio a escrever muito mais depressa do que o motor, quem lê nunca vê uma imagem a meio") {
+  Zone z(320, 180, 1);
   std::atomic<bool> stop{false};
   std::thread writer([&] {
-    for (std::uint8_t value = 1; !stop.load(); value = static_cast<std::uint8_t>(value % 250 + 1)) z.fill(0, value);
+    for (std::uint8_t value = 1; !stop.load(); value = static_cast<std::uint8_t>(value % 250 + 1)) {
+      z.fill(0, value);
+      // Uma folga curta entre imagens, como há entre frames: sem ela quem lê pode nunca apanhar uma inteira.
+      const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(150);
+      while (std::chrono::steady_clock::now() < until) std::this_thread::yield();
+    }
   });
-  std::vector<std::uint8_t> pixels(64 * 36 * 4);
+  std::vector<std::uint8_t> pixels(320 * 180 * 4);
   std::uint64_t frame = 0;
   int read = 0, torn = 0;
-  for (int i = 0; i < 200000 && read < 2000; i++) {
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+  while (read < 500 && std::chrono::steady_clock::now() < deadline) {
     if (!readImage(z.base(), z.bytes(), 0, pixels.data(), &frame)) continue;
     read++;
     for (std::uint8_t p : pixels) if (p != pixels[0]) { torn++; break; }

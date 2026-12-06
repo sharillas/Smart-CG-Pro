@@ -42,6 +42,8 @@ struct ControlServer::Impl {
   OutputsManager* outputsManager = nullptr;
   SceneLibrary* library = nullptr;
   PlayoutDirector* director = nullptr;
+  RundownService* rundown = nullptr;
+  std::uint64_t rundownRevision = 0;  // a do último alinhamento enviado pelo WebSocket
   std::filesystem::path settingsFile;
 
   std::string stateEvent() const {
@@ -51,8 +53,24 @@ struct ControlServer::Impl {
     return text;
   }
 
+  std::string rundownEvent() const {
+    std::string text = rundown->desk().json(rundown->now());
+    text.insert(1, "\"event\":\"rundown\",");
+    return text;
+  }
+
+  // O alinhamento segue para quem está ligado sempre que muda (por um pedido ou pelo tempo: um item que saiu).
+  void broadcastRundown() {
+    if (!rundown || rundown->desk().revision() == rundownRevision) return;
+    rundownRevision = rundown->desk().revision();
+    if (clients.isEmpty()) return;
+    const QString message = QString::fromStdString(rundownEvent());
+    for (QWebSocket* client : clients) client->sendTextMessage(message);
+  }
+
   void broadcast() {
     if (!loop) return;
+    broadcastRundown();
     const std::uint64_t version = loop->stateVersion();
     if (version == broadcastVersion && sinceBroadcast.isValid() && sinceBroadcast.elapsed() < 500) return;
     broadcastVersion = version;
@@ -66,7 +84,8 @@ struct ControlServer::Impl {
   HttpReply scenes();
   HttpReply displays();
   HttpReply outputs(const HttpRequest& request);
-  HttpReply program(const HttpRequest& request);
+  HttpReply image(const HttpRequest& request, bool ofPreview);
+  HttpReply rundownCommand(const HttpRequest& request, bool projects);
 };
 
 HttpReply ControlServer::Impl::playout(const HttpRequest& request) {
@@ -85,6 +104,8 @@ HttpReply ControlServer::Impl::playout(const HttpRequest& request) {
         break;
     }
     if (result.status != 200) return httpError(result.status, result.error);
+    // Um grafismo posto por aqui ocupa a camada: o item do alinhamento que lá estava deixa de estar no ar.
+    if (playout.kind == PlayoutRequest::Kind::Play) rundown->desk().playedOutside(result.layer);
     return jsonReply(dump({{"ok", true}, {"layer", result.layer}}));
   } catch (const ProtocolError& e) {
     return httpError(e.status, e.what());
@@ -169,7 +190,19 @@ HttpReply ControlServer::Impl::outputs(const HttpRequest& request) {
   return jsonReply(dump({{"ok", true}}));
 }
 
-HttpReply ControlServer::Impl::program(const HttpRequest& request) {
+// POST /api/rundown e POST /api/projects: a mesa valida, executa e diz o código de erro.
+HttpReply ControlServer::Impl::rundownCommand(const HttpRequest& request, bool projects) {
+  try {
+    const std::string reply = projects ? rundown->desk().projectsCommand(request.body, rundown->now())
+                                       : rundown->desk().command(request.body, rundown->now());
+    rundown->saveSession();
+    return jsonReply(reply);
+  } catch (const RundownError& e) {
+    return httpError(e.status(), e.what());
+  }
+}
+
+HttpReply ControlServer::Impl::image(const HttpRequest& request, bool ofPreview) {
   int width = 480;
   try {
     const std::string asked = httpQueryValue(request.query, "width");
@@ -177,8 +210,8 @@ HttpReply ControlServer::Impl::program(const HttpRequest& request) {
   } catch (const std::exception&) {
     width = 480;
   }
-  const std::vector<std::uint8_t> png = loop->programPng(width);
-  if (png.empty()) return httpError(503, "não consegui obter a imagem do programa");
+  const std::vector<std::uint8_t> png = ofPreview ? loop->previewPng(width) : loop->programPng(width);
+  if (png.empty()) return httpError(503, ofPreview ? "não consegui obter a imagem da antevisão" : "não consegui obter a imagem do programa");
   return {200, "image/png", QByteArray(reinterpret_cast<const char*>(png.data()), static_cast<qsizetype>(png.size()))};
 }
 
@@ -202,13 +235,14 @@ bool ControlServer::listen(int port, QString* error) {
   return true;
 }
 
-void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director, OutputsManager& outputs,
+void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director, OutputsManager& outputs, RundownService& rundown,
                            const std::filesystem::path& workspace) {
   Impl* s = impl_.get();
   s->outputsManager = &outputs;
   s->loop = &loop;
   s->library = &library;
   s->director = &director;
+  s->rundown = &rundown;
   s->settingsFile = workspace / "definicoes.json";
 
   s->http.route("GET", "/api/state", [s](const HttpRequest&) { return jsonReply(statusJson(s->loop->status())); });
@@ -218,7 +252,12 @@ void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirect
     const SdiBackend& sdi = s->outputsManager->sdi();
     return jsonReply(sdiDevicesJson(sdi.list ? sdi.list() : SdiDevices{}));
   });
-  s->http.route("GET", "/api/program.png", [s](const HttpRequest& request) { return s->program(request); });
+  s->http.route("GET", "/api/program.png", [s](const HttpRequest& request) { return s->image(request, false); });
+  s->http.route("GET", "/api/preview.png", [s](const HttpRequest& request) { return s->image(request, true); });
+  s->http.route("GET", "/api/rundown", [s](const HttpRequest&) { return jsonReply(s->rundown->desk().json(s->rundown->now())); });
+  s->http.route("POST", "/api/rundown", [s](const HttpRequest& request) { return s->rundownCommand(request, false); });
+  s->http.route("GET", "/api/projects", [s](const HttpRequest&) { return jsonReply(s->rundown->desk().projectsJson()); });
+  s->http.route("POST", "/api/projects", [s](const HttpRequest& request) { return s->rundownCommand(request, true); });
   s->http.route("POST", "/api/playout", [s](const HttpRequest& request) { return s->playout(request); });
   s->http.route("GET", "/api/outputs", [s](const HttpRequest&) {
     const json body = {{"outputs", outputsJson(s->outputsManager->applied())}};
@@ -228,6 +267,7 @@ void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirect
   s->http.route("POST", "/api/clear", [s](const HttpRequest&) {
     const PlayoutResult result = s->director->clearAll();
     if (result.status != 200) return httpError(result.status, result.error);
+    s->rundown->desk().clearedOutside();
     return jsonReply(dump({{"ok", true}}));
   });
   s->http.route("POST", "/api/shutdown", [](const HttpRequest&) {
@@ -244,6 +284,7 @@ void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirect
         client->deleteLater();
       });
       client->sendTextMessage(QString::fromStdString(s->stateEvent()));
+      client->sendTextMessage(QString::fromStdString(s->rundownEvent()));
     }
   });
   QObject::connect(&s->broadcastTimer, &QTimer::timeout, &s->broadcastTimer, [s] { s->broadcast(); });

@@ -35,17 +35,23 @@ namespace {
 
 constexpr int kExitFailure = 1;
 
-// Volta a pôr no ar, já em permanência, o que o diário diz que estava no ar.
-void restoreFromJournal(const std::filesystem::path& journalFile, PlayoutDirector& director) {
+// Volta a pôr no ar, já em permanência, o que o diário diz que estava no ar. Devolve as camadas que voltaram.
+std::vector<JournalEntry> restoreFromJournal(const std::filesystem::path& journalFile, PlayoutDirector& director) {
+  std::vector<JournalEntry> restored;
   std::ifstream in(journalFile, std::ios::binary);
-  if (!in) return;
+  if (!in) return restored;
   std::ostringstream text;
   text << in.rdbuf();
   for (const JournalEntry& entry : parseJournal(text.str())) {
     const PlayoutResult result = director.restore(entry.layer, entry.scene, entry.fields);
-    if (result.status == 200) logLine("reposição: camada " + std::to_string(entry.layer) + " com \"" + entry.scene + "\"");
-    else logLine("reposição: camada " + std::to_string(entry.layer) + " fica vazia: " + result.error);
+    if (result.status == 200) {
+      logLine("reposição: camada " + std::to_string(entry.layer) + " com \"" + entry.scene + "\"");
+      restored.push_back(entry);
+    } else {
+      logLine("reposição: camada " + std::to_string(entry.layer) + " fica vazia: " + result.error);
+    }
   }
+  return restored;
 }
 
 // Escreve as placas SDI que se podem usar, uma por linha, ou porque é que não há nenhuma.
@@ -141,10 +147,14 @@ int main(int argc, char** argv) {
     for (const OutputInfo& output : loop.status().outputs) logLine("saída: " + output.name + " (" + output.content + ")");
 
     // O que estava no ar entra na fila antes do primeiro frame: volta sem animação de entrada.
-    if (config.restore) restoreFromJournal(config.workspace / "estado" / "no-ar.json", director);
+    std::vector<JournalEntry> restored;
+    if (config.restore) restored = restoreFromJournal(config.workspace / "estado" / "no-ar.json", director);
 
     loop.start();
-    server.attach(loop, library, director, outputs, config.workspace);
+    // O alinhamento aberto da última vez volta, na mesma posição, e as camadas repostas ficam ligadas aos seus itens.
+    RundownService rundown(loop, library, director, config.workspace);
+    rundown.start(restored);
+    server.attach(loop, library, director, outputs, rundown, config.workspace);
     JournalWriter journal(loop, config.workspace / "estado" / "no-ar.json");
 
     // Vigia o render: gráfica perdida ou frames parados fecham o motor, para a guarda o relançar.
@@ -170,6 +180,7 @@ int main(int argc, char** argv) {
     // no arranque seguinte. (Depois de uma falha o diário fica como estava, e é por ele que se repõe.)
     if (code == kExitOk && !writeFileAtomically(config.workspace / "estado" / "no-ar.json", "{\"version\":1,\"layers\":[]}\n"))
       logLine("não consegui limpar o diário do que estava no ar");
+    if (code == kExitOk) rundown.closeSession();
     logLine("a fechar com o código " + std::to_string(code));
     return code;
   } catch (const std::exception& e) {

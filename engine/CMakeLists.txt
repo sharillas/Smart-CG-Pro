@@ -12,6 +12,7 @@ add_library(smartcg_engine_lib STATIC
   src/output_factory.cpp
   src/outputs_manager.cpp
   src/playout_director.cpp
+  src/rundown_service.cpp
   src/scene_library.cpp
 )
 target_include_directories(smartcg_engine_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -30,6 +31,7 @@ add_executable(smartcg_engine_tests
   tests/output_factory_test.cpp
   tests/outputs_manager_test.cpp
   tests/playout_director_test.cpp
+  tests/rundown_api_test.cpp
   tests/scene_library_test.cpp
 )
 target_link_libraries(smartcg_engine_tests PRIVATE smartcg_engine_lib smartcg_test_support)
