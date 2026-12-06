@@ -3,7 +3,9 @@
 // Ajudas dos testes de render. GOLDEN_DIR, DATA_DIR e ACTUAL_DIR vêm do CMake.
 
 #include <doctest/doctest.h>
+#include <smartcg/render/compositor.h>
 #include <smartcg/render/gpu_device.h>
+#include <smartcg/render/output_pass.h>
 #include <smartcg/render/readback.h>
 #include <smartcg/render/texture.h>
 
@@ -90,4 +92,23 @@ inline bool matchesGolden(const std::vector<std::uint8_t>& bgra, int width, int 
     return false;
   }
   return true;
+}
+
+// Desenha a composição num alvo BGRA de 8 bits com o conteúdo pedido e devolve os píxeis.
+inline std::vector<std::uint8_t> renderTo(smartcg::GpuDevice& gpu, smartcg::OutputPass& pass, smartcg::Compositor& compositor, int width,
+                                          int height, smartcg::OutputContent content) {
+  D3D11_TEXTURE2D_DESC desc{};
+  desc.Width = static_cast<UINT>(width);
+  desc.Height = static_cast<UINT>(height);
+  desc.MipLevels = 1;
+  desc.ArraySize = 1;
+  desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+  desc.SampleDesc.Count = 1;
+  desc.BindFlags = D3D11_BIND_RENDER_TARGET;
+  Microsoft::WRL::ComPtr<ID3D11Texture2D> target;
+  Microsoft::WRL::ComPtr<ID3D11RenderTargetView> view;
+  REQUIRE(SUCCEEDED(gpu.device()->CreateTexture2D(&desc, nullptr, &target)));
+  REQUIRE(SUCCEEDED(gpu.device()->CreateRenderTargetView(target.Get(), nullptr, &view)));
+  pass.render(compositor.result(), view.Get(), width, height, content);
+  return smartcg::readBgra8(gpu, target.Get());
 }
