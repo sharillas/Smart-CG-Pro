@@ -28,6 +28,8 @@ class EngineClient : public QObject {
   void shutdown();
   void requestScenes();
   void requestDisplays();
+  void requestSdi();      // as placas SDI que o motor vê
+  void requestOutputs();  // as saídas tal como foram pedidas (com o keyer e a fila das placas)
   void requestProgram(int width);  // falha em silêncio: é pedida várias vezes por segundo
 
  Q_SIGNALS:
@@ -35,6 +37,8 @@ class EngineClient : public QObject {
   void stateChanged(const QJsonObject& state);
   void scenesReceived(const QJsonArray& scenes);
   void displaysReceived(const QJsonArray& displays);
+  void sdiReceived(const QJsonObject& sdi);
+  void outputsReceived(const QJsonArray& outputs);
   void programReceived(const QImage& image);
   void outputsApplied();
   void requestFailed(const QString& message);

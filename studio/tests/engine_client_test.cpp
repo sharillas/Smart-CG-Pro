@@ -19,6 +19,7 @@ class EngineClientTest : public QObject {
   void osOutrosComandosVaoParaOSitioCerto();
   void cenasEEcrasChegamComoListas();
   void motorCaladoDaUmaMensagemClara();
+  void placasSdiESaidasPedidasChegam();
 };
 
 void EngineClientTest::recebeOEstadoPeloWebSocket() {
@@ -85,6 +86,18 @@ void EngineClientTest::motorCaladoDaUmaMensagemClara() {
   const int failuresBefore = spy.count();
   client.requestProgram(320); QTest::qWait(500);
   QCOMPARE(program.count(), 0); QCOMPARE(spy.count(), failuresBefore);   // a antevisão falha em silêncio: não enche o ecrã de avisos
+}
+
+void EngineClientTest::placasSdiESaidasPedidasChegam() {
+  FakeEngine fake; EngineClient client(fake.port());
+  fake.setSdi(R"j({"available":true,"reason":"","devices":[{"index":1,"name":"DeckLink Duo 2 (1)","model":"DeckLink Duo 2","id":1001,"keyer":{"external":true,"internal":true},"reference":true,"formats":["1080i50"]}]})j");
+  fake.setOutputs(R"({"outputs":[{"sdi":1,"id":1001,"format":"1080i50","keyer":"external","alpha":"premultiplied","queue":4}]})");
+  QSignalSpy sdi(&client, &EngineClient::sdiReceived); QSignalSpy outputs(&client, &EngineClient::outputsReceived);
+  client.requestSdi(); client.requestOutputs();
+  QTRY_COMPARE_WITH_TIMEOUT(sdi.count(), 1, 2000); QTRY_COMPARE_WITH_TIMEOUT(outputs.count(), 1, 2000);
+  QCOMPARE(sdi[0][0].toJsonObject()["available"].toBool(), true);
+  QCOMPARE(sdi[0][0].toJsonObject()["devices"].toArray()[0].toObject()["name"].toString(), QString("DeckLink Duo 2 (1)"));
+  QCOMPARE(outputs[0][0].toJsonArray()[0].toObject()["queue"].toInt(), 4);
 }
 
 QTEST_GUILESS_MAIN(EngineClientTest)

@@ -175,3 +175,13 @@ TEST_CASE("uma saída SDI pedida na linha de comandos que não abre não impede 
   engine.startWith({"--output", "sdi:9:1080i50"});
   CHECK(engine.getJson("/api/state")["outputs"][0]["kind"].toString() == "clock");
 }
+
+TEST_CASE("GET /api/outputs devolve as saídas pedidas, tal como se gravam") {
+  EngineUnderTest engine;
+  CHECK(engine.getJson("/api/outputs")["outputs"].toArray().isEmpty());            // arrancou só com o relógio
+  const int primary = engine.getJson("/api/displays")["displays"][0]["index"].toInt();
+  CHECK(engine.post("/api/outputs", QString(R"({"outputs":[{"display":%1,"content":"key"}]})").arg(primary)).status == 200);
+  const QJsonArray outputs = engine.getJson("/api/outputs")["outputs"].toArray();
+  REQUIRE(outputs.size() == 1);
+  CHECK(outputs[0].toObject()["display"].toInt() == primary); CHECK(outputs[0].toObject()["content"].toString() == "key");
+}

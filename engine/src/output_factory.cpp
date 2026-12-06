@@ -114,8 +114,7 @@ std::vector<EngineConfig::OutputSpec> readSavedOutputs(const std::filesystem::pa
   return specs;
 }
 
-bool saveOutputs(const std::filesystem::path& settingsFile, const std::vector<EngineConfig::OutputSpec>& specs) {
-  json root = readSettings(settingsFile);
+nlohmann::json outputsJson(const std::vector<EngineConfig::OutputSpec>& specs) {
   json outputs = json::array();
   for (const EngineConfig::OutputSpec& spec : specs) {
     if (spec.null) continue;
@@ -129,7 +128,12 @@ bool saveOutputs(const std::filesystem::path& settingsFile, const std::vector<En
     else
       outputs.push_back({{"display", spec.display}, {"content", std::string(nameOf(spec.content))}});
   }
-  root["outputs"] = std::move(outputs);
+  return outputs;
+}
+
+bool saveOutputs(const std::filesystem::path& settingsFile, const std::vector<EngineConfig::OutputSpec>& specs) {
+  json root = readSettings(settingsFile);
+  root["outputs"] = outputsJson(specs);
   return writeFileAtomically(settingsFile, root.dump(2));
 }
 

@@ -28,3 +28,9 @@ add_executable(smartcg_studio_tests tests/engine_client_test.cpp tests/fake_engi
 target_include_directories(smartcg_studio_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
 target_link_libraries(smartcg_studio_tests PRIVATE smartcg_studio_lib Qt6::Test)
 add_test(NAME studio COMMAND smartcg_studio_tests)
+
+# As páginas precisam de janelas: correm sem ecrã, com a plataforma "offscreen" do Qt.
+add_executable(smartcg_studio_page_tests tests/outputs_page_test.cpp tests/fake_engine.h ${CMAKE_SOURCE_DIR}/engine/src/http_server.cpp)
+target_include_directories(smartcg_studio_page_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
+target_link_libraries(smartcg_studio_page_tests PRIVATE smartcg_studio_lib Qt6::Test)
+add_test(NAME studio_paginas COMMAND smartcg_studio_page_tests -platform offscreen)

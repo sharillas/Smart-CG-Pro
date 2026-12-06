@@ -35,6 +35,9 @@ BuiltOutputs buildOutputs(GpuDevice& gpu, const std::vector<EngineConfig::Output
 // Vazio se não houver. Entradas que não se percebam são ignoradas.
 std::vector<EngineConfig::OutputSpec> readSavedOutputs(const std::filesystem::path& settingsFile);
 
+// As saídas na forma em que se gravam e em que a API as mostra (GET /api/outputs). Os relógios não entram.
+nlohmann::json outputsJson(const std::vector<EngineConfig::OutputSpec>& specs);
+
 // Grava as saídas (ecrãs e placas SDI) em definicoes.json, sem mexer no resto do ficheiro.
 bool saveOutputs(const std::filesystem::path& settingsFile, const std::vector<EngineConfig::OutputSpec>& specs);
 

@@ -98,6 +98,15 @@ void EngineClient::requestDisplays() {
         [this](const QByteArray& body) { Q_EMIT displaysReceived(QJsonDocument::fromJson(body).object().value(QStringLiteral("displays")).toArray()); });
 }
 
+void EngineClient::requestSdi() {
+  watch(send(QStringLiteral("/api/sdi"), nullptr), [this](const QByteArray& body) { Q_EMIT sdiReceived(QJsonDocument::fromJson(body).object()); });
+}
+
+void EngineClient::requestOutputs() {
+  watch(send(QStringLiteral("/api/outputs"), nullptr),
+        [this](const QByteArray& body) { Q_EMIT outputsReceived(QJsonDocument::fromJson(body).object().value(QStringLiteral("outputs")).toArray()); });
+}
+
 void EngineClient::requestProgram(int width) {
   if (programPending_) return;  // o pedido anterior ainda não voltou
   programPending_ = true;

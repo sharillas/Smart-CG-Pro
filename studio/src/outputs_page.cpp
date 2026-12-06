@@ -22,7 +22,7 @@ OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent
   layout->addLayout(header);
   auto* help = ui::label(QStringLiteral("Escolha o sinal de cada ecrã. Fill é a cor e Key é o recorte, para o misturador juntar os dois. "
                                         "Num ecrã que não é o principal a saída ocupa o ecrã inteiro; no principal abre numa janela, "
-                                        "para não tapar este programa. A primeira saída da lista marca o ritmo dos frames."),
+                                        "para não tapar este programa. Sem placa SDI, o primeiro ecrã da lista marca o ritmo dos frames."),
                          "muted");
   help->setWordWrap(true);
   layout->addWidget(help);
@@ -35,6 +35,67 @@ OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent
   actions->addStretch();
   layout->addLayout(actions);
   root->addWidget(panel);
+
+  // Placa SDI
+  auto* sdiPanel = ui::panel();
+  auto* sdiLayout = new QVBoxLayout(sdiPanel);
+  sdiLayout->setContentsMargins(20, 18, 20, 18);
+  sdiLayout->setSpacing(12);
+  sdiLayout->addWidget(ui::label(QStringLiteral("Placa SDI"), "title"));
+  auto* sdiHelp = ui::label(QStringLiteral("Fill e key por SDI com o keyer de uma placa Blackmagic DeckLink: os dois sinais saem do mesmo frame, "
+                                           "sempre alinhados. Com uma placa SDI ativa, é ela que marca o ritmo dos frames."),
+                            "muted");
+  sdiHelp->setWordWrap(true);
+  sdiLayout->addWidget(sdiHelp);
+  const auto field = [&](QHBoxLayout* row, const QString& caption, QWidget* control, int stretch) {
+    auto* column = new QVBoxLayout;
+    column->setSpacing(4);
+    auto* text = ui::label(caption, "muted");
+    text->setBuddy(control);
+    control->setAccessibleName(caption);
+    column->addWidget(text);
+    column->addWidget(control);
+    row->addLayout(column, stretch);
+  };
+  sdiDevice_ = new QComboBox;
+  sdiDevice_->setObjectName(QStringLiteral("sdiDevice"));
+  sdiFormat_ = new QComboBox;
+  sdiFormat_->setObjectName(QStringLiteral("sdiFormat"));
+  sdiKeyer_ = new QComboBox;
+  sdiKeyer_->setObjectName(QStringLiteral("sdiKeyer"));
+  sdiAlpha_ = new QComboBox;
+  sdiAlpha_->setObjectName(QStringLiteral("sdiAlpha"));
+  sdiAlpha_->addItem(QStringLiteral("Pre-multiplied"), QStringLiteral("premultiplied"));
+  sdiAlpha_->addItem(QStringLiteral("Straight"), QStringLiteral("straight"));
+  sdiQueue_ = new QSpinBox;
+  sdiQueue_->setObjectName(QStringLiteral("sdiQueue"));
+  sdiQueue_->setRange(2, 6);
+  sdiQueue_->setValue(3);
+  sdiQueue_->setSuffix(QStringLiteral(" frames"));
+  sdiQueue_->setToolTip(QStringLiteral("Frames agendados à frente na placa: menos é resposta mais rápida, mais é folga contra soluços."));
+  auto* sdiRow1 = new QHBoxLayout;
+  sdiRow1->setSpacing(12);
+  field(sdiRow1, QStringLiteral("Placa"), sdiDevice_, 3);
+  field(sdiRow1, QStringLiteral("Formato"), sdiFormat_, 2);
+  sdiLayout->addLayout(sdiRow1);
+  auto* sdiRow2 = new QHBoxLayout;
+  sdiRow2->setSpacing(12);
+  field(sdiRow2, QStringLiteral("Keyer"), sdiKeyer_, 3);
+  field(sdiRow2, QStringLiteral("Alfa"), sdiAlpha_, 1);
+  field(sdiRow2, QStringLiteral("Fila"), sdiQueue_, 1);
+  sdiLayout->addLayout(sdiRow2);
+  sdiNotice_ = ui::label(QStringLiteral("À espera do motor para saber que placas há."), "muted");
+  sdiNotice_->setObjectName(QStringLiteral("sdiNotice"));
+  sdiNotice_->setWordWrap(true);
+  sdiLayout->addWidget(sdiNotice_);
+  sdiStatus_ = ui::label(QStringLiteral("Sem saída SDI ativa."), "value");
+  sdiStatus_->setObjectName(QStringLiteral("sdiStatus"));
+  sdiStatus_->setWordWrap(true);
+  sdiLayout->addWidget(sdiStatus_);
+  root->addWidget(sdiPanel);
+  for (QWidget* control : {static_cast<QWidget*>(sdiDevice_), static_cast<QWidget*>(sdiFormat_), static_cast<QWidget*>(sdiKeyer_),
+                           static_cast<QWidget*>(sdiAlpha_), static_cast<QWidget*>(sdiQueue_)})
+    control->setEnabled(false);
 
   auto* activePanel = ui::panel();
   auto* activeLayout = new QVBoxLayout(activePanel);
@@ -50,18 +111,145 @@ OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent
   connect(applyButton_, &QPushButton::clicked, this, [this] { apply(); });
   connect(client_, &EngineClient::displaysReceived, this, [this](const QJsonArray& displays) { showDisplays(displays); });
   connect(client_, &EngineClient::stateChanged, this, [this](const QJsonObject& state) { showActive(state); });
+  connect(client_, &EngineClient::sdiReceived, this, [this](const QJsonObject& sdi) { showSdi(sdi); });
+  connect(client_, &EngineClient::outputsReceived, this, [this](const QJsonArray& outputs) { showApplied(outputs); });
   connect(client_, &EngineClient::outputsApplied, this, [this] {
     touched_.clear();
+    sdiTouched_ = false;
+    client_->requestOutputs();
     Q_EMIT notice(QStringLiteral("Saídas aplicadas."));
   });
-  connect(client_, &EngineClient::connectedChanged, this, [this](bool connected) {
+  const auto askEngine = [this] {
+    client_->requestDisplays();
+    client_->requestSdi();
+    client_->requestOutputs();
+  };
+  connect(refresh, &QPushButton::clicked, this, [this] { client_->requestSdi(); });
+  connect(client_, &EngineClient::connectedChanged, this, [this, askEngine](bool connected) {
     applyButton_->setEnabled(connected);
-    if (connected) client_->requestDisplays();
+    if (connected) askEngine();
     else activeText_->setText(QStringLiteral("À espera do motor."));
   });
+
+  // A secção SDI: escolher a placa refaz o resto; o que o operador mexe deixa de ser acertado pelo estado.
+  connect(sdiDevice_, &QComboBox::currentIndexChanged, this, [this] { sdiDeviceChanged(); });
+  connect(sdiKeyer_, &QComboBox::currentIndexChanged, this, [this] { sdiKeyerChanged(); });
+  for (QComboBox* box : {sdiDevice_, sdiFormat_, sdiKeyer_, sdiAlpha_}) connect(box, &QComboBox::activated, this, [this] { sdiTouched_ = true; });
+  connect(sdiQueue_, &QSpinBox::editingFinished, this, [this] { sdiTouched_ = true; });
+
   applyButton_->setEnabled(client_->connected());
   showDisplays(QJsonArray());
-  if (client_->connected()) client_->requestDisplays();
+  if (client_->connected()) askEngine();
+}
+
+QJsonObject OutputsPage::sdiDevice() const {
+  const int index = sdiDevice_->currentData().toInt();
+  for (const auto& entry : sdiDevices_)
+    if (entry.toObject().value(QStringLiteral("index")).toInt() == index && index > 0) return entry.toObject();
+  return {};
+}
+
+void OutputsPage::showSdi(const QJsonObject& sdi) {
+  // Guarda o que estava escolhido, para voltar a listar as placas não desfazer a escolha.
+  const int device = sdiDevice_->currentData().toInt();
+  const QString format = sdiFormat_->currentData().toString(), keyer = sdiKeyer_->currentData().toString(), alpha = sdiAlpha_->currentData().toString();
+  const int queue = sdiQueue_->value();
+
+  sdiDevices_ = sdi.value(QStringLiteral("devices")).toArray();
+  const QString reason = sdi.value(QStringLiteral("reason")).toString();
+  if (!sdi.value(QStringLiteral("available")).toBool())
+    sdiUnavailable_ = reason == QLatin1String("not-built")
+                          ? QStringLiteral("Esta versão não inclui suporte para placas DeckLink.")
+                          : QStringLiteral("Para usar uma placa DeckLink, instale o Desktop Video da Blackmagic e reinicie o Smart CG Pro.");
+  else if (sdiDevices_.isEmpty()) sdiUnavailable_ = QStringLiteral("Nenhuma placa DeckLink com keyer encontrada.");
+  else sdiUnavailable_.clear();
+
+  {
+    const QSignalBlocker blocker(sdiDevice_);
+    sdiDevice_->clear();
+    sdiDevice_->addItem(QStringLiteral("Não usar"), 0);
+    for (const auto& entry : sdiDevices_) {
+      const QJsonObject card = entry.toObject();
+      sdiDevice_->addItem(card.value(QStringLiteral("name")).toString(), card.value(QStringLiteral("index")).toInt());
+    }
+  }
+  sdiDevice_->setEnabled(sdiUnavailable_.isEmpty());
+  sdiDeviceChanged();
+  if (device > 0 && sdiDevice_->findData(device) > 0) selectSdi(device, format, keyer, alpha, queue);
+  else if (!sdiTouched_ && !appliedSdi_.isEmpty()) showApplied(QJsonArray{appliedSdi_});
+}
+
+void OutputsPage::sdiDeviceChanged() {
+  const QJsonObject card = sdiDevice();
+  const bool chosen = !card.isEmpty();
+  const QString format = sdiFormat_->currentData().toString(), keyer = sdiKeyer_->currentData().toString();
+  {
+    const QSignalBlocker formats(sdiFormat_), keyers(sdiKeyer_);
+    sdiFormat_->clear();
+    for (const auto& entry : card.value(QStringLiteral("formats")).toArray()) sdiFormat_->addItem(entry.toString(), entry.toString());
+    sdiFormat_->setCurrentIndex(qMax(0, sdiFormat_->findData(format)));
+    sdiKeyer_->clear();
+    const QJsonObject modes = card.value(QStringLiteral("keyer")).toObject();
+    if (modes.value(QStringLiteral("external")).toBool()) sdiKeyer_->addItem(QStringLiteral("Externo: fill e key para o misturador"), QStringLiteral("external"));
+    if (modes.value(QStringLiteral("internal")).toBool()) sdiKeyer_->addItem(QStringLiteral("Interno: sobre o sinal de entrada"), QStringLiteral("internal"));
+    sdiKeyer_->setCurrentIndex(qMax(0, sdiKeyer_->findData(keyer)));
+  }
+  sdiFormat_->setEnabled(chosen);
+  sdiKeyer_->setEnabled(chosen);
+  sdiQueue_->setEnabled(chosen);
+  sdiKeyerChanged();
+}
+
+void OutputsPage::sdiKeyerChanged() {
+  const QJsonObject card = sdiDevice();
+  const bool chosen = !card.isEmpty();
+  const bool internal = sdiKeyer_->currentData().toString() == QLatin1String("internal");
+  // O keyer interno mistura sempre com a cor já multiplicada pelo alfa.
+  if (internal) sdiAlpha_->setCurrentIndex(sdiAlpha_->findData(QStringLiteral("premultiplied")));
+  sdiAlpha_->setEnabled(chosen && !internal);
+
+  if (!sdiUnavailable_.isEmpty()) {
+    sdiNotice_->setText(sdiUnavailable_);
+    return;
+  }
+  if (!chosen) {
+    sdiNotice_->setText(QStringLiteral("Escolha a placa para ligar a saída SDI."));
+    return;
+  }
+  const QString model = card.value(QStringLiteral("model")).toString();
+  const bool pairs = model.contains(QLatin1String("Duo 2")) || model.contains(QLatin1String("Quad 2"));
+  QString cables;
+  if (internal)
+    cables = pairs ? QStringLiteral("Cabos: o sinal entra no primeiro conector do par e sai, já com o grafismo, no segundo (Duo 2: entra no SDI 1, sai no SDI 2).")
+                   : QStringLiteral("Cabos: o sinal entra num conector da saída e sai, já com o grafismo, no outro; veja o manual da placa.");
+  else
+    cables = pairs ? QStringLiteral("Cabos: key no primeiro conector do par, fill no segundo (Duo 2: SDI 1 = key, SDI 2 = fill).")
+                   : QStringLiteral("Cabos: um conector da saída leva o fill e o outro o key; veja o manual da placa.");
+  if (!card.value(QStringLiteral("reference")).toBool()) cables += QStringLiteral(" Esta placa não tem entrada de referência.");
+  sdiNotice_->setText(cables);
+}
+
+void OutputsPage::selectSdi(int device, const QString& format, const QString& keyer, const QString& alpha, int queue) {
+  sdiDevice_->setCurrentIndex(qMax(0, sdiDevice_->findData(device)));
+  if (sdiDevice().isEmpty()) return;
+  if (!format.isEmpty()) sdiFormat_->setCurrentIndex(qMax(0, sdiFormat_->findData(format)));
+  if (!keyer.isEmpty()) sdiKeyer_->setCurrentIndex(qMax(0, sdiKeyer_->findData(keyer)));
+  if (!alpha.isEmpty() && sdiAlpha_->isEnabled()) sdiAlpha_->setCurrentIndex(qMax(0, sdiAlpha_->findData(alpha)));
+  if (queue >= sdiQueue_->minimum() && queue <= sdiQueue_->maximum()) sdiQueue_->setValue(queue);
+}
+
+void OutputsPage::showApplied(const QJsonArray& outputs) {
+  appliedSdi_ = QJsonObject();
+  for (const auto& entry : outputs)
+    if (entry.toObject().contains(QStringLiteral("sdi"))) appliedSdi_ = entry.toObject();
+  if (sdiTouched_ || appliedSdi_.isEmpty()) return;
+  // A placa procura-se pelo identificador, que não muda se o controlador as reordenar; senão pelo número.
+  int device = appliedSdi_.value(QStringLiteral("sdi")).toInt();
+  const qint64 id = appliedSdi_.value(QStringLiteral("id")).toInteger();
+  for (const auto& entry : sdiDevices_)
+    if (id != 0 && entry.toObject().value(QStringLiteral("id")).toInteger() == id) device = entry.toObject().value(QStringLiteral("index")).toInt();
+  selectSdi(device, appliedSdi_.value(QStringLiteral("format")).toString(), appliedSdi_.value(QStringLiteral("keyer")).toString(),
+            appliedSdi_.value(QStringLiteral("alpha")).toString(), appliedSdi_.value(QStringLiteral("queue")).toInt());
 }
 
 void OutputsPage::showDisplays(const QJsonArray& displays) {
@@ -114,24 +302,62 @@ void OutputsPage::showDisplays(const QJsonArray& displays) {
 void OutputsPage::showActive(const QJsonObject& state) {
   QStringList lines;
   active_.clear();
+  QJsonObject sdi;
   for (const auto& entry : state.value(QStringLiteral("outputs")).toArray()) {
     const QJsonObject output = entry.toObject();
     const bool lost = output.value(QStringLiteral("status")).toString() != QLatin1String("ok");
     const int display = output.value(QStringLiteral("display")).toInt();
     if (display > 0 && !lost) active_.insert(display, output.value(QStringLiteral("content")).toString());
+    if (output.value(QStringLiteral("kind")).toString() == QLatin1String("sdi")) sdi = output;
     lines << QStringLiteral("%1 · %2%3").arg(output.value(QStringLiteral("name")).toString(), output.value(QStringLiteral("content")).toString(),
                                               lost ? QStringLiteral(" · PERDIDA: volte a aplicar as saídas") : QString());
   }
   activeText_->setText(lines.isEmpty() ? QStringLiteral("Nenhuma.") : lines.join(QStringLiteral("\n")));
   for (const Row& row : rows_)
     if (!touched_.contains(row.display)) row.content->setCurrentIndex(qMax(0, row.content->findData(active_.value(row.display))));
+
+  // Placa SDI: a referência e os contadores, e a secção a acompanhar o que está mesmo ativo.
+  const bool sdiLost = !sdi.isEmpty() && sdi.value(QStringLiteral("status")).toString() != QLatin1String("ok");
+  if (sdi.isEmpty()) {
+    sdiStatus_->setText(QStringLiteral("Sem saída SDI ativa."));
+  } else if (sdiLost) {
+    sdiStatus_->setText(QStringLiteral("Saída SDI PERDIDA: veja a placa e os cabos, e volte a aplicar as saídas."));
+  } else {
+    const QString reference = sdi.value(QStringLiteral("reference")).toString();
+    QString text = reference == QLatin1String("locked")     ? QStringLiteral("Referência: presa · ")
+                   : reference == QLatin1String("unlocked") ? QStringLiteral("Referência: livre · ")
+                                                            : QString();
+    text += QStringLiteral("Atrasados: %1 · Perdidos: %2").arg(sdi.value(QStringLiteral("late")).toInteger()).arg(sdi.value(QStringLiteral("dropped")).toInteger());
+    sdiStatus_->setText(text);
+  }
+  if (sdiTouched_) return;
+  if (sdi.isEmpty()) {
+    sdiDevice_->setCurrentIndex(0);
+  } else if (!sdiLost) {
+    // O estado diz a placa, o formato e o alfa; o keyer e a fila só as saídas pedidas os sabem.
+    const QString alpha = sdi.value(QStringLiteral("content")).toString() == QLatin1String("fill+key-straight") ? QStringLiteral("straight")
+                                                                                                             : QStringLiteral("premultiplied");
+    selectSdi(sdi.value(QStringLiteral("device")).toInt(), sdi.value(QStringLiteral("format")).toString(), QString(), alpha, 0);
+  }
 }
 
-void OutputsPage::apply() {
+QJsonArray OutputsPage::selectedOutputs() const {
   QJsonArray outputs;
   for (const Row& row : rows_) {
     const QString content = row.content->currentData().toString();
     if (!content.isEmpty()) outputs.append(QJsonObject{{"display", row.display}, {"content", content}});
   }
-  client_->setOutputs(outputs);
+  const QJsonObject card = sdiDevice();
+  if (!card.isEmpty() && sdiFormat_->count() > 0) {
+    const QString keyer = sdiKeyer_->currentData().toString();
+    outputs.append(QJsonObject{{"sdi", card.value(QStringLiteral("index")).toInt()},
+                               {"id", card.value(QStringLiteral("id")).toInteger()},
+                               {"format", sdiFormat_->currentData().toString()},
+                               {"keyer", keyer},
+                               {"alpha", keyer == QLatin1String("internal") ? QStringLiteral("premultiplied") : sdiAlpha_->currentData().toString()},
+                               {"queue", sdiQueue_->value()}});
+  }
+  return outputs;
 }
+
+void OutputsPage::apply() { client_->setOutputs(selectedOutputs()); }

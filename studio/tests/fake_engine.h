@@ -21,6 +21,7 @@ class FakeEngine {
     http_.setFallback([this](const smartcg::HttpRequest& request) {
       lastPath_ = QString::fromStdString(request.path);
       lastBody_ = QJsonDocument::fromJson(QByteArray::fromStdString(request.body)).object();
+      if (request.method == "POST") lastPostBody_ = lastBody_;
       requests_++;
       if (failStatus_ != 0) {
         const int status = failStatus_;
@@ -31,6 +32,9 @@ class FakeEngine {
         return smartcg::HttpReply{200, "application/json", R"({"scenes":[{"id":"oraculo","name":"Oráculo","defaultLayer":10,"fields":[]}]})"};
       if (lastPath_ == QLatin1String("/api/displays"))
         return smartcg::HttpReply{200, "application/json", R"({"displays":[{"index":1,"name":"A","width":1920,"height":1080,"refreshHz":50,"primary":true}]})"};
+      if (lastPath_ == QLatin1String("/api/sdi")) return smartcg::HttpReply{200, "application/json", sdiBody_};
+      if (lastPath_ == QLatin1String("/api/outputs") && request.method == "GET")
+        return smartcg::HttpReply{200, "application/json", outputsBody_};
       return smartcg::HttpReply{200, "application/json", R"({"ok":true})"};
     });
 
@@ -73,8 +77,13 @@ class FakeEngine {
     const int before = requests_;
     return QTest::qWaitFor([&] { return requests_ > before; }, milliseconds) || requests_ > 0;
   }
+  // O que o motor a fingir responde em GET /api/sdi e em GET /api/outputs.
+  void setSdi(const char* json) { sdiBody_ = json; }
+  void setOutputs(const char* json) { outputsBody_ = json; }
+
   QString lastPath() const { return lastPath_; }
   const QJsonObject lastBody() const { return lastBody_; }
+  const QJsonObject lastPostBody() const { return lastPostBody_; }  // o corpo do último POST, mesmo que já tenham chegado outros pedidos
 
  private:
   smartcg::HttpServer http_;
@@ -85,6 +94,8 @@ class FakeEngine {
   int requests_ = 0;
   int failStatus_ = 0;
   QByteArray failBody_;
+  QByteArray sdiBody_ = R"({"available":false,"reason":"driver-missing","devices":[]})";
+  QByteArray outputsBody_ = R"({"outputs":[]})";
   QString lastPath_;
-  QJsonObject lastBody_;
+  QJsonObject lastBody_, lastPostBody_;
 };

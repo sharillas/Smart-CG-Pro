@@ -239,6 +239,10 @@ void ControlServer::attach(GpuDevice& gpu, FrameLoop& loop, SceneLibrary& librar
   s->http.route("GET", "/api/sdi", [s](const HttpRequest&) { return jsonReply(sdiDevicesJson(s->sdi.list ? s->sdi.list() : SdiDevices{})); });
   s->http.route("GET", "/api/program.png", [s](const HttpRequest& request) { return s->program(request); });
   s->http.route("POST", "/api/playout", [s](const HttpRequest& request) { return s->playout(request); });
+  s->http.route("GET", "/api/outputs", [s](const HttpRequest&) {
+    const json body = {{"outputs", outputsJson(s->applied)}};
+    return jsonReply(body.dump(-1, ' ', false, json::error_handler_t::replace));
+  });
   s->http.route("POST", "/api/outputs", [s](const HttpRequest& request) { return s->outputs(request); });
   s->http.route("POST", "/api/clear", [s](const HttpRequest&) {
     const PlayoutResult result = s->director->clearAll();
