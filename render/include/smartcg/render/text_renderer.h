@@ -2,6 +2,7 @@
 
 #include <smartcg/core/scene.h>
 #include <smartcg/render/gpu_device.h>
+#include <smartcg/render/strings.h>
 #include <smartcg/render/texture.h>
 
 #include <memory>
@@ -43,8 +44,5 @@ class TextRenderer {
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };
-
-// UTF-8 → UTF-16. Bytes inválidos passam a U+FFFD.
-std::wstring widen(std::string_view utf8);
 
 }  // namespace smartcg

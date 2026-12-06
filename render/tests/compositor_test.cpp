@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 #include <smartcg/render/compositor.h>
+#include <smartcg/render/strings.h>
 
 #include "render_helpers.h"
 
@@ -34,7 +35,7 @@ TEST_CASE("cantos redondos: o canto fica de fora, o centro da aresta fica dentro
 }
 
 TEST_CASE("corre na gráfica real quando existe") {
-  try { auto gpu = GpuDevice::create(false); MESSAGE(gpu.adapterName()); CHECK_FALSE(gpu.removed()); }
+  try { auto gpu = GpuDevice::create(false); MESSAGE(narrow(gpu.adapterName())); CHECK_FALSE(gpu.removed()); }
   catch (const std::runtime_error&) { MESSAGE("sem gráfica com Direct3D 11: teste saltado"); }
 }
 
