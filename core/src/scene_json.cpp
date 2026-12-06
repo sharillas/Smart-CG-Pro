@@ -215,13 +215,14 @@ ordered_json segmentJson(const Segment& segment) {
 }  // namespace
 
 Color parseColor(std::string_view hex) {
+  const auto invalid = [&]() { return SceneError("cor inválida \"" + std::string(hex) + "\": use \"#RRGGBB\" ou \"#RRGGBBAA\""); };
+  if ((hex.size() != 7 && hex.size() != 9) || hex[0] != '#') throw invalid();
   const auto digit = [&](char c) -> int {
     if (c >= '0' && c <= '9') return c - '0';
     if (c >= 'a' && c <= 'f') return c - 'a' + 10;
     if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-    throw SceneError("cor inválida \"" + std::string(hex) + "\": use \"#RRGGBB\" ou \"#RRGGBBAA\"");
+    throw invalid();
   };
-  if ((hex.size() != 7 && hex.size() != 9) || hex[0] != '#') (void)digit('?');
   const auto channel = [&](std::size_t i) { return (digit(hex[i]) * 16 + digit(hex[i + 1])) / 255.0; };
   return Color{channel(1), channel(3), channel(5), hex.size() == 9 ? channel(7) : 1.0};
 }

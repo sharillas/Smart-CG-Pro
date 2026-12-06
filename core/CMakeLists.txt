@@ -3,6 +3,7 @@ configure_file(include/smartcg/core/version.h.in
 
 add_library(smartcg_core STATIC
   src/easing.cpp
+  src/layers.cpp
   src/pose.cpp
   src/scene_json.cpp
   src/track.cpp
@@ -16,6 +17,7 @@ target_link_libraries(smartcg_core PUBLIC smartcg_third_party)
 
 add_executable(smartcg_core_tests
   tests/main.cpp
+  tests/layers_test.cpp
   tests/pose_test.cpp
   tests/scene_json_test.cpp
   tests/track_test.cpp

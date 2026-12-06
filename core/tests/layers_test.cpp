@@ -1,0 +1,63 @@
+#include <doctest/doctest.h>
+#include <smartcg/core/layers.h>
+
+#include "helpers.h"
+
+using namespace smartcg;
+
+TEST_CASE("ciclo de vida de uma camada") {
+  auto scene = exampleScene();            // entrada e saída de 0,4 s
+  LayerStack stack;
+  CHECK(stack.count() == 20);
+  stack.take(10, scene, {{"f0", "Ana"}});
+  CHECK(stack.slots()[9].state == LayerState::In);
+  stack.advance(0.2); CHECK(stack.slots()[9].t == doctest::Approx(0.2));
+  stack.advance(0.25); CHECK(stack.slots()[9].state == LayerState::Hold);
+  stack.out(10); CHECK(stack.slots()[9].state == LayerState::Out);
+  stack.advance(0.4); CHECK(stack.slots()[9].state == LayerState::Empty);
+  CHECK(stack.slots()[9].scene == nullptr);
+}
+
+TEST_CASE("tirar a meio da entrada começa a saída no ponto equivalente") {
+  LayerStack stack; stack.take(3, exampleScene(), {});
+  stack.advance(0.1);                     // 25% da entrada
+  stack.out(3);
+  CHECK(stack.slots()[2].t == doctest::Approx(0.3));   // (1 - 0,25) × 0,4
+}
+
+TEST_CASE("update muda campos e revisão sem reanimar; take numa camada ocupada recomeça") {
+  LayerStack stack; stack.take(1, exampleScene(), {{"f0", "A"}}); stack.advance(1.0);
+  auto rev = stack.slots()[0].revision;
+  stack.update(1, {{"f0", "B"}});
+  CHECK(stack.slots()[0].state == LayerState::Hold); CHECK(stack.slots()[0].fields.at("f0") == "B");
+  CHECK(stack.slots()[0].revision > rev);
+  stack.take(1, exampleScene(), {{"f0", "C"}}); CHECK(stack.slots()[0].state == LayerState::In);
+}
+
+TEST_CASE("restore, clear e limites") {
+  LayerStack stack; stack.restore(20, exampleScene(), {});
+  CHECK(stack.slots()[19].state == LayerState::Hold);
+  stack.take(5, exampleScene(), {}); stack.clearAll();
+  for (const auto& s : stack.slots()) CHECK(s.state == LayerState::Empty);
+  CHECK_THROWS_AS(stack.take(0, exampleScene(), {}), std::out_of_range);
+  CHECK_THROWS_AS(stack.out(21), std::out_of_range);
+  stack.out(7); stack.update(7, {{"f0", "x"}});          // camada vazia: sem efeito, sem erro
+}
+
+TEST_CASE("cada camada sabe o seu número e as revisões nunca se repetem") {
+  LayerStack stack(4);
+  CHECK(stack.count() == 4); CHECK(stack.slots().size() == 4); CHECK(stack.slots()[3].layer == 4);
+  stack.take(1, exampleScene(), {}); stack.take(2, exampleScene(), {});
+  CHECK(stack.slots()[0].revision != stack.slots()[1].revision);
+  auto rev = stack.slots()[0].revision; stack.clear(1); stack.take(1, exampleScene(), {});
+  CHECK(stack.slots()[0].revision > rev);
+  CHECK_THROWS_AS(stack.take(5, exampleScene(), {}), std::out_of_range);
+  CHECK_THROWS_AS(stack.take(1, nullptr, {}), std::invalid_argument);
+}
+
+TEST_CASE("cena sem animações: entra já em permanência e sai de imediato") {
+  auto still = std::make_shared<const Scene>(parseScene(sceneWith(R"("nodes":[{"id":"a","kind":"rect"}])")));
+  LayerStack stack; stack.take(2, still, {}); stack.advance(0.02);
+  CHECK(stack.slots()[1].state == LayerState::Hold);
+  stack.out(2); stack.advance(0.02); CHECK(stack.slots()[1].state == LayerState::Empty);
+}
