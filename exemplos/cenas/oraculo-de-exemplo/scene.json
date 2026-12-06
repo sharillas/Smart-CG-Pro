@@ -1,0 +1,37 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "oraculo-de-exemplo",
+  "name": "Oráculo de exemplo",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    { "id": "f0", "title": "Nome", "type": "text", "default": "Maria Antónia Lopes" },
+    { "id": "f1", "title": "Cargo", "type": "text", "default": "Diretora de Produção" }
+  ],
+  "nodes": [
+    { "id": "barra", "kind": "rect", "x": 120, "y": 820, "width": 1100, "height": 170, "radius": 18, "fill": "#12355B" },
+    { "id": "faixa", "kind": "rect", "x": 120, "y": 820, "width": 16, "height": 170, "fill": "#3FC1F2" },
+    { "id": "nome", "kind": "text", "x": 170, "y": 845, "field": "f0", "text": "Maria Antónia Lopes",
+      "fontFamily": "Arial", "fontSize": 64, "fontWeight": 700, "color": "#FFFFFF" },
+    { "id": "cargo", "kind": "text", "x": 172, "y": 925, "field": "f1", "text": "Diretora de Produção",
+      "fontFamily": "Arial", "fontSize": 36, "fontWeight": 400, "color": "#CFE3F5" }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        { "node": "*", "property": "opacity", "keys": [ { "t": 0, "v": 0 }, { "t": 0.4, "v": 1, "ease": "easeOut" } ] },
+        { "node": "*", "property": "offsetY", "keys": [ { "t": 0, "v": 86 }, { "t": 0.4, "v": 0, "ease": "easeOut" } ] }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        { "node": "*", "property": "opacity", "keys": [ { "t": 0, "v": 1 }, { "t": 0.4, "v": 0, "ease": "easeIn" } ] },
+        { "node": "*", "property": "offsetY", "keys": [ { "t": 0, "v": 0 }, { "t": 0.4, "v": 86, "ease": "easeIn" } ] }
+      ]
+    }
+  }
+}
