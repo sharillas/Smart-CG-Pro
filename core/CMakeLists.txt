@@ -4,8 +4,11 @@ configure_file(include/smartcg/core/version.h.in
 add_library(smartcg_core STATIC
   src/commands.cpp
   src/easing.cpp
+  src/journal.cpp
   src/layers.cpp
   src/pose.cpp
+  src/protocol.cpp
+  src/restart_policy.cpp
   src/scene_json.cpp
   src/track.cpp
   src/version.cpp
@@ -28,9 +31,12 @@ target_link_libraries(smartcg_test_support INTERFACE Threads::Threads)
 add_executable(smartcg_core_tests
   tests/main.cpp
   tests/commands_test.cpp
+  tests/journal_test.cpp
   tests/layers_test.cpp
   tests/no_alloc_test.cpp
   tests/pose_test.cpp
+  tests/protocol_test.cpp
+  tests/restart_policy_test.cpp
   tests/scene_json_test.cpp
   tests/track_test.cpp
   tests/version_test.cpp
