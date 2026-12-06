@@ -2,6 +2,7 @@ configure_file(include/smartcg/core/version.h.in
   ${CMAKE_CURRENT_BINARY_DIR}/generated/smartcg/core/version.h @ONLY)
 
 add_library(smartcg_core STATIC
+  src/commands.cpp
   src/easing.cpp
   src/layers.cpp
   src/pose.cpp
@@ -15,14 +16,24 @@ target_include_directories(smartcg_core PUBLIC
 )
 target_link_libraries(smartcg_core PUBLIC smartcg_third_party)
 
+# Ajudas dos testes, partilhadas com os testes das outras bibliotecas.
+# O contador de alocações substitui operator new, por isso entra como fonte em cada executável de teste.
+find_package(Threads REQUIRED)
+add_library(smartcg_test_support INTERFACE)
+target_include_directories(smartcg_test_support INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+target_sources(smartcg_test_support INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/tests/alloc_counter.cpp)
+target_compile_definitions(smartcg_test_support INTERFACE EXEMPLOS_DIR="${CMAKE_SOURCE_DIR}/exemplos")
+target_link_libraries(smartcg_test_support INTERFACE Threads::Threads)
+
 add_executable(smartcg_core_tests
   tests/main.cpp
+  tests/commands_test.cpp
   tests/layers_test.cpp
+  tests/no_alloc_test.cpp
   tests/pose_test.cpp
   tests/scene_json_test.cpp
   tests/track_test.cpp
   tests/version_test.cpp
 )
-target_link_libraries(smartcg_core_tests PRIVATE smartcg_core)
-target_compile_definitions(smartcg_core_tests PRIVATE EXEMPLOS_DIR="${CMAKE_SOURCE_DIR}/exemplos")
+target_link_libraries(smartcg_core_tests PRIVATE smartcg_core smartcg_test_support)
 add_test(NAME core COMMAND smartcg_core_tests)
