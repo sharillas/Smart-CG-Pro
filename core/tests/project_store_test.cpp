@@ -1,8 +1,8 @@
 #include <doctest/doctest.h>
 #include <smartcg/core/project_store.h>
 
-#include <atomic>
-#include <chrono>
+#include "temp_dir.h"
+
 #include <fstream>
 #include <functional>
 
@@ -10,17 +10,7 @@ using namespace smartcg;
 namespace fs = std::filesystem;
 
 namespace {
-// Uma pasta de trabalho vazia, apagada no fim do teste.
-struct Workspace {
-  fs::path dir;
-  Workspace() {
-    static std::atomic<int> n{0};
-    dir = fs::temp_directory_path() / ("smartcg-store-" + std::to_string(std::hash<std::string>{}(__FILE__) % 100000) + "-" +
-                                       std::to_string(static_cast<long long>(std::chrono::steady_clock::now().time_since_epoch().count())) + "-" + std::to_string(n++));
-    fs::create_directories(dir);
-  }
-  ~Workspace() { std::error_code ec; fs::remove_all(dir, ec); }
-};
+using Workspace = TempDir;
 int status(const std::function<void()>& f) {
   try { f(); } catch (const RundownError& e) { return e.status(); }
   return 200;

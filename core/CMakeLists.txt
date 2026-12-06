@@ -15,6 +15,7 @@ add_library(smartcg_core STATIC
   src/protocol.cpp
   src/restart_policy.cpp
   src/rundown.cpp
+  src/rundown_desk.cpp
   src/scene_json.cpp
   src/track.cpp
   src/version.cpp
@@ -52,6 +53,7 @@ add_executable(smartcg_core_tests
   tests/project_store_test.cpp
   tests/protocol_test.cpp
   tests/restart_policy_test.cpp
+  tests/rundown_desk_test.cpp
   tests/rundown_test.cpp
   tests/stall_detector_test.cpp
   tests/scene_json_test.cpp
