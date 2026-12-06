@@ -1,0 +1,384 @@
+#include "frame_loop.h"
+
+#include <smartcg/core/journal.h>
+#include <smartcg/core/version.h>
+#include <smartcg/outputs/null_output.h>
+#include <smartcg/render/readback.h>
+#include <smartcg/render/scene_renderer.h>
+#include <smartcg/render/strings.h>
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <condition_variable>
+#include <cstring>
+#include <mutex>
+#include <thread>
+
+#include "log.h"
+
+namespace smartcg {
+namespace {
+
+using Microsoft::WRL::ComPtr;
+using Clock = std::chrono::steady_clock;
+
+constexpr int kLayers = 20;
+constexpr std::size_t kQueueCapacity = 1024;
+
+}  // namespace
+
+struct FrameLoop::Impl {
+  Impl(GpuDevice& g, int w, int h, SceneLibrary& lib)
+      : gpu(g), library(lib), width(w), height(h), renderer(g, w, h), previewPass(g), stack(kLayers), queue(kQueueCapacity), fallback(kRate50) {
+    scratch.reserve(kQueueCapacity);
+    lastSeen.resize(kLayers);
+    prepared.resize(kLayers, 0);
+    publishOutputs();
+  }
+
+  GpuDevice& gpu;
+  SceneLibrary& library;
+  const int width, height;
+
+  // Só do fio de render (depois de start):
+  SceneRenderer renderer;
+  OutputPass previewPass;
+  LayerStack stack;
+  std::vector<Command> scratch;
+  std::vector<std::pair<LayerState, std::uint64_t>> lastSeen;  // estado e revisão publicados, por camada
+  std::vector<std::uint64_t> prepared;                          // revisão preparada no render, por camada
+  std::vector<char> lastLost;                                   // saída perdida, como foi publicado
+  IOutput* lastMaster = nullptr;
+  std::uint64_t lastMasterDropped = 0;
+
+  CommandQueue queue;
+
+  // Saídas: as ativas são do fio de render; a troca passa por `pending` e `retired`.
+  std::mutex outputsMutex;
+  std::condition_variable outputsSwapped;
+  std::vector<std::unique_ptr<IOutput>> active, pending, retired;
+  bool hasPending = false;
+  bool outputsChanged = true;
+  NullOutput fallback;
+
+  std::thread thread;
+  std::atomic<bool> running{false}, deviceLost{false};
+
+  // O que os outros fios podem ler.
+  mutable std::mutex snapshotMutex;
+  std::vector<LayerInfo> layers;
+  std::vector<OutputInfo> outputInfos;
+  std::string journal;
+  std::atomic<std::uint64_t> stateVersion{0}, delivered{0}, dropped{0};
+  std::atomic<double> fps{0}, renderMs{0};
+
+  // Antevisão do programa, pedida por outro fio e servida entre frames sem parar o render.
+  enum class Preview { Idle, Requested, Copying, Ready };
+  std::mutex previewCallers;  // um pedido de cada vez
+  std::mutex previewMutex;
+  std::condition_variable previewDone;
+  Preview preview = Preview::Idle;
+  int previewWidth = 0, previewHeight = 0;
+  std::vector<std::uint8_t> previewPixels;
+  ComPtr<ID3D11Texture2D> previewTarget, previewStaging;
+  ComPtr<ID3D11RenderTargetView> previewView;
+  int previewTargetWidth = 0, previewTargetHeight = 0;
+
+  void run();
+  void swapOutputs();
+  void prepareChanged();
+  void servePreview();
+  void publishIfChanged();
+  void publishOutputs();
+  IOutput* pickMaster();
+};
+
+void FrameLoop::Impl::swapOutputs() {
+  const std::lock_guard lock(outputsMutex);
+  if (!hasPending) return;
+  retired = std::move(active);
+  active = std::move(pending);
+  pending.clear();
+  hasPending = false;
+  outputsChanged = true;
+  outputsSwapped.notify_all();
+}
+
+IOutput* FrameLoop::Impl::pickMaster() {
+  for (const auto& output : active)
+    if (!output->lost()) return output.get();
+  return &fallback;
+}
+
+void FrameLoop::Impl::prepareChanged() {
+  for (const LayerSlot& slot : stack.slots()) {
+    const auto index = static_cast<std::size_t>(slot.layer - 1);
+    if (slot.state == LayerState::Empty || !slot.scene) {
+      if (prepared[index] != 0) {
+        renderer.forget(slot.layer);
+        prepared[index] = 0;
+      }
+      continue;
+    }
+    if (prepared[index] == slot.revision) continue;
+    try {
+      renderer.prepare(slot, library.dirOf(slot.scene->id));
+      prepared[index] = slot.revision;
+    } catch (const std::exception& e) {
+      // Não se consegue desenhar: sai do ar, em vez de ficar uma camada invisível presa.
+      logLine("camada " + std::to_string(slot.layer) + ": não consegui preparar \"" + slot.scene->id + "\": " + e.what());
+      const int layer = slot.layer;
+      stack.clear(layer);
+      renderer.forget(layer);
+      prepared[index] = 0;
+    }
+  }
+}
+
+void FrameLoop::Impl::servePreview() {
+  const std::lock_guard lock(previewMutex);
+  ID3D11DeviceContext* context = gpu.context();
+  if (preview == Preview::Requested) {
+    if (previewTargetWidth != previewWidth || previewTargetHeight != previewHeight) {
+      D3D11_TEXTURE2D_DESC desc{};
+      desc.Width = static_cast<UINT>(previewWidth);
+      desc.Height = static_cast<UINT>(previewHeight);
+      desc.MipLevels = 1;
+      desc.ArraySize = 1;
+      desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+      desc.SampleDesc.Count = 1;
+      desc.BindFlags = D3D11_BIND_RENDER_TARGET;
+      D3D11_TEXTURE2D_DESC stagingDesc = desc;
+      stagingDesc.Usage = D3D11_USAGE_STAGING;
+      stagingDesc.BindFlags = 0;
+      stagingDesc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+      previewTarget.Reset();
+      previewStaging.Reset();
+      previewView.Reset();
+      previewTargetWidth = previewTargetHeight = 0;
+      if (FAILED(gpu.device()->CreateTexture2D(&desc, nullptr, &previewTarget)) ||
+          FAILED(gpu.device()->CreateRenderTargetView(previewTarget.Get(), nullptr, &previewView)) ||
+          FAILED(gpu.device()->CreateTexture2D(&stagingDesc, nullptr, &previewStaging))) {
+        previewPixels.clear();
+        preview = Preview::Ready;
+        previewDone.notify_all();
+        return;
+      }
+      previewTargetWidth = previewWidth;
+      previewTargetHeight = previewHeight;
+    }
+    previewPass.render(renderer.compositor().result(), previewView.Get(), previewWidth, previewHeight, OutputContent::Preview);
+    context->CopyResource(previewStaging.Get(), previewTarget.Get());
+    preview = Preview::Copying;
+    return;
+  }
+  if (preview == Preview::Copying) {
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    const HRESULT hr = context->Map(previewStaging.Get(), 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &mapped);
+    if (hr == DXGI_ERROR_WAS_STILL_DRAWING) return;  // a gráfica ainda não acabou: tenta no frame seguinte
+    if (SUCCEEDED(hr)) {
+      const std::size_t rowBytes = static_cast<std::size_t>(previewWidth) * 4;
+      previewPixels.resize(rowBytes * static_cast<std::size_t>(previewHeight));
+      for (int y = 0; y < previewHeight; y++)
+        std::memcpy(previewPixels.data() + static_cast<std::size_t>(y) * rowBytes,
+                    static_cast<const std::uint8_t*>(mapped.pData) + static_cast<std::size_t>(y) * mapped.RowPitch, rowBytes);
+      context->Unmap(previewStaging.Get(), 0);
+    } else {
+      previewPixels.clear();
+    }
+    preview = Preview::Ready;
+    previewDone.notify_all();
+  }
+}
+
+void FrameLoop::Impl::publishOutputs() {
+  std::vector<OutputInfo> infos;
+  lastLost.assign(active.size(), 0);
+  for (std::size_t i = 0; i < active.size(); i++) {
+    const bool lost = active[i]->lost();
+    lastLost[i] = lost ? 1 : 0;
+    infos.push_back({active[i]->name(), std::string(nameOf(active[i]->content())), lost ? "perdida" : "ok"});
+  }
+  if (active.empty()) infos.push_back({fallback.name(), std::string(nameOf(fallback.content())), "ok"});
+  const std::lock_guard lock(snapshotMutex);
+  outputInfos = std::move(infos);
+}
+
+void FrameLoop::Impl::publishIfChanged() {
+  // Comparações sem alocar; só se constrói o retrato novo quando alguma coisa mudou.
+  bool layersChanged = false;
+  const auto slots = stack.slots();
+  for (std::size_t i = 0; i < slots.size(); i++) {
+    if (lastSeen[i].first != slots[i].state || lastSeen[i].second != slots[i].revision) {
+      lastSeen[i] = {slots[i].state, slots[i].revision};
+      layersChanged = true;
+    }
+  }
+  bool outputsNeedPublishing = outputsChanged;
+  for (std::size_t i = 0; !outputsNeedPublishing && i < active.size(); i++)
+    if ((lastLost[i] != 0) != active[i]->lost()) outputsNeedPublishing = true;
+
+  if (layersChanged || journal.empty()) {
+    std::vector<LayerInfo> infos = layerInfos(slots);
+    std::string text = journalJson(slots);
+    const std::lock_guard lock(snapshotMutex);
+    layers = std::move(infos);
+    journal = std::move(text);
+    layersChanged = true;
+  }
+  if (outputsNeedPublishing) {
+    for (std::size_t i = 0; i < active.size(); i++)
+      if (active[i]->lost() && (i >= lastLost.size() || lastLost[i] == 0)) logLine("saída perdida: " + active[i]->name());
+    publishOutputs();
+    outputsChanged = false;
+  }
+  if (layersChanged || outputsNeedPublishing) stateVersion++;
+}
+
+void FrameLoop::Impl::run() {
+  SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+  auto windowStart = Clock::now();
+  int windowFrames = 0;
+  bool firstFrame = true;
+
+  while (running) {
+    swapOutputs();
+
+    const auto frameStart = Clock::now();
+    queue.drainInto(scratch);
+    for (const Command& command : scratch) apply(stack, command);
+    scratch.clear();
+    prepareChanged();
+    renderer.render(stack.slots());
+    gpu.context()->Flush();
+    const double ms = std::chrono::duration<double, std::milli>(Clock::now() - frameStart).count();
+    renderMs = firstFrame ? ms : renderMs * 0.9 + ms * 0.1;
+    firstFrame = false;
+
+    servePreview();
+
+    // As saídas que não marcam o ritmo primeiro (não esperam); a que marca por último (espera pelo seu relógio).
+    IOutput* master = pickMaster();
+    ID3D11ShaderResourceView* composite = renderer.compositor().result();
+    for (const auto& output : active)
+      if (output.get() != master && !output->lost()) output->present(composite, false);
+    master->present(composite, true);
+
+    delivered++;
+    const std::uint64_t masterDropped = master->stats().dropped;
+    if (master == lastMaster && masterDropped > lastMasterDropped) dropped += masterDropped - lastMasterDropped;
+    lastMaster = master;
+    lastMasterDropped = masterDropped;
+
+    if (gpu.removed()) {
+      logLine("a placa gráfica perdeu-se; o motor vai fechar para ser relançado");
+      deviceLost = true;
+      break;
+    }
+
+    stack.advance(master->rate().frameDuration());
+    publishIfChanged();
+
+    if (++windowFrames >= 10) {
+      const auto now = Clock::now();
+      fps = windowFrames / std::chrono::duration<double>(now - windowStart).count();
+      windowStart = now;
+      windowFrames = 0;
+    }
+  }
+
+  {
+    const std::lock_guard lock(previewMutex);
+    previewDone.notify_all();
+  }
+  const std::lock_guard lock(outputsMutex);
+  outputsSwapped.notify_all();
+}
+
+FrameLoop::FrameLoop(GpuDevice& gpu, int width, int height, SceneLibrary& library) : impl_(std::make_unique<Impl>(gpu, width, height, library)) {}
+
+FrameLoop::~FrameLoop() { stop(); }
+
+void FrameLoop::setOutputs(std::vector<std::unique_ptr<IOutput>> outputs) {
+  std::vector<std::unique_ptr<IOutput>> old;
+  {
+    std::unique_lock lock(impl_->outputsMutex);
+    if (!impl_->running) {
+      old = std::move(impl_->active);
+      impl_->active = std::move(outputs);
+      impl_->outputsChanged = true;
+      impl_->publishOutputs();
+      impl_->stateVersion++;
+    } else {
+      impl_->pending = std::move(outputs);
+      impl_->hasPending = true;
+      impl_->outputsSwapped.wait_for(lock, std::chrono::seconds(2), [&] { return !impl_->hasPending || !impl_->running; });
+      old = std::move(impl_->retired);
+      impl_->retired.clear();
+    }
+  }
+  old.clear();  // fecha as saídas antigas fora do fio de render
+}
+
+bool FrameLoop::submit(Command c) { return impl_->queue.push(std::move(c)); }
+
+void FrameLoop::start() {
+  if (impl_->thread.joinable()) return;
+  impl_->running = true;
+  impl_->thread = std::thread([this] { impl_->run(); });
+}
+
+void FrameLoop::stop() {
+  impl_->running = false;
+  if (impl_->thread.joinable()) impl_->thread.join();
+}
+
+EngineStatus FrameLoop::status() const {
+  EngineStatus status;
+  status.version = SMARTCG_VERSION;
+  status.width = impl_->width;
+  status.height = impl_->height;
+  status.maxLayers = kLayers;
+  status.fps = impl_->fps;
+  status.renderMs = impl_->renderMs;
+  status.framesDelivered = impl_->delivered;
+  status.framesDropped = impl_->dropped;
+  status.adapter = narrow(impl_->gpu.adapterName());
+  const std::lock_guard lock(impl_->snapshotMutex);
+  status.layers = impl_->layers;
+  status.outputs = impl_->outputInfos;
+  return status;
+}
+
+std::string FrameLoop::journal() const {
+  const std::lock_guard lock(impl_->snapshotMutex);
+  return impl_->journal;
+}
+
+std::uint64_t FrameLoop::stateVersion() const { return impl_->stateVersion; }
+
+bool FrameLoop::deviceLost() const { return impl_->deviceLost; }
+
+std::vector<std::uint8_t> FrameLoop::programPng(int width) {
+  Impl& s = *impl_;
+  const int w = std::clamp(width, 64, s.width);
+  const int h = std::max(1, static_cast<int>(std::lround(static_cast<double>(w) * s.height / s.width)));
+
+  const std::lock_guard callers(s.previewCallers);
+  std::vector<std::uint8_t> pixels;
+  {
+    std::unique_lock lock(s.previewMutex);
+    if (!s.running) return {};
+    s.previewWidth = w;
+    s.previewHeight = h;
+    s.preview = Impl::Preview::Requested;
+    const bool done = s.previewDone.wait_for(lock, std::chrono::seconds(1), [&] { return s.preview == Impl::Preview::Ready || !s.running; });
+    if (done && s.preview == Impl::Preview::Ready) pixels = s.previewPixels;
+    s.preview = Impl::Preview::Idle;
+  }
+  return encodePng(pixels, w, h);
+}
+
+}  // namespace smartcg

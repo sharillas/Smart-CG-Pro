@@ -1,0 +1,45 @@
+#pragma once
+
+#include <smartcg/core/commands.h>
+#include <smartcg/core/protocol.h>
+#include <smartcg/outputs/output.h>
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "scene_library.h"
+
+namespace smartcg {
+
+// O ciclo de frames: um fio próprio que executa os comandos, desenha as camadas e entrega cada frame às saídas.
+// A primeira saída que não esteja perdida marca o ritmo; sem nenhuma, usa-se um relógio interno a 50 fps.
+class FrameLoop {
+ public:
+  FrameLoop(GpuDevice& gpu, int width, int height, SceneLibrary& library);
+  ~FrameLoop();
+  FrameLoop(const FrameLoop&) = delete;
+  FrameLoop& operator=(const FrameLoop&) = delete;
+
+  // Troca as saídas entre dois frames. As saídas chegam já abertas (start); as antigas são fechadas aqui.
+  void setOutputs(std::vector<std::unique_ptr<IOutput>> outputs);
+
+  bool submit(Command c);  // de qualquer fio; false se a fila estiver cheia
+
+  void start();
+  void stop();
+
+  // De qualquer fio:
+  EngineStatus status() const;
+  std::string journal() const;                       // o diário do que está no ar; vazio antes do primeiro frame
+  std::uint64_t stateVersion() const;                // sobe quando as camadas ou as saídas mudam
+  std::vector<std::uint8_t> programPng(int width);   // o programa sobre xadrez; espera pelo frame seguinte; vazio se falhar
+  bool deviceLost() const;
+
+ private:
+  struct Impl;
+  std::unique_ptr<Impl> impl_;
+};
+
+}  // namespace smartcg

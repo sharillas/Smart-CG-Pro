@@ -1,0 +1,133 @@
+// smartcg-engine: o motor do Smart CG Pro. Sem janela; comandado pela API (docs/API.md).
+
+#include <smartcg/core/journal.h>
+#include <smartcg/core/restart_policy.h>
+#include <smartcg/core/version.h>
+#include <smartcg/outputs/display_output.h>
+#include <smartcg/outputs/null_output.h>
+#include <smartcg/render/image_loader.h>
+#include <smartcg/render/strings.h>
+
+#include <QCoreApplication>
+#include <QTimer>
+
+#include <cstdio>
+#include <fstream>
+#include <sstream>
+
+#include "control_server.h"
+#include "engine_config.h"
+#include "frame_loop.h"
+#include "journal_writer.h"
+#include "log.h"
+#include "output_factory.h"
+#include "scene_library.h"
+
+using namespace smartcg;
+
+namespace {
+
+constexpr int kExitFailure = 1;
+
+// Volta a pôr no ar, já em permanência, o que o diário diz que estava no ar.
+void restoreFromJournal(const std::filesystem::path& journalFile, SceneLibrary& library, FrameLoop& loop) {
+  std::ifstream in(journalFile, std::ios::binary);
+  if (!in) return;
+  std::ostringstream text;
+  text << in.rdbuf();
+  for (const JournalEntry& entry : parseJournal(text.str())) {
+    try {
+      auto scene = library.load(entry.scene);
+      if (!scene) {
+        logLine("reposição: a cena \"" + entry.scene + "\" já não existe; camada " + std::to_string(entry.layer) + " fica vazia");
+        continue;
+      }
+      library.checkImages(*scene);
+      loop.submit({Command::Type::Restore, entry.layer, std::move(scene), entry.fields});
+      logLine("reposição: camada " + std::to_string(entry.layer) + " com \"" + entry.scene + "\"");
+    } catch (const std::exception& e) {
+      logLine("reposição: a cena \"" + entry.scene + "\" não pôde voltar: " + e.what());
+    }
+  }
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  QCoreApplication app(argc, argv);
+  QCoreApplication::setApplicationName(QStringLiteral("Smart CG Pro"));
+  QCoreApplication::setApplicationVersion(QStringLiteral(SMARTCG_VERSION));
+
+  EngineConfig config;
+  try {
+    config = parseArgs(QCoreApplication::arguments().mid(1));
+  } catch (const std::invalid_argument& e) {
+    std::fprintf(stderr, "smartcg-engine: %s\n", e.what());
+    return kExitConfig;
+  }
+  if (config.versionOnly) {
+    std::puts(SMARTCG_VERSION);
+    return kExitOk;
+  }
+
+  // Pasta de trabalho.
+  std::error_code ec;
+  for (const char* sub : {"cenas", "estado", "registos"}) {
+    std::filesystem::create_directories(config.workspace / sub, ec);
+    if (ec) {
+      std::fprintf(stderr, "smartcg-engine: não consigo usar a pasta de trabalho \"%s\"\n", narrow(config.workspace.wstring()).c_str());
+      return kExitConfig;
+    }
+  }
+  openLog(config.workspace / "registos", "motor");
+  logLine(std::string("Smart CG Pro ") + SMARTCG_VERSION + " a arrancar");
+
+  // As portas primeiro: se já houver um motor nesta porta, sai logo, sem tocar na gráfica.
+  ControlServer server;
+  QString portError;
+  if (!server.listen(config.port, &portError)) {
+    logLine(portError.toStdString());
+    return kExitConfig;
+  }
+
+  enableDpiAwareness();
+  try {
+    GpuDevice gpu = GpuDevice::create(config.warp);
+    logLine("gráfica: " + narrow(gpu.adapterName()) + (config.warp ? " (render por software)" : ""));
+
+    SceneLibrary library(config.workspace / "cenas");
+    FrameLoop loop(gpu, config.width, config.height, library);
+
+    // Saídas: as da linha de comandos; senão as gravadas; senão só o relógio interno.
+    const std::filesystem::path settingsFile = config.workspace / "definicoes.json";
+    const auto specs = !config.outputs.empty() ? config.outputs : readSavedOutputs(settingsFile);
+    BuiltOutputs built = buildOutputs(gpu, specs);
+    for (const std::string& problem : built.problems) logLine("saída ignorada: " + problem);
+    for (const auto& output : built.outputs) logLine("saída: " + output->name() + " (" + std::string(nameOf(output->content())) + ")");
+    loop.setOutputs(std::move(built.outputs));
+
+    // O que estava no ar entra na fila antes do primeiro frame: volta sem animação de entrada.
+    if (config.restore) restoreFromJournal(config.workspace / "estado" / "no-ar.json", library, loop);
+
+    loop.start();
+    server.attach(gpu, loop, library, config.workspace);
+    JournalWriter journal(loop, config.workspace / "estado" / "no-ar.json");
+
+    QTimer deviceWatch;
+    QObject::connect(&deviceWatch, &QTimer::timeout, &app, [&] {
+      if (loop.deviceLost()) QCoreApplication::exit(kExitGpuLost);
+    });
+    deviceWatch.start(200);
+
+    SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
+    logLine("pronto: API em 127.0.0.1:" + std::to_string(config.port) + ", WebSocket em 127.0.0.1:" + std::to_string(config.port + 1));
+
+    const int code = QCoreApplication::exec();
+    loop.stop();
+    logLine("a fechar com o código " + std::to_string(code));
+    return code;
+  } catch (const std::exception& e) {
+    logLine(std::string("falha: ") + e.what());
+    return kExitFailure;
+  }
+}

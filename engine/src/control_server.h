@@ -1,0 +1,32 @@
+#pragma once
+
+#include <smartcg/render/gpu_device.h>
+
+#include <QString>
+
+#include <filesystem>
+#include <memory>
+
+#include "frame_loop.h"
+#include "scene_library.h"
+
+namespace smartcg {
+
+// A API do motor: REST numa porta e WebSocket na seguinte, só em 127.0.0.1. Ver docs/API.md.
+class ControlServer {
+ public:
+  ControlServer();
+  ~ControlServer();
+
+  // Ocupa as duas portas. false (com o motivo) se alguma já estiver em uso.
+  bool listen(int port, QString* error);
+
+  // Liga os pedidos ao motor. Chamar uma vez, depois de listen.
+  void attach(GpuDevice& gpu, FrameLoop& loop, SceneLibrary& library, const std::filesystem::path& workspace);
+
+ private:
+  struct Impl;
+  std::unique_ptr<Impl> impl_;
+};
+
+}  // namespace smartcg

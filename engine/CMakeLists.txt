@@ -1,0 +1,31 @@
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Network WebSockets HttpServer)
+
+# Tudo menos o main, para os testes poderem usar as classes diretamente.
+add_library(smartcg_engine_lib STATIC
+  src/control_server.cpp
+  src/engine_config.cpp
+  src/frame_loop.cpp
+  src/journal_writer.cpp
+  src/log.cpp
+  src/output_factory.cpp
+  src/scene_library.cpp
+)
+target_include_directories(smartcg_engine_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(smartcg_engine_lib PUBLIC smartcg_outputs Qt6::Core Qt6::Network Qt6::WebSockets Qt6::HttpServer)
+# Sem as palavras-chave do Qt (signals, slots, emit): o núcleo tem métodos com esses nomes, como LayerStack::slots().
+target_compile_definitions(smartcg_engine_lib PUBLIC QT_NO_KEYWORDS)
+
+add_executable(smartcg-engine src/main.cpp)
+target_link_libraries(smartcg-engine PRIVATE smartcg_engine_lib)
+
+add_executable(smartcg_engine_tests
+  tests/main.cpp
+  tests/control_server_test.cpp
+  tests/engine_config_test.cpp
+  tests/frame_loop_test.cpp
+  tests/scene_library_test.cpp
+)
+target_link_libraries(smartcg_engine_tests PRIVATE smartcg_engine_lib smartcg_test_support)
+target_compile_definitions(smartcg_engine_tests PRIVATE ENGINE_EXE="$<TARGET_FILE:smartcg-engine>")
+add_dependencies(smartcg_engine_tests smartcg-engine)
+add_test(NAME engine COMMAND smartcg_engine_tests)
