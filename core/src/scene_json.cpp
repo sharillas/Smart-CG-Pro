@@ -51,6 +51,13 @@ std::string text(const json& object, const char* key, const std::string& prefix,
   return v->get<std::string>();
 }
 
+bool boolean(const json& object, const char* key, const std::string& prefix, bool fallback) {
+  const json* v = find(object, key);
+  if (!v) return fallback;
+  if (!v->is_boolean()) fail(prefix + key, "tem de ser true ou false");
+  return v->get<bool>();
+}
+
 Color color(const json& object, const char* key, const std::string& prefix, Color fallback) {
   const json* v = find(object, key);
   if (!v) return fallback;
@@ -95,7 +102,10 @@ Node parseNode(const json& j, const std::string& prefix, const std::set<std::str
   if (kind == "rect") node.kind = NodeKind::Rect;
   else if (kind == "image") node.kind = NodeKind::Image;
   else if (kind == "text") node.kind = NodeKind::Text;
-  else fail(prefix + "kind", "tem de ser \"rect\", \"image\" ou \"text\"");
+  else if (kind == "ellipse") node.kind = NodeKind::Ellipse;
+  else fail(prefix + "kind", "tem de ser \"rect\", \"ellipse\", \"image\" ou \"text\"");
+  node.name = text(j, "name", prefix, "");
+  node.visible = boolean(j, "visible", prefix, true);
 
   const double far = 1e6;
   node.x = number(j, "x", prefix, 0, -far, far);
@@ -122,6 +132,7 @@ Node parseNode(const json& j, const std::string& prefix, const std::set<std::str
   else if (align == "center") node.align = TextAlign::Center;
   else if (align == "right") node.align = TextAlign::Right;
   else fail(prefix + "align", "tem de ser \"left\", \"center\" ou \"right\"");
+  node.maxWidth = number(j, "maxWidth", prefix, 0, 0, far);
   return node;
 }
 
@@ -130,7 +141,11 @@ Property propertyFromName(const std::string& name, const std::string& path) {
   if (name == "offsetX") return Property::OffsetX;
   if (name == "offsetY") return Property::OffsetY;
   if (name == "scale") return Property::Scale;
-  fail(path, "tem de ser \"opacity\", \"offsetX\", \"offsetY\" ou \"scale\"");
+  if (name == "clipLeft") return Property::ClipLeft;
+  if (name == "clipRight") return Property::ClipRight;
+  if (name == "clipTop") return Property::ClipTop;
+  if (name == "clipBottom") return Property::ClipBottom;
+  fail(path, "tem de ser \"opacity\", \"offsetX\", \"offsetY\", \"scale\", \"clipLeft\", \"clipRight\", \"clipTop\" ou \"clipBottom\"");
 }
 
 const char* propertyName(Property p) {
@@ -143,6 +158,14 @@ const char* propertyName(Property p) {
       return "offsetY";
     case Property::Scale:
       return "scale";
+    case Property::ClipLeft:
+      return "clipLeft";
+    case Property::ClipRight:
+      return "clipRight";
+    case Property::ClipTop:
+      return "clipTop";
+    case Property::ClipBottom:
+      return "clipBottom";
   }
   return "opacity";
 }
@@ -302,7 +325,9 @@ std::string serializeScene(const Scene& scene) {
   ordered_json nodes = ordered_json::array();
   for (const Node& n : scene.nodes) {
     ordered_json j = {{"id", n.id}};
-    j["kind"] = n.kind == NodeKind::Rect ? "rect" : n.kind == NodeKind::Image ? "image" : "text";
+    j["kind"] = n.kind == NodeKind::Rect ? "rect" : n.kind == NodeKind::Image ? "image" : n.kind == NodeKind::Ellipse ? "ellipse" : "text";
+    if (!n.name.empty()) j["name"] = n.name;
+    if (!n.visible) j["visible"] = false;
     j["x"] = n.x;
     j["y"] = n.y;
     j["width"] = n.width;
@@ -312,6 +337,9 @@ std::string serializeScene(const Scene& scene) {
       case NodeKind::Rect:
         j["fill"] = colorText(n.fill);
         j["radius"] = n.radius;
+        break;
+      case NodeKind::Ellipse:
+        j["fill"] = colorText(n.fill);
         break;
       case NodeKind::Image:
         j["file"] = n.file;
@@ -324,6 +352,7 @@ std::string serializeScene(const Scene& scene) {
         j["fontWeight"] = n.fontWeight;
         j["color"] = colorText(n.color);
         j["align"] = n.align == TextAlign::Left ? "left" : n.align == TextAlign::Center ? "center" : "right";
+        if (n.maxWidth > 0) j["maxWidth"] = n.maxWidth;
         break;
     }
     nodes.push_back(std::move(j));

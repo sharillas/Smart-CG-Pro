@@ -50,3 +50,43 @@ TEST_CASE("a cena mínima usa os valores por omissão") {
   Scene s = parseScene(sceneWith(R"("nodes":[])"));
   CHECK(s.width == 1920); CHECK(s.height == 1080); CHECK(s.defaultLayer == 10); CHECK(s.in.duration == doctest::Approx(0.0));
 }
+
+TEST_CASE("o que o editor acrescenta: elipse, nome, visível, largura máxima e recortes") {
+  const Scene s = parseScene(sceneWith(R"j("nodes":[
+    {"id":"bola","kind":"ellipse","name":"Bola","x":10,"y":20,"width":30,"height":40,"fill":"#FF0000"},
+    {"id":"nome","kind":"text","text":"Ana","maxWidth":400,"visible":false,"editor":{"in":{"preset":"slide-up"}}},
+    {"id":"barra","kind":"rect"}],
+    "segments":{"in":{"duration":0.5,"tracks":[{"node":"barra","property":"clipRight","keys":[{"t":0,"v":1},{"t":0.5,"v":0}]}]},
+                "out":{"duration":0.5,"tracks":[{"node":"*","property":"clipBottom","keys":[{"t":0,"v":0}]},{"node":"*","property":"clipTop","keys":[{"t":0,"v":0}]},
+                                                {"node":"*","property":"clipLeft","keys":[{"t":0,"v":0}]}]}})j"));
+  REQUIRE(s.nodes.size() == 3);
+  CHECK(s.nodes[0].kind == NodeKind::Ellipse); CHECK(s.nodes[0].name == "Bola"); CHECK(s.nodes[0].visible); CHECK(s.nodes[0].fill.r == 1.0);
+  CHECK(s.nodes[1].maxWidth == 400); CHECK_FALSE(s.nodes[1].visible); CHECK(s.nodes[1].name.empty());
+  CHECK(s.nodes[2].visible); CHECK(s.nodes[2].maxWidth == 0);
+  CHECK(s.in.tracks[0].property == Property::ClipRight); CHECK(s.out.tracks[0].property == Property::ClipBottom);
+  CHECK(s.out.tracks[1].property == Property::ClipTop); CHECK(s.out.tracks[2].property == Property::ClipLeft);
+
+  // Ida e volta: o que se escreve lê-se igual.
+  const Scene again = parseScene(serializeScene(s));
+  REQUIRE(again.nodes.size() == 3);
+  CHECK(again.nodes[0].kind == NodeKind::Ellipse); CHECK(again.nodes[0].name == "Bola"); CHECK(again.nodes[0].width == 30);
+  CHECK(again.nodes[1].maxWidth == 400); CHECK_FALSE(again.nodes[1].visible);
+  CHECK(again.in.tracks[0].property == Property::ClipRight); CHECK(again.out.tracks[2].property == Property::ClipLeft);
+}
+
+TEST_CASE("o que o editor acrescenta também é validado") {
+  const auto error = [](const std::string& nodes) -> std::string {
+    try { parseScene(sceneWithNodes(nodes)); } catch (const SceneError& e) { return e.what(); }
+    return "";
+  };
+  CHECK(error(R"({"id":"a","kind":"text","maxWidth":-1})").find("maxWidth") != std::string::npos);
+  CHECK(error(R"({"id":"a","kind":"text","maxWidth":"larga"})").find("maxWidth") != std::string::npos);
+  CHECK(error(R"({"id":"a","kind":"rect","visible":"sim"})").find("visible") != std::string::npos);
+  CHECK(error(R"({"id":"a","kind":"rect","name":7})").find("name") != std::string::npos);
+  CHECK(error(R"({"id":"a","kind":"circle"})").find("ellipse") != std::string::npos);   // a mensagem diz o que existe
+  CHECK(error(R"({"id":"a","kind":"ellipse"})").empty());
+  try {
+    parseScene(sceneWith(R"("nodes":[{"id":"a","kind":"rect"}],"segments":{"in":{"duration":1,"tracks":[{"node":"a","property":"clipMiddle","keys":[{"t":0,"v":0}]}]}})"));
+    FAIL("devia ter sido recusada");
+  } catch (const SceneError& e) { CHECK(std::string(e.what()).find("clipLeft") != std::string::npos); }
+}

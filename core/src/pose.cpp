@@ -1,5 +1,7 @@
 #include <smartcg/core/pose.h>
 
+#include <algorithm>
+
 namespace smartcg {
 
 Pose poseOf(const Scene& scene, std::string_view nodeId, SegmentKind kind, double t) {
@@ -22,6 +24,18 @@ Pose poseOf(const Scene& scene, std::string_view nodeId, SegmentKind kind, doubl
         break;
       case Property::Scale:
         pose.scale *= v;
+        break;
+      case Property::ClipLeft:
+        pose.clipLeft = std::max(pose.clipLeft, std::clamp(v, 0.0, 1.0));
+        break;
+      case Property::ClipRight:
+        pose.clipRight = std::max(pose.clipRight, std::clamp(v, 0.0, 1.0));
+        break;
+      case Property::ClipTop:
+        pose.clipTop = std::max(pose.clipTop, std::clamp(v, 0.0, 1.0));
+        break;
+      case Property::ClipBottom:
+        pose.clipBottom = std::max(pose.clipBottom, std::clamp(v, 0.0, 1.0));
         break;
     }
   }

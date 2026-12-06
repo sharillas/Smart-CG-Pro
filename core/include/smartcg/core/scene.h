@@ -22,15 +22,17 @@ struct Color {
 // "#RRGGBB" ou "#RRGGBBAA"; lança SceneError.
 Color parseColor(std::string_view hex);
 
-enum class NodeKind { Rect, Image, Text };
+enum class NodeKind { Rect, Image, Text, Ellipse };
 enum class TextAlign { Left, Center, Right };
 
 struct Node {
   std::string id;
+  std::string name;     // o nome que o editor mostra; o motor não o usa
+  bool visible = true;  // um nó invisível fica na cena mas não é desenhado
   NodeKind kind = NodeKind::Rect;
   double x = 0, y = 0, width = 0, height = 0, opacity = 1;
 
-  // Rect
+  // Rect e Ellipse
   Color fill{0, 0, 0, 1};
   double radius = 0;
 
@@ -43,9 +45,11 @@ struct Node {
   int fontWeight = 400;
   Color color{1, 1, 1, 1};
   TextAlign align = TextAlign::Left;
+  double maxWidth = 0;  // se o texto for mais largo aperta-se na horizontal até caber; 0: sem limite
 };
 
-enum class Property { Opacity, OffsetX, OffsetY, Scale };
+// Os recortes são a fração (0 a 1) do nó escondida desse lado: animá-los "revela" o nó.
+enum class Property { Opacity, OffsetX, OffsetY, Scale, ClipLeft, ClipRight, ClipTop, ClipBottom };
 
 // Animação de uma propriedade de um nó. O nó "*" é a cena inteira.
 struct TrackBinding {
