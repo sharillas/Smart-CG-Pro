@@ -84,6 +84,22 @@ void Compositor::drawRect(const Placement& p, Color fill, float radius) {
   quad_->draw(constants, rectShader_.Get(), nullptr);
 }
 
+void Compositor::drawEllipse(const Placement& p, Color fill) {
+  const FinalRect r = place(p, width_, height_);
+  if (r.width <= 0 || r.height <= 0 || p.opacity <= 0 || fill.a <= 0) return;
+  const float a = static_cast<float>(fill.a);
+  const DrawConstants constants{
+      {r.x, r.y, r.width, r.height},
+      {static_cast<float>(width_), static_cast<float>(height_), -1.0f, p.opacity},  // raio negativo: o shader desenha a elipse
+      {static_cast<float>(fill.r) * a, static_cast<float>(fill.g) * a, static_cast<float>(fill.b) * a, a},
+  };
+  quad_->draw(constants, rectShader_.Get(), nullptr);
+}
+
+void Compositor::setClip(float x, float y, float width, float height) { quad_->setClip(x, y, x + width, y + height); }
+
+void Compositor::clearClip() { quad_->clearClip(); }
+
 void Compositor::drawTexture(const Placement& p, const Texture& texture) {
   const FinalRect r = place(p, width_, height_);
   if (r.width <= 0 || r.height <= 0 || p.opacity <= 0 || !texture.srv) return;

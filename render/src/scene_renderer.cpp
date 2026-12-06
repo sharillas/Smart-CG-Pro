@@ -6,6 +6,32 @@
 
 namespace smartcg {
 
+namespace {
+
+struct Box {
+  double x, y, width, height;
+};
+
+// A caixa do nó em coordenadas da cena, sem animação. É a mesma conta para desenhar e para o editor.
+Box boxOf(const Node& node, const PreparedLayer::Item& item) {
+  Box box{node.x, node.y, node.width, node.height};
+  if (node.kind == NodeKind::Text) {
+    // Um texto mais largo do que maxWidth aperta-se na horizontal; a origem (que depende do alinhamento) acompanha.
+    const double drawn = item.texture.width;
+    const double squeeze = node.maxWidth > 0 && drawn > node.maxWidth ? node.maxWidth / drawn : 1.0;
+    box.x -= item.originX * squeeze;
+    box.y -= item.originY;
+    box.width = drawn * squeeze;
+    box.height = item.texture.height;
+  } else if (node.kind == NodeKind::Image) {
+    if (box.width <= 0) box.width = item.texture.width;
+    if (box.height <= 0) box.height = item.texture.height;
+  }
+  return box;
+}
+
+}  // namespace
+
 SceneRenderer::SceneRenderer(GpuDevice& gpu, int width, int height) : compositor_(gpu, width, height) {}
 
 void SceneRenderer::render(std::span<const LayerSlot> slots) {
@@ -17,7 +43,6 @@ void SceneRenderer::render(std::span<const LayerSlot> slots) {
     const Scene& scene = *slot.scene;
     const auto* prepared = dynamic_cast<const PreparedLayer*>(slot.resources.get());
     if (!prepared || prepared->scene.get() != slot.scene.get() || prepared->items.size() != scene.nodes.size()) continue;  // não preparada
-
     const SegmentKind kind = slot.state == LayerState::In ? SegmentKind::In : slot.state == LayerState::Out ? SegmentKind::Out : SegmentKind::Hold;
 
     // Ajuste da cena inteira ao quadro, sem deformar, centrada.
@@ -27,34 +52,47 @@ void SceneRenderer::render(std::span<const LayerSlot> slots) {
 
     for (std::size_t i = 0; i < scene.nodes.size(); i++) {
       const Node& node = scene.nodes[i];
+      if (!node.visible) continue;
       const PreparedLayer::Item& item = prepared->items[i];
       const Pose pose = poseOf(scene, node.id, kind, slot.t);
       const double opacity = node.opacity * pose.opacity;
       if (opacity <= 0) continue;
-
-      double x = node.x, y = node.y, width = node.width, height = node.height;
-      if (node.kind == NodeKind::Text) {
-        x -= item.originX;
-        y -= item.originY;
-        width = item.texture.width;
-        height = item.texture.height;
-      } else if (node.kind == NodeKind::Image) {
-        if (width <= 0) width = item.texture.width;
-        if (height <= 0) height = item.texture.height;
-      }
+      const Box box = boxOf(node, item);
 
       // Animação em coordenadas da cena (escala em torno do centro da cena), depois o ajuste ao quadro.
-      const double sceneX = centerX + (x - centerX) * pose.scale + pose.offsetX;
-      const double sceneY = centerY + (y - centerY) * pose.scale + pose.offsetY;
+      const double sceneX = centerX + (box.x - centerX) * pose.scale + pose.offsetX;
+      const double sceneY = centerY + (box.y - centerY) * pose.scale + pose.offsetY;
       const double scale = pose.scale * fit;
       const Placement placement{static_cast<float>(fitX + sceneX * fit), static_cast<float>(fitY + sceneY * fit),
-                                static_cast<float>(width * scale), static_cast<float>(height * scale), static_cast<float>(opacity)};
+                                static_cast<float>(box.width * scale), static_cast<float>(box.height * scale), static_cast<float>(opacity)};
 
+      // Os recortes escondem uma fração do nó de cada lado: é o que faz as animações de revelar.
+      const bool clipped = pose.clipLeft > 0 || pose.clipRight > 0 || pose.clipTop > 0 || pose.clipBottom > 0;
+      if (clipped) {
+        const float keptWidth = placement.width * static_cast<float>(1.0 - pose.clipLeft - pose.clipRight);
+        const float keptHeight = placement.height * static_cast<float>(1.0 - pose.clipTop - pose.clipBottom);
+        if (keptWidth <= 0 || keptHeight <= 0) continue;  // escondido por inteiro
+        compositor_.setClip(placement.x + placement.width * static_cast<float>(pose.clipLeft),
+                            placement.y + placement.height * static_cast<float>(pose.clipTop), keptWidth, keptHeight);
+      }
       if (node.kind == NodeKind::Rect) compositor_.drawRect(placement, node.fill, static_cast<float>(node.radius * scale));
+      else if (node.kind == NodeKind::Ellipse) compositor_.drawEllipse(placement, node.fill);
       else compositor_.drawTexture(placement, item.texture);
+      if (clipped) compositor_.clearClip();
     }
   }
   compositor_.end();
+}
+
+std::vector<NodeBox> nodeBoxes(const Scene& scene, const PreparedLayer& prepared) {
+  std::vector<NodeBox> boxes;
+  if (prepared.scene.get() != &scene || prepared.items.size() != scene.nodes.size()) return boxes;
+  boxes.reserve(scene.nodes.size());
+  for (std::size_t i = 0; i < scene.nodes.size(); i++) {
+    const Box box = boxOf(scene.nodes[i], prepared.items[i]);
+    boxes.push_back({scene.nodes[i].id, box.x, box.y, box.width, box.height});
+  }
+  return boxes;
 }
 
 }  // namespace smartcg

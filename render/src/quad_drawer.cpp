@@ -1,3 +1,4 @@
+#include <cmath>
 #include "quad_drawer.h"
 
 #include <cstring>
@@ -42,6 +43,7 @@ QuadDrawer::QuadDrawer(GpuDevice& gpu) : gpu_(gpu) {
   rasterDesc.FillMode = D3D11_FILL_SOLID;
   rasterDesc.CullMode = D3D11_CULL_NONE;
   rasterDesc.DepthClipEnable = TRUE;
+  rasterDesc.ScissorEnable = TRUE;  // para os recortes; sem recorte a tesoura cobre o alvo inteiro
   check(device->CreateRasterizerState(&rasterDesc, &rasterizer_), "CreateRasterizerState");
 }
 
@@ -60,6 +62,7 @@ void QuadDrawer::bind() {
   ID3D11SamplerState* sampler = sampler_.Get();
   context->PSSetSamplers(0, 1, &sampler);
   context->RSSetState(rasterizer_.Get());
+  clearClip();
   context->OMSetDepthStencilState(nullptr, 0);
 }
 
@@ -72,6 +75,17 @@ void QuadDrawer::draw(const DrawConstants& constants, ID3D11PixelShader* shader,
   context->PSSetShader(shader, nullptr, 0);
   context->PSSetShaderResources(0, 1, &texture);
   context->Draw(4, 0);
+}
+
+void QuadDrawer::setClip(float left, float top, float right, float bottom) {
+  const D3D11_RECT rect{static_cast<LONG>(std::lround(left)), static_cast<LONG>(std::lround(top)), static_cast<LONG>(std::lround(right)),
+                        static_cast<LONG>(std::lround(bottom))};
+  gpu_.context()->RSSetScissorRects(1, &rect);
+}
+
+void QuadDrawer::clearClip() {
+  const D3D11_RECT everything{0, 0, 16384, 16384};
+  gpu_.context()->RSSetScissorRects(1, &everything);
 }
 
 void QuadDrawer::unbindTexture() {

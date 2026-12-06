@@ -32,6 +32,10 @@ class Compositor {
 
   void begin();  // limpa para transparente
   void drawRect(const Placement& p, Color fill, float radius);
+  void drawEllipse(const Placement& p, Color fill);  // a elipse inscrita no retângulo
+  // Até clearClip, só se desenha dentro deste retângulo, em píxeis da composição. begin() começa sem recorte.
+  void setClip(float x, float y, float width, float height);
+  void clearClip();
   void drawTexture(const Placement& p, const Texture& bgraPremultiplied);
   void end();
 
