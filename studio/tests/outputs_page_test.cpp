@@ -56,6 +56,8 @@ class OutputsPageTest : public QObject {
   void oQueOOperadorEscolheuNaoEDesfeitoPeloEstado();
   void naoUsarNaoEnviaSdi();
   void aplicarMandaEcrasEPlacaNoMesmoPedido();
+  void aSaidaSdiPedidaQueNaoAbriuFicaEscolhidaEDizPorque();
+  void semListaDePlacasAplicarNaoFechaASaidaSdiAtiva();
 };
 
 void OutputsPageTest::asPecasExistem() {
@@ -185,6 +187,30 @@ void OutputsPageTest::aplicarMandaEcrasEPlacaNoMesmoPedido() {
   QTRY_COMPARE_WITH_TIMEOUT(rig.fake.lastPostBody()["outputs"].toArray().size(), 1, 2000);
   const QJsonObject sent = rig.fake.lastPostBody()["outputs"].toArray()[0].toObject();
   QCOMPARE(sent["sdi"].toInt(), 1); QCOMPARE(sent["format"].toString(), QStringLiteral("1080p50")); QCOMPARE(sent["queue"].toInt(), 3);
+}
+
+void OutputsPageTest::aSaidaSdiPedidaQueNaoAbriuFicaEscolhidaEDizPorque() {
+  // O motor arrancou e a placa gravada não abriu: o operador tem de ver porquê e poder tentar outra vez.
+  Rig rig; rig.page.showSdi(json(kOneCard));
+  rig.page.showApplied(QJsonDocument::fromJson(R"([{"sdi":1,"id":1001,"format":"1080i50","keyer":"external","alpha":"premultiplied","queue":3}])").array());
+  rig.page.showActive(json(R"j({"outputs":[{"kind":"clock","device":0,"format":"","status":"ok","reference":"","late":0,"dropped":0,"content":"fill","name":"relógio","display":0}],
+    "outputProblems":["placa SDI 1: não consegui ligar a saída de vídeo: a placa pode estar a ser usada por outro programa (0x80070005)"]})j"));
+  QCOMPARE(rig.combo("sdiDevice")->currentIndex(), 1);                  // continua escolhida: "Aplicar saídas" tenta outra vez
+  QVERIFY(rig.label("sdiStatus")->text().contains(QStringLiteral("outro programa")));
+  QVERIFY(rig.label("sdiStatus")->text().contains(QStringLiteral("Aplicar saídas")));
+  QCOMPARE(rig.sdiOutput()["format"].toString(), QStringLiteral("1080i50"));
+  QVERIFY(rig.page.findChild<QLabel*>(QStringLiteral("activeOutputs"))->text().contains(QStringLiteral("NÃO ABRIU")));
+}
+
+void OutputsPageTest::semListaDePlacasAplicarNaoFechaASaidaSdiAtiva() {
+  // Se a lista de placas ainda não chegou (ou o pedido falhou), aplicar outra coisa não pode tirar o SDI do ar.
+  Rig rig;
+  rig.page.showApplied(QJsonDocument::fromJson(R"([{"sdi":1,"id":1001,"format":"1080i50","keyer":"internal","alpha":"premultiplied","queue":5}])").array());
+  rig.page.showActive(json(R"({"outputs":[{"kind":"sdi","device":1,"format":"1080i50","status":"ok","reference":"locked","late":0,"dropped":0,"content":"fill+key","name":"x","display":0}]})"));
+  const QJsonObject kept = rig.sdiOutput();
+  QCOMPARE(kept["sdi"].toInt(), 1); QCOMPARE(kept["id"].toInteger(), 1001); QCOMPARE(kept["keyer"].toString(), QStringLiteral("internal")); QCOMPARE(kept["queue"].toInt(), 5);
+  rig.page.showSdi(json(kOneCard));                                     // quando a lista chega, a secção fica com a placa certa
+  QCOMPARE(rig.combo("sdiDevice")->currentIndex(), 1); QCOMPARE(rig.queue()->value(), 5);
 }
 
 QTEST_MAIN(OutputsPageTest)

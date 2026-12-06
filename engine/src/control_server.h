@@ -8,7 +8,7 @@
 #include <memory>
 
 #include "frame_loop.h"
-#include "output_factory.h"
+#include "outputs_manager.h"
 #include "playout_director.h"
 #include "scene_library.h"
 
@@ -24,9 +24,8 @@ class ControlServer {
   bool listen(int port, QString* error);
 
   // Liga os pedidos ao motor. Chamar uma vez, depois de listen.
-  // `applied` são as saídas com que o motor arrancou; `sdi` é de onde vêm as placas (nos testes, simuladas).
-  void attach(GpuDevice& gpu, FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director, const std::filesystem::path& workspace,
-              std::vector<EngineConfig::OutputSpec> applied = {}, SdiBackend sdi = systemSdi());
+  void attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director, OutputsManager& outputs,
+              const std::filesystem::path& workspace);
 
  private:
   struct Impl;

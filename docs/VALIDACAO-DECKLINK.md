@@ -47,7 +47,10 @@ carrega em "Aplicar saídas".
 - **Deve acontecer:** a saída abre em poucos segundos e o Desktop Video Setup
   passa a mostrar "SDI 1 & SDI 2".
 - **Anotar se falhar:** a mensagem que o Studio mostra, e quanto tempo demorou.
-  O programa espera 3 segundos pela mudança.
+  O programa espera 3 segundos pela mudança. Anota também se falhar à primeira
+  e funcionar à segunda: é sinal de que a placa ainda não tinha acabado de mudar.
+- **Ver também:** a lista de placas (`--list-sdi`) deve mostrar uma linha por
+  par de conectores (duas na Duo 2), não quatro.
 
 ### 2. Os conectores do fill e do key
 
@@ -130,6 +133,15 @@ Tira o cabo.
   `smartcg-engine.exe` no Gestor de Tarefas. A guarda relança-o e o oráculo
   deve voltar ao ar sem animação de entrada. **Anota** quanto tempo a saída
   ficou sem grafismo.
+
+- **A saída perdida.** Com um oráculo no ar, desativa a placa no Gestor de
+  Dispositivos (tirar um cabo não chega: a placa continua a pedir frames).
+  O Studio deve dizer "Saída SDI PERDIDA" em cerca de um segundo, e o misturador
+  deve deixar de receber o grafismo (não pode ficar parado no ar). **Anota** o
+  que o misturador mostra nesse momento: preto, sem sinal, ou a última imagem.
+- **Mexer num monitor com o SDI no ar.** Com a saída SDI ativa, muda o sinal de
+  um ecrã na página Saídas e aplica. O fill e o key no misturador não podem
+  falhar nem um instante, e os contadores não devem subir.
 
 ## O que fazer com o que anotares
 

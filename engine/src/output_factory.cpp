@@ -148,12 +148,14 @@ std::string parseSdiEntry(const json& entry, const SdiDevices& devices, SdiSpec&
   if (devices.availability == SdiAvailability::NotBuilt) return "esta compilação não inclui suporte DeckLink";
   if (devices.availability == SdiAvailability::DriverMissing) return "o controlador Desktop Video da Blackmagic não está instalado";
 
-  // A placa: pelo identificador persistente se vier e existir; senão pelo número.
+  // A placa: pelo identificador persistente se vier; senão pelo número. Um identificador que já não exista
+  // não cai no número: outra placa pode ter ficado com ele, e os grafismos sairiam por outro lado.
   const SdiDeviceInfo* device = nullptr;
   if (entry.contains("id") && entry["id"].is_number_integer() && entry["id"].get<std::int64_t>() != 0) {
     const auto id = entry["id"].get<std::int64_t>();
     for (const SdiDeviceInfo& candidate : devices.devices)
       if (candidate.persistentId == id) device = &candidate;
+    if (!device) return "a placa SDI escolhida já não está ligada";
   }
   if (!device) device = deviceByIndex(devices, wanted);
   if (!device) return "a placa SDI " + std::to_string(wanted) + " não existe";

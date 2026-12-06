@@ -5,6 +5,7 @@
 #include <smartcg/outputs/output.h>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -23,6 +24,13 @@ class FrameLoop {
 
   // Troca as saídas entre dois frames. As saídas chegam já abertas (start); as antigas são fechadas aqui.
   void setOutputs(std::vector<std::unique_ptr<IOutput>> outputs);
+
+  // O mesmo, ficando com as saídas atuais que `keep` aceitar: essas não são fechadas nem perdem frames, e ficam
+  // primeiro, pela ordem em que estavam; `added` vêm a seguir. `keep` corre no fio de render, entre dois frames.
+  void setOutputs(std::vector<std::unique_ptr<IOutput>> added, std::function<bool(const IOutput&)> keep);
+
+  // Saídas pedidas que não abriram, e porquê: ficam no estado até serem trocadas por outra lista.
+  void setOutputProblems(std::vector<std::string> problems);
 
   bool submit(Command c);  // de qualquer fio; false se a fila estiver cheia
 

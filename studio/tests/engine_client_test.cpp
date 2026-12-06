@@ -20,6 +20,7 @@ class EngineClientTest : public QObject {
   void cenasEEcrasChegamComoListas();
   void motorCaladoDaUmaMensagemClara();
   void placasSdiESaidasPedidasChegam();
+  void aplicarSaidasTemMaisTempoDoQueOsOutrosPedidos();
 };
 
 void EngineClientTest::recebeOEstadoPeloWebSocket() {
@@ -98,6 +99,13 @@ void EngineClientTest::placasSdiESaidasPedidasChegam() {
   QCOMPARE(sdi[0][0].toJsonObject()["available"].toBool(), true);
   QCOMPARE(sdi[0][0].toJsonObject()["devices"].toArray()[0].toObject()["name"].toString(), QString("DeckLink Duo 2 (1)"));
   QCOMPARE(outputs[0][0].toJsonArray()[0].toObject()["queue"].toInt(), 4);
+}
+
+void EngineClientTest::aplicarSaidasTemMaisTempoDoQueOsOutrosPedidos() {
+  // Abrir uma placa SDI pode demorar vários segundos (mudar o perfil, ligar a saída): o Studio não pode desistir antes.
+  QVERIFY(EngineClient::timeoutFor(QStringLiteral("/api/outputs")) >= 15000);
+  QCOMPARE(EngineClient::timeoutFor(QStringLiteral("/api/playout")), 3000);
+  QCOMPARE(EngineClient::timeoutFor(QStringLiteral("/api/state")), 3000);
 }
 
 QTEST_GUILESS_MAIN(EngineClientTest)

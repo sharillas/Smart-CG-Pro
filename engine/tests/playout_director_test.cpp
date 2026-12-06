@@ -99,6 +99,13 @@ TEST_CASE("dois updates seguidos a campos diferentes ficam os dois, no diário e
   CHECK(entries[0].fields.at("f0") == "Rui"); CHECK(entries[0].fields.at("f1") == "Som");
   CHECK(rig.loop->programPng(480) != before);                         // os textos novos estão desenhados
   CHECK(rig.loop->status().layers[0].state == "hold");               // sem reanimar
+
+  // O que se vê tem de ser igual a pôr no ar de uma vez com os dois campos: nenhum volta atrás.
+  Rig direct;
+  REQUIRE(direct.director->play("oraculo-de-exemplo", 10, {{"f0", "Rui"}, {"f1", "Som"}}).status == 200);
+  REQUIRE(direct.waitHold(10));
+  std::this_thread::sleep_for(100ms);
+  CHECK(rig.loop->programPng(480) == direct.loop->programPng(480));
 }
 
 TEST_CASE("update numa camada vazia, ou sem campos, não faz nada e não falha") {

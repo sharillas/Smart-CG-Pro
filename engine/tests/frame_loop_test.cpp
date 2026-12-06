@@ -258,3 +258,45 @@ TEST_CASE("o ciclo avisa uma saída perdida, uma só vez, para ela largar o que 
   CHECK(loop.status().outputs.at(0).status == "perdida");
   loop.stop();
 }
+
+TEST_CASE("trocar saídas ficando com algumas: as que ficam não são fechadas nem deixam de receber frames") {
+  struct Tracked : NullOutput {
+    Tracked(FrameRate rate, std::atomic<int>& closed, std::atomic<int>& presented) : NullOutput(rate), closed_(closed), presented_(presented) {}
+    ~Tracked() override { closed_++; }
+    bool present(ID3D11ShaderResourceView* composite, bool waitForClock) override { presented_++; return NullOutput::present(composite, waitForClock); }
+    std::atomic<int>& closed_; std::atomic<int>& presented_;
+  };
+  std::atomic<int> closedA{0}, closedB{0}, closedC{0}, shownA{0}, shownB{0}, shownC{0};
+  auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
+  auto a = std::make_unique<Tracked>(kRate50, closedA, shownA); IOutput* keepMe = a.get();
+  std::vector<std::unique_ptr<IOutput>> first; first.push_back(std::move(a)); first.push_back(std::make_unique<Tracked>(kRate50, closedB, shownB));
+  loop.setOutputs(std::move(first)); loop.start();
+  REQUIRE(waitUntil([&] { return shownA > 5 && shownB > 5; }, 2.0));
+
+  std::vector<std::unique_ptr<IOutput>> added; added.push_back(std::make_unique<Tracked>(kRate50, closedC, shownC));
+  loop.setOutputs(std::move(added), [keepMe](const IOutput& output) { return &output == keepMe; });
+  CHECK(closedA == 0); CHECK(closedB == 1);                             // quando setOutputs volta, a que saiu já está fechada
+  const int before = shownA;
+  REQUIRE(waitUntil([&] { return shownC > 5; }, 2.0));
+  CHECK(shownA > before);                                               // a que ficou continua a receber frames
+  CHECK(loop.status().outputs.size() == 2);
+
+  loop.setOutputs({}, [](const IOutput&) { return true; });             // manter tudo e não juntar nada: nada muda
+  CHECK(closedA == 0); CHECK(closedC == 0); CHECK(loop.status().outputs.size() == 2);
+  loop.stop();
+  loop.setOutputs({}, [keepMe](const IOutput& output) { return &output == keepMe; });   // com o ciclo parado também
+  CHECK(closedC == 1); CHECK(closedA == 0);
+}
+
+TEST_CASE("os problemas das saídas ficam no estado até serem limpos") {
+  auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
+  CHECK(loop.status().outputProblems.empty());
+  const auto version = loop.stateVersion();
+  loop.setOutputProblems({"a placa SDI 1 não existe"});
+  CHECK(loop.status().outputProblems == std::vector<std::string>{"a placa SDI 1 não existe"});
+  CHECK(loop.stateVersion() > version);
+  loop.setOutputProblems({});
+  CHECK(loop.status().outputProblems.empty());
+}

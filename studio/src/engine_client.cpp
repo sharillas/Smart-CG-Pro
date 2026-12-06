@@ -35,9 +35,11 @@ void EngineClient::setConnected(bool connected) {
   Q_EMIT connectedChanged(connected);
 }
 
+int EngineClient::timeoutFor(const QString& path) { return path.startsWith(QLatin1String("/api/outputs")) ? 20000 : 3000; }
+
 QNetworkReply* EngineClient::send(const QString& path, const QJsonObject* body) {
   QNetworkRequest request(QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(port_).arg(path)));
-  request.setTransferTimeout(3000);
+  request.setTransferTimeout(timeoutFor(path));
   if (!body) return http_.get(request);
   request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
   return http_.post(request, QJsonDocument(*body).toJson(QJsonDocument::Compact));

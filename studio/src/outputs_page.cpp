@@ -102,6 +102,7 @@ OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent
   activeLayout->setContentsMargins(20, 18, 20, 18);
   activeLayout->addWidget(ui::label(QStringLiteral("SAÍDAS ATIVAS"), "section"));
   activeText_ = ui::label(QStringLiteral("À espera do motor."), "value");
+  activeText_->setObjectName(QStringLiteral("activeOutputs"));
   activeText_->setWordWrap(true);
   activeLayout->addWidget(activeText_);
   root->addWidget(activePanel);
@@ -155,6 +156,7 @@ void OutputsPage::showSdi(const QJsonObject& sdi) {
   const QString format = sdiFormat_->currentData().toString(), keyer = sdiKeyer_->currentData().toString(), alpha = sdiAlpha_->currentData().toString();
   const int queue = sdiQueue_->value();
 
+  sdiListed_ = true;
   sdiDevices_ = sdi.value(QStringLiteral("devices")).toArray();
   const QString reason = sdi.value(QStringLiteral("reason")).toString();
   if (!sdi.value(QStringLiteral("available")).toBool())
@@ -312,13 +314,24 @@ void OutputsPage::showActive(const QJsonObject& state) {
     lines << QStringLiteral("%1 · %2%3").arg(output.value(QStringLiteral("name")).toString(), output.value(QStringLiteral("content")).toString(),
                                               lost ? QStringLiteral(" · PERDIDA: volte a aplicar as saídas") : QString());
   }
+  // Saídas pedidas que não abriram (por exemplo no arranque do motor): o operador tem de saber, e porquê.
+  QString sdiProblem;
+  for (const auto& entry : state.value(QStringLiteral("outputProblems")).toArray()) {
+    const QString problem = entry.toString();
+    lines << QStringLiteral("NÃO ABRIU: %1").arg(problem);
+    if (sdiProblem.isEmpty() && problem.contains(QLatin1String("SDI"), Qt::CaseInsensitive)) sdiProblem = problem;
+  }
   activeText_->setText(lines.isEmpty() ? QStringLiteral("Nenhuma.") : lines.join(QStringLiteral("\n")));
   for (const Row& row : rows_)
     if (!touched_.contains(row.display)) row.content->setCurrentIndex(qMax(0, row.content->findData(active_.value(row.display))));
 
   // Placa SDI: a referência e os contadores, e a secção a acompanhar o que está mesmo ativo.
   const bool sdiLost = !sdi.isEmpty() && sdi.value(QStringLiteral("status")).toString() != QLatin1String("ok");
-  if (sdi.isEmpty()) {
+  if (sdi.isEmpty() && !appliedSdi_.isEmpty()) {
+    // Está pedida mas não está no ar: não abriu. Fica escolhida, para "Aplicar saídas" tentar outra vez.
+    sdiStatus_->setText(QStringLiteral("A saída SDI pedida não está ativa%1. Carregue em \"Aplicar saídas\" para tentar outra vez.")
+                            .arg(sdiProblem.isEmpty() ? QString() : QStringLiteral(": ") + sdiProblem));
+  } else if (sdi.isEmpty()) {
     sdiStatus_->setText(QStringLiteral("Sem saída SDI ativa."));
   } else if (sdiLost) {
     sdiStatus_->setText(QStringLiteral("Saída SDI PERDIDA: veja a placa e os cabos, e volte a aplicar as saídas."));
@@ -332,7 +345,7 @@ void OutputsPage::showActive(const QJsonObject& state) {
   }
   if (sdiTouched_) return;
   if (sdi.isEmpty()) {
-    sdiDevice_->setCurrentIndex(0);
+    if (appliedSdi_.isEmpty()) sdiDevice_->setCurrentIndex(0);
   } else if (!sdiLost) {
     // O estado diz a placa, o formato e o alfa; o keyer e a fila só as saídas pedidas os sabem.
     const QString alpha = sdi.value(QStringLiteral("content")).toString() == QLatin1String("fill+key-straight") ? QStringLiteral("straight")
@@ -348,6 +361,12 @@ QJsonArray OutputsPage::selectedOutputs() const {
     if (!content.isEmpty()) outputs.append(QJsonObject{{"display", row.display}, {"content", content}});
   }
   const QJsonObject card = sdiDevice();
+  if (card.isEmpty() && !sdiListed_ && !sdiTouched_ && !appliedSdi_.isEmpty()) {
+    // Ainda não se sabe que placas há (a lista não chegou): a saída SDI pedida segue tal como está, para
+    // aplicar outra coisa não a tirar do ar.
+    outputs.append(appliedSdi_);
+    return outputs;
+  }
   if (!card.isEmpty() && sdiFormat_->count() > 0) {
     const QString keyer = sdiKeyer_->currentData().toString();
     outputs.append(QJsonObject{{"sdi", card.value(QStringLiteral("index")).toInt()},

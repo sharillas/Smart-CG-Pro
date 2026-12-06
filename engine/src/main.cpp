@@ -26,6 +26,7 @@
 #include "journal_writer.h"
 #include "log.h"
 #include "output_factory.h"
+#include "outputs_manager.h"
 #include "scene_library.h"
 
 using namespace smartcg;
@@ -135,16 +136,15 @@ int main(int argc, char** argv) {
     // Saídas: as da linha de comandos; senão as gravadas; senão só o relógio interno.
     const std::filesystem::path settingsFile = config.workspace / "definicoes.json";
     const auto specs = !config.outputs.empty() ? config.outputs : readSavedOutputs(settingsFile);
-    BuiltOutputs built = buildOutputs(gpu, specs);
-    for (const std::string& problem : built.problems) logLine("saída ignorada: " + problem);
-    for (const auto& output : built.outputs) logLine("saída: " + output->name() + " (" + std::string(nameOf(output->content())) + ")");
-    loop.setOutputs(std::move(built.outputs));
+    OutputsManager outputs(gpu, loop, systemSdi());
+    for (const std::string& problem : outputs.startWith(specs)) logLine("saída que não abriu: " + problem);
+    for (const OutputInfo& output : loop.status().outputs) logLine("saída: " + output.name + " (" + output.content + ")");
 
     // O que estava no ar entra na fila antes do primeiro frame: volta sem animação de entrada.
     if (config.restore) restoreFromJournal(config.workspace / "estado" / "no-ar.json", director);
 
     loop.start();
-    server.attach(gpu, loop, library, director, config.workspace, specs);
+    server.attach(loop, library, director, outputs, config.workspace);
     JournalWriter journal(loop, config.workspace / "estado" / "no-ar.json");
 
     // Vigia o render: gráfica perdida ou frames parados fecham o motor, para a guarda o relançar.

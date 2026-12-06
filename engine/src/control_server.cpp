@@ -38,13 +38,11 @@ struct ControlServer::Impl {
   QElapsedTimer sinceBroadcast;
   std::uint64_t broadcastVersion = ~0ull;
 
-  GpuDevice* gpu = nullptr;
   FrameLoop* loop = nullptr;
+  OutputsManager* outputsManager = nullptr;
   SceneLibrary* library = nullptr;
   PlayoutDirector* director = nullptr;
   std::filesystem::path settingsFile;
-  SdiBackend sdi;
-  std::vector<EngineConfig::OutputSpec> applied;  // as saídas em uso, como foram pedidas
 
   std::string stateEvent() const {
     // O mesmo objeto de /api/state, com "event" à cabeça.
@@ -134,7 +132,7 @@ HttpReply ControlServer::Impl::outputs(const HttpRequest& request) {
     EngineConfig::OutputSpec spec;
     if (entry.is_object() && entry.contains("sdi")) {
       if (!cardsListed) {
-        cards = sdi.list ? sdi.list() : SdiDevices{};
+        cards = outputsManager->sdi().list ? outputsManager->sdi().list() : SdiDevices{};
         cardsListed = true;
       }
       const std::string problem = parseSdiEntry(entry, cards, spec.sdiSpec);
@@ -163,27 +161,9 @@ HttpReply ControlServer::Impl::outputs(const HttpRequest& request) {
     specs.push_back(spec);
   }
 
-  // Uma placa SDI só pode estar aberta numa saída de cada vez: se o pedido volta a usar uma placa que já
-  // está em uso, as saídas atuais fecham-se primeiro (e reabrem-se se as novas falharem).
-  bool reopensCard = false;
-  for (const EngineConfig::OutputSpec& wanted : specs)
-    for (const EngineConfig::OutputSpec& current : applied)
-      reopensCard = reopensCard || (wanted.sdi && current.sdi && wanted.sdiSpec.device == current.sdiSpec.device);
-  if (reopensCard) loop->setOutputs({});
-
-  BuiltOutputs built = buildOutputs(*gpu, specs, sdi);
-  if (!built.problems.empty()) {
-    const std::string problem = built.problems.front();
-    built.outputs.clear();  // fecha o que chegou a abrir
-    if (reopensCard) {
-      BuiltOutputs previous = buildOutputs(*gpu, applied, sdi);
-      for (const std::string& lost : previous.problems) logLine("ao repor as saídas anteriores: " + lost);
-      loop->setOutputs(std::move(previous.outputs));
-    }
-    return httpError(500, problem);
-  }
-  loop->setOutputs(std::move(built.outputs));
-  applied = specs;
+  // As saídas que não mudam ficam como estão; as outras trocam-se entre dois frames.
+  const OutputsManager::Result result = outputsManager->apply(specs);
+  if (result.status != 200) return httpError(result.status, result.error);
   if (!saveOutputs(settingsFile, specs)) logLine("não consegui gravar as saídas em definicoes.json");
   logLine("saídas aplicadas: " + std::to_string(specs.size()));
   return jsonReply(dump({{"ok", true}}));
@@ -222,12 +202,10 @@ bool ControlServer::listen(int port, QString* error) {
   return true;
 }
 
-void ControlServer::attach(GpuDevice& gpu, FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director,
-                           const std::filesystem::path& workspace, std::vector<EngineConfig::OutputSpec> applied, SdiBackend sdi) {
+void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director, OutputsManager& outputs,
+                           const std::filesystem::path& workspace) {
   Impl* s = impl_.get();
-  s->sdi = std::move(sdi);
-  s->applied = std::move(applied);
-  s->gpu = &gpu;
+  s->outputsManager = &outputs;
   s->loop = &loop;
   s->library = &library;
   s->director = &director;
@@ -236,11 +214,14 @@ void ControlServer::attach(GpuDevice& gpu, FrameLoop& loop, SceneLibrary& librar
   s->http.route("GET", "/api/state", [s](const HttpRequest&) { return jsonReply(statusJson(s->loop->status())); });
   s->http.route("GET", "/api/scenes", [s](const HttpRequest&) { return s->scenes(); });
   s->http.route("GET", "/api/displays", [s](const HttpRequest&) { return s->displays(); });
-  s->http.route("GET", "/api/sdi", [s](const HttpRequest&) { return jsonReply(sdiDevicesJson(s->sdi.list ? s->sdi.list() : SdiDevices{})); });
+  s->http.route("GET", "/api/sdi", [s](const HttpRequest&) {
+    const SdiBackend& sdi = s->outputsManager->sdi();
+    return jsonReply(sdiDevicesJson(sdi.list ? sdi.list() : SdiDevices{}));
+  });
   s->http.route("GET", "/api/program.png", [s](const HttpRequest& request) { return s->program(request); });
   s->http.route("POST", "/api/playout", [s](const HttpRequest& request) { return s->playout(request); });
   s->http.route("GET", "/api/outputs", [s](const HttpRequest&) {
-    const json body = {{"outputs", outputsJson(s->applied)}};
+    const json body = {{"outputs", outputsJson(s->outputsManager->applied())}};
     return jsonReply(body.dump(-1, ' ', false, json::error_handler_t::replace));
   });
   s->http.route("POST", "/api/outputs", [s](const HttpRequest& request) { return s->outputs(request); });

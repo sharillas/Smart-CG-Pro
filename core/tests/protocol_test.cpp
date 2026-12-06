@@ -66,3 +66,12 @@ TEST_CASE("o estado de uma saída SDI: tipo, formato, referência, placa e conta
   CHECK(j[1]["kind"] == "display"); CHECK(j[1]["format"] == ""); CHECK(j[1]["reference"] == ""); CHECK(j[1]["device"] == 0);
   CHECK(j[1]["late"] == 0); CHECK(j[1]["dropped"] == 0);
 }
+
+TEST_CASE("o estado diz que saídas pedidas não abriram, e porquê") {
+  EngineStatus s;
+  CHECK(nlohmann::json::parse(statusJson(s))["outputProblems"] == nlohmann::json::array());
+  s.outputProblems = {"a placa SDI 1 não existe", "o ecrã 3 não existe"};
+  const auto j = nlohmann::json::parse(statusJson(s));
+  REQUIRE(j["outputProblems"].size() == 2);
+  CHECK(j["outputProblems"][0] == "a placa SDI 1 não existe");
+}

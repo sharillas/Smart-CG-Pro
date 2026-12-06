@@ -9,6 +9,7 @@ add_library(smartcg_engine_lib STATIC
   src/journal_writer.cpp
   src/log.cpp
   src/output_factory.cpp
+  src/outputs_manager.cpp
   src/playout_director.cpp
   src/scene_library.cpp
 )
@@ -26,6 +27,7 @@ add_executable(smartcg_engine_tests
   tests/engine_config_test.cpp
   tests/frame_loop_test.cpp
   tests/output_factory_test.cpp
+  tests/outputs_manager_test.cpp
   tests/playout_director_test.cpp
   tests/scene_library_test.cpp
 )

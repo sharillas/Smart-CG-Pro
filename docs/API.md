@@ -48,7 +48,8 @@ Há 20 camadas. A 1 fica atrás e a 20 à frente. Cada camada tem um grafismo de
       "kind": "display", "format": "", "reference": "", "device": 0, "late": 0, "dropped": 0 },
     { "name": "DeckLink Duo 2 (1) · 1080i50 · key externo", "content": "fill+key", "status": "ok", "display": 0,
       "kind": "sdi", "format": "1080i50", "reference": "locked", "device": 1, "late": 0, "dropped": 0 }
-  ]
+  ],
+  "outputProblems": []
 }
 ```
 
@@ -63,6 +64,8 @@ Cada saída diz ainda:
 | `reference` | `locked` se a referência da placa está presa, `unlocked` se não está; vazio se a saída não tem referência |
 | `device` | O número da placa SDI; 0 se não for SDI |
 | `late`, `dropped` | Frames que saíram fora do instante marcado e frames que não saíram |
+
+`outputProblems` (ao lado de `outputs`) é a lista das saídas pedidas que não abriram, com o motivo de cada uma: por exemplo, uma placa SDI gravada que estava ocupada quando o motor arrancou. Fica vazia quando um pedido de saídas é aplicado com sucesso.
 
 Os contadores e a referência atualizam-se várias vezes por segundo. Com uma placa SDI ativa, `fps` é a cadência dos passos do motor: em entrelaçado (`1080i50`) são 50, um por campo.
 
@@ -196,7 +199,7 @@ Num ecrã que não é o principal a saída ocupa o ecrã inteiro. No ecrã princ
 |---|---|---|
 | `sdi` | O número da placa, como em `/api/sdi` | Obrigatório |
 | `format` | Um dos `formats` da placa | Obrigatório |
-| `id` | O identificador persistente da placa; se vier e existir, ganha a `sdi` | |
+| `id` | O identificador persistente da placa. Se vier, é ele que escolhe a placa; se essa placa já não estiver ligada, o pedido é recusado em vez de ir para outra com o mesmo número | |
 | `keyer` | `external`: fill num conector e key noutro, para um misturador. `internal`: a placa sobrepõe o grafismo ao sinal que lhe entra | `external` |
 | `alpha` | `premultiplied` ou `straight` (a cor por multiplicar pelo alfa). Com keyer interno é sempre `premultiplied` | `premultiplied` |
 | `queue` | Frames agendados à frente na placa, de 2 a 6. Menos é resposta mais rápida, mais é folga | `3` |
@@ -211,9 +214,13 @@ Uma placa SDI marca sempre o ritmo dos frames. Sem placa SDI, marca-o o primeiro
 
 ### Resposta
 
-A troca faz-se entre dois frames e fica gravada em `definicoes.json`, para voltar no arranque seguinte. Uma lista vazia deixa o motor só com o relógio interno.
+Uma saída cujo pedido não muda fica como está: não fecha nem perde frames. Mudar o sinal de um ecrã não mexe na placa SDI. As outras trocam-se entre dois frames; só uma placa SDI que mude de formato, keyer, alfa ou fila tem de fechar e voltar a abrir, e durante esse instante não dá sinal.
 
-`{"ok":true}` se correu bem. Código 422, com o motivo, se um ecrã ou uma placa não existir, se o formato não existir ou a placa não o fizer com keyer, ou se faltar o controlador da placa; nesse caso as saídas atuais não mudam. Código 500, com o motivo, se uma saída não abrir (por exemplo, a placa em uso por outro programa).
+O pedido fica gravado em `definicoes.json`, para voltar no arranque seguinte. Uma lista vazia deixa o motor só com o relógio interno.
+
+`{"ok":true}` se correu bem. Código 422, com o motivo, se um ecrã ou uma placa não existir, se o formato não existir ou a placa não o fizer com keyer, ou se faltar o controlador da placa; nesse caso as saídas atuais não mudam. Código 500, com o motivo, se uma saída não abrir (por exemplo, a placa em uso por outro programa); nesse caso as saídas ficam como estavam. Abrir uma placa pode demorar alguns segundos: quem faz o pedido deve esperar pelo menos 20.
+
+Uma saída SDI que se perca (a placa deixa de responder, ou a reprodução pára) fica com `status` igual a `perdida` e larga a placa: o keyer e a saída de vídeo desligam-se, para o último frame não ficar no ar. Volta-se a abrir aplicando as saídas outra vez.
 
 ## GET /api/program.png
 

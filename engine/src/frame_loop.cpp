@@ -78,6 +78,7 @@ struct FrameLoop::Impl {
   std::mutex outputsMutex;
   std::condition_variable outputsSwapped;
   std::vector<std::unique_ptr<IOutput>> active, pending, retired;
+  std::function<bool(const IOutput&)> pendingKeep;  // das ativas, as que ficam na troca
   bool hasPending = false;
   bool outputsChanged = true;
   NullOutput fallback;
@@ -89,6 +90,7 @@ struct FrameLoop::Impl {
   mutable std::mutex snapshotMutex;
   std::vector<LayerInfo> layers;
   std::vector<OutputInfo> outputInfos;
+  std::vector<std::string> outputProblems;
   std::string journal;
   std::atomic<std::uint64_t> stateVersion{0}, delivered{0}, dropped{0};
   std::condition_variable firstSnapshot;  // avisa quando o primeiro retrato (estado e diário) fica publicado
@@ -109,6 +111,7 @@ struct FrameLoop::Impl {
 
   void run();
   void swapOutputs();
+  void mergeOutputs();  // com outputsMutex
   void servePreview();
   void publishIfChanged();
   void publishOutputs();
@@ -117,14 +120,29 @@ struct FrameLoop::Impl {
   int sinceStats = 0;
 };
 
+// Junta as saídas que ficam (pela ordem em que estavam) com as novas; as outras vão para `retired`.
+void FrameLoop::Impl::mergeOutputs() {
+  std::vector<std::unique_ptr<IOutput>> next;
+  for (auto& output : active) {
+    if (pendingKeep && pendingKeep(*output)) next.push_back(std::move(output));
+    else retired.push_back(std::move(output));
+  }
+  for (auto& output : pending) next.push_back(std::move(output));
+  active = std::move(next);
+  pending.clear();
+  pendingKeep = nullptr;
+  outputsChanged = true;
+}
+
 void FrameLoop::Impl::swapOutputs() {
   const std::lock_guard lock(outputsMutex);
   if (!hasPending) return;
-  retired = std::move(active);
-  active = std::move(pending);
-  pending.clear();
+  mergeOutputs();
+  // O estado fica certo antes de avisar quem pediu a troca: quem perguntar a seguir já vê as saídas novas.
+  publishOutputs();
+  outputsChanged = false;
+  stateVersion++;
   hasPending = false;
-  outputsChanged = true;
   outputsSwapped.notify_all();
 }
 
@@ -337,25 +355,34 @@ FrameLoop::FrameLoop(GpuDevice& gpu, int width, int height) : impl_(std::make_un
 
 FrameLoop::~FrameLoop() { stop(); }
 
-void FrameLoop::setOutputs(std::vector<std::unique_ptr<IOutput>> outputs) {
+void FrameLoop::setOutputs(std::vector<std::unique_ptr<IOutput>> outputs) { setOutputs(std::move(outputs), nullptr); }
+
+void FrameLoop::setOutputs(std::vector<std::unique_ptr<IOutput>> added, std::function<bool(const IOutput&)> keep) {
   std::vector<std::unique_ptr<IOutput>> old;
   {
     std::unique_lock lock(impl_->outputsMutex);
+    impl_->pending = std::move(added);
+    impl_->pendingKeep = std::move(keep);
     if (!impl_->running) {
-      old = std::move(impl_->active);
-      impl_->active = std::move(outputs);
-      impl_->outputsChanged = true;
+      impl_->mergeOutputs();
       impl_->publishOutputs();
       impl_->stateVersion++;
     } else {
-      impl_->pending = std::move(outputs);
       impl_->hasPending = true;
       impl_->outputsSwapped.wait_for(lock, std::chrono::seconds(2), [&] { return !impl_->hasPending || !impl_->running; });
-      old = std::move(impl_->retired);
-      impl_->retired.clear();
     }
+    old = std::move(impl_->retired);
+    impl_->retired.clear();
   }
-  old.clear();  // fecha as saídas antigas fora do fio de render
+  old.clear();  // fecha as saídas que saíram, fora do fio de render
+}
+
+void FrameLoop::setOutputProblems(std::vector<std::string> problems) {
+  {
+    const std::lock_guard lock(impl_->snapshotMutex);
+    impl_->outputProblems = std::move(problems);
+  }
+  impl_->stateVersion++;
 }
 
 bool FrameLoop::submit(Command c) { return impl_->queue.push(std::move(c)); }
@@ -388,6 +415,7 @@ EngineStatus FrameLoop::status() const {
   const std::lock_guard lock(impl_->snapshotMutex);
   status.layers = impl_->layers;
   status.outputs = impl_->outputInfos;
+  status.outputProblems = impl_->outputProblems;
   return status;
 }
 

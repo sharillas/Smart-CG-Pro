@@ -113,7 +113,9 @@ TEST_CASE("o identificador da placa ganha ao número, e sem controlador ou sem s
   SdiSpec spec;
   CHECK(parseSdiEntry(json{{"sdi", 1}, {"id", 88}, {"format", "1080i50"}}, two, spec) == "");
   CHECK(spec.device == 2); CHECK(spec.persistentId == 88);
-  CHECK(parseSdiEntry(json{{"sdi", 1}, {"id", 999}, {"format", "1080i50"}}, two, spec) == "");   // identificador desconhecido: vale o número
+  // Um identificador que já não existe não cai noutra placa com o mesmo número: os grafismos iam sair por outro lado.
+  CHECK(parseSdiEntry(json{{"sdi", 1}, {"id", 999}, {"format", "1080i50"}}, two, spec) == "a placa SDI escolhida já não está ligada");
+  CHECK(parseSdiEntry(json{{"sdi", 1}, {"id", 0}, {"format", "1080i50"}}, two, spec) == "");      // sem identificador vale o número
   CHECK(spec.device == 1); CHECK(spec.persistentId == 77);
 
   SdiDevices none; none.availability = SdiAvailability::DriverMissing;

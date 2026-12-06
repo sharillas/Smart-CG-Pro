@@ -27,12 +27,59 @@ que se sabe que falta.
 | Nas saídas com alfa, as barras de ajuste (720p, outras proporções) são transparentes. | O keyer não deve tapar o vídeo onde não há grafismo. | Nenhum. |
 | Os frames da placa criam-se depois de ligar a saída de vídeo, como nos exemplos do SDK. | Segurança: é a ordem que a Blackmagic usa. | Nenhum. |
 | A placa chama um objeto à parte (com contagem de referências), que se desliga da saída ao fechar. | A placa pode chamar depois de a saída ter sido fechada. | Nenhum. |
-| Se a placa estiver 2 segundos sem pedir frames, a saída dá-se por perdida. | Senão o render ficava preso à espera e a guarda relançava o motor inteiro. | Uma placa muito lenta a arrancar seria dada por perdida; volta-se a aplicar as saídas. |
-| Voltar a aplicar uma saída numa placa já em uso fecha primeiro as saídas atuais; se as novas falharem, reabrem-se as anteriores. | Uma placa só pode estar aberta numa saída de cada vez. | Um instante sem saídas ao reaplicar. |
+| Se a placa estiver 1 segundo sem pedir frames, a saída dá-se por perdida e larga a placa. | Senão o render ficava preso à espera e a guarda relançava o motor inteiro. | Uma placa muito lenta a responder seria dada por perdida; volta-se a aplicar as saídas. |
+| Uma saída cujo pedido não muda fica aberta; uma placa que mude de pedido fecha antes de reabrir, e se a nova não abrir volta a anterior. | Uma placa só pode estar aberta numa saída de cada vez, e mexer noutra saída não pode tirá-la do ar. | Um instante sem sinal nessa placa quando o pedido dela muda. |
 | Os contadores e a referência chegam ao estado de 12 em 12 frames; só a mudança de referência conta como mudança de estado. | Para não alocar memória em frames estáveis. | Os contadores chegam ao Studio com até meio segundo de atraso. |
 | Há uma rota nova, `GET /api/outputs`, com as saídas tal como foram pedidas. | O Studio precisa do keyer e da fila para não os desfazer ao aplicar; o estado não os traz. | Nenhum. |
 | O motor inicia o COM em modo multi-fio no fio principal e no de render. | As interfaces das placas usam-se de fios sem apartamento próprio. | Por confirmar com a placa (ponto 1 da validação cobre a abertura). |
 | A página Sistema ficou como estava. | O formato, a referência e os contadores vivem na página Saídas, ao lado da escolha da placa. | Nenhum. |
+
+## A revisão final
+
+Um revisor que não acompanhou o trabalho leu o ramo inteiro contra o desenho, o
+plano e o SDK. Não encontrou defeitos críticos; encontrou seis importantes, todos
+na parte SDI, corrigidos com teste a falhar primeiro:
+
+| O que estava mal | O que podia acontecer | Como ficou |
+|---|---|---|
+| Uma saída SDI perdida continuava com o keyer e o vídeo ligados. | O último grafismo ficava parado no ar, por cima do programa, até alguém reparar. | Ao perder-se, a saída pára a reprodução e desliga o keyer e o vídeo. |
+| Voltar a aplicar as saídas fechava e reabria a placa SDI, mesmo sem ela mudar. | Mudar o sinal de um monitor tirava fill e key do misturador por uns instantes. | Uma saída cujo pedido não muda fica como está, sem perder frames. |
+| O Studio desistia de esperar ao fim de 3 segundos. | Abrir uma placa pode demorar mais: o Studio dava erro com a saída já aberta. | Aplicar saídas espera 20 segundos. |
+| Uma saída gravada que não abrisse no arranque só ficava no registo. | O operador via "sem saída SDI" sem saber porquê, e a secção perdia a escolha. | O motivo vai para o estado e aparece no Studio; a placa fica escolhida para tentar outra vez. |
+| Um identificador de placa desconhecido caía no número da placa. | Tirada uma placa, os grafismos podiam sair por outra, ligada a outro sítio. | Com identificador, se a placa não está ligada o pedido é recusado. |
+| Aplicar antes de a lista de placas chegar não enviava a saída SDI. | Mexer num monitor nesse instante tirava o SDI do ar. | Enquanto a lista não chega, a saída SDI pedida segue tal como está. |
+
+Da mesma revisão, por precaução para a placa verdadeira: as interfaces da placa
+pedem-se depois de o perfil estar mudado; um conector que fica inativo no perfil
+de pares (o segundo de cada par) já não aparece como placa; e o tempo de silêncio
+que dá a placa por perdida desceu de 2 para 1 segundo.
+
+Havia também testes que não conseguiam falhar (um aviso da placa depois de a
+saída fechar; dois `update` seguidos) e comportamentos sem teste (o silêncio da
+placa, o salto depois de um frame atrasado, fechar e voltar a abrir). Foram
+refeitos ou acrescentados.
+
+### Fica por fazer (apontado pela revisão, sem urgência)
+
+- A memória fixada pedida ao Windows cresce cada vez que a placa é reaberta, e
+  não se diz no registo quando os buffers ficam por fixar.
+- Os primeiros frames depois de abrir a placa podem contar como atrasados
+  (o relógio da placa arranca antes de o motor entregar o primeiro frame).
+- Depois de um soluço, uma segunda placa SDI (que não marca o ritmo) fica com
+  pouca folga na fila.
+- Duas placas SDI com cadências diferentes são aceites pela API.
+- A mudança de perfil da placa não fica escrita no registo.
+- Pedir keyer interno com alfa `straight` pela API fica gravado como `straight`,
+  embora a saída use sempre `premultiplied`.
+- A indicação dos cabos fala sempre do primeiro par (SDI 1 e 2), mesmo para o segundo.
+- A cópia de controlo guarda as texturas de uma camada que já saiu do ar até ao
+  pedido seguinte nessa camada.
+- Em 1080i não há filtro vertical: linhas horizontais de 1 píxel podem tremer.
+- A lista de placas é pedida ao controlador mais vezes do que é preciso ao abrir.
+- A abertura da placa corre no fio dos pedidos: um "Pôr no ar" pedido durante
+  esses segundos só é atendido no fim.
+- A mudança de perfil espera pelo keyer aparecer no perfil ativo, em vez de
+  esperar pelo aviso da placa de que a mudança acabou. Só a placa diz se chega.
 
 ## O que ficou diferente do plano
 
@@ -55,7 +102,7 @@ que se sabe que falta.
    (dezenas de milissegundos para uma imagem grande).
 3. **O perfil da placa não é reposto ao fechar.** Se o motor mudou a Duo 2
    para pares, ela fica em pares.
-4. **Uma saída perdida não se reabre sozinha.** Volta-se a aplicar as saídas.
+4. **Uma saída perdida não se reabre sozinha**, nem uma que não tenha aberto no arranque. O Studio diz porquê; volta-se a aplicar as saídas.
 5. **Uma só saída SDI por placa**, com 8 bits. Duas saídas independentes para
    fill e key a 10 bits ficam para quando houver uma placa que o justifique.
 6. **Sem áudio, timecode nem dados auxiliares** na saída SDI.

@@ -60,4 +60,5 @@ class OutputsPage : public QWidget {
   QString sdiUnavailable_;     // porque é que não há placas para escolher; vazio se há
   QJsonObject appliedSdi_;     // a saída SDI pedida ao motor (keyer e fila só vêm daqui)
   bool sdiTouched_ = false;
+  bool sdiListed_ = false;     // o motor já disse que placas há (mesmo que não haja nenhuma)
 };

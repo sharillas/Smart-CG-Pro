@@ -43,7 +43,8 @@ bool saveOutputs(const std::filesystem::path& settingsFile, const std::vector<En
 
 // Lê e valida um pedido de saída SDI ({"sdi":1,"format":"1080i50", …}) contra as placas que existem.
 // Devolve o motivo da recusa, em português, ou vazio se estiver bem; nesse caso `spec` fica preenchido,
-// com o número e o identificador da placa encontrada ("id", se vier e existir, ganha a "sdi").
+// com o número e o identificador da placa encontrada. Se vier "id", é ele que escolhe a placa: se essa
+// placa já não estiver ligada o pedido é recusado, em vez de ir para outra com o mesmo número.
 std::string parseSdiEntry(const nlohmann::json& entry, const SdiDevices& devices, SdiSpec& spec);
 
 // As placas SDI como a API as mostra em GET /api/sdi.

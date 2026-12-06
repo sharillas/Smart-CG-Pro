@@ -17,6 +17,10 @@ class EngineClient : public QObject {
  public:
   explicit EngineClient(int port = 5700, QObject* parent = nullptr);
 
+  // Quanto se espera pela resposta a um pedido, em milissegundos. Aplicar saídas pode abrir uma placa SDI,
+  // o que demora segundos; os outros pedidos respondem logo.
+  static int timeoutFor(const QString& path);
+
   int port() const { return port_; }
   bool connected() const { return connected_; }
   QJsonObject state() const { return state_; }

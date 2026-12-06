@@ -59,6 +59,7 @@ struct EngineStatus {
   std::uint64_t framesDelivered = 0, framesDropped = 0;
   std::vector<LayerInfo> layers{};
   std::vector<OutputInfo> outputs{};
+  std::vector<std::string> outputProblems{};  // saídas pedidas que não abriram, e porquê
   std::string adapter{};  // nome da placa gráfica
 };
 
