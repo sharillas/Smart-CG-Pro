@@ -5,6 +5,7 @@ add_library(smartcg_core STATIC
   src/command_line.cpp
   src/commands.cpp
   src/easing.cpp
+  src/fields.cpp
   src/http.cpp
   src/journal.cpp
   src/layers.cpp
@@ -15,6 +16,7 @@ add_library(smartcg_core STATIC
   src/scene_json.cpp
   src/track.cpp
   src/version.cpp
+  src/video_format.cpp
 )
 target_include_directories(smartcg_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -37,6 +39,7 @@ endif()
 add_executable(smartcg_core_tests
   tests/main.cpp
   tests/command_line_test.cpp
+  tests/fields_test.cpp
   tests/commands_test.cpp
   tests/http_test.cpp
   tests/journal_test.cpp
@@ -50,6 +53,7 @@ add_executable(smartcg_core_tests
   tests/scene_json_test.cpp
   tests/track_test.cpp
   tests/version_test.cpp
+  tests/video_format_test.cpp
 )
 target_link_libraries(smartcg_core_tests PRIVATE smartcg_core smartcg_test_support)
 add_test(NAME core COMMAND smartcg_core_tests)
