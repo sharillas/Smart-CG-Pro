@@ -196,8 +196,11 @@ com `StartScheduledPlayback`. Em cada `ScheduledFrameCompleted` contam-se os
 frames atrasados, perdidos ou descartados, recicla-se o buffer e agenda-se o
 frame seguinte. Antes de arrancar confirma-se que a referência está presa.
 
-O Fill & Key faz-se com `IDeckLinkKeyer`: `Enable(true)` é keying externo
-(fill no canal A, key no canal B), `Enable(false)` é o interno.
+O Fill & Key faz-se com `IDeckLinkKeyer`: `Enable(true)` é keying externo,
+`Enable(false)` é o interno. Na Duo 2 e na Quad 2, segundo a documentação dos
+perfis do SDK, o key sai no primeiro conector do par e o fill no segundo
+(SDI 1 e SDI 2). O desenho da fase 2 está em
+[DESENHO-FASE-2-SDI-DECKLINK.md](DESENHO-FASE-2-SDI-DECKLINK.md).
 
 **AJA.** Dois conectores SDI alimentados pelo mesmo framebuffer com alfa, um
 com a cor e o outro com o key, em AutoCirculate.

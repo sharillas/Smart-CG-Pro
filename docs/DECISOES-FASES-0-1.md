@@ -39,8 +39,8 @@ Registo do que se decidiu ao implementar as fases 0 e 1, onde o plano era omisso
 
 ## Limitações conhecidas
 
-1. **As imagens e os textos de uma cena são preparados no fio de render**, depois de o pedido ser aceite. Cenas só com texto e retângulos entram sem perder frames (medido). Uma cena com uma imagem grande, ou com uma fonte ainda não usada, pode congelar a saída durante um ou mais frames ao entrar. O remédio é preparar noutro fio e entregar as texturas prontas com o comando; fica para o início da fase 2, antes do SDI.
-2. **Fill e key em dois ecrãs não têm sincronismo garantido ao frame**: a placa gráfica não o promete. É para isso que servem as placas SDI (fase 2).
+1. ~~As imagens e os textos de uma cena são preparados no fio de render.~~ **Resolvida na fase 2**: a preparação passou para o fio de controlo e o comando leva as texturas prontas (ver [DECISOES-FASE-2.md](DECISOES-FASE-2.md)).
+2. **Fill e key em dois ecrãs não têm sincronismo garantido ao frame**: a placa gráfica não o promete. É para isso que serve a saída SDI, feita na fase 2.
 3. **O instalador não está assinado**: o Windows SmartScreen avisa ao instalar.
 4. **Não há mira (padrão de teste)**: vem com o SDI.
 

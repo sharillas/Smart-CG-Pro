@@ -44,3 +44,15 @@ Bibliotecas de execução do Microsoft Visual C++
 -----------------------------------------------
 Os ficheiros msvcp140*.dll, vcruntime140*.dll e concrt140.dll são da Microsoft e são distribuídos nos termos
 da licença do Visual Studio para ficheiros redistribuíveis.
+
+
+Placas Blackmagic DeckLink
+--------------------------
+O Smart CG Pro fala com as placas DeckLink através do controlador Desktop Video da Blackmagic Design, que
+se instala à parte e não é distribuído com este programa. As definições das interfaces usadas para falar com
+esse controlador foram geradas, na compilação, a partir do Desktop Video SDK da Blackmagic Design
+(Copyright (c) Blackmagic Design), disponível em https://www.blackmagicdesign.com/developer e sujeito à
+licença do próprio SDK. O Smart CG Pro não inclui o SDK nem nenhum ficheiro da Blackmagic Design.
+
+Blackmagic Design e DeckLink são marcas da Blackmagic Design Pty. Ltd. O Smart CG Pro não é feito nem
+apoiado pela Blackmagic Design.

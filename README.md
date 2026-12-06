@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versão 0.1.0" src="https://img.shields.io/badge/vers%C3%A3o-0.1.0-3FC1F2">
+  <img alt="Versão 0.2.0" src="https://img.shields.io/badge/vers%C3%A3o-0.2.0-3FC1F2">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-3DA639">
   <img alt="Windows 10 e 11, 64 bits" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20(64%20bits)-0078D4">
   <img alt="Último commit" src="https://img.shields.io/github/last-commit/sharillas/Smart-CG-Pro?label=%C3%BAltimo%20commit&color=4A453F">
@@ -45,11 +45,26 @@ Cada saída mostra a cor (fill) ou o recorte (key) do mesmo programa, para o mis
 - **Cenas em JSON**: retângulos, imagens (PNG, JPG, BMP, TIFF) e texto, com campos que o operador preenche.
 - **Composição na placa gráfica**, com alfa premultiplied e 16 bits por canal; texto com DirectWrite.
 - **Saídas pela placa gráfica** (Intel, AMD ou NVIDIA): fill, fill straight ou key em cada ecrã, em ecrã inteiro.
+- **Saída SDI com Fill & Key** por placas Blackmagic DeckLink, com o keyer da placa: fill e key saem do mesmo frame, sempre alinhados. Em 1080p, 1080i (com campos reais) e 720p. *Escrita e testada com uma placa simulada; por validar com uma placa verdadeira: ver [`docs/VALIDACAO-DECKLINK.md`](docs/VALIDACAO-DECKLINK.md).*
+- **Grafismos pesados sem soluços**: as imagens e os textos preparam-se fora do fio de render, por isso uma cena com imagens grandes entra sem a saída perder frames.
 - **API local** (REST e WebSocket) para o Studio, o Companion ou qualquer outro programa: ver [`docs/API.md`](docs/API.md).
 - **Guarda** que relança o motor se ele cair, com os grafismos de volta ao ar sem animação de entrada.
 - **Instalador** com tudo o que o programa precisa.
 
-As saídas SDI (Blackmagic DeckLink e AJA) são a fase seguinte.
+As saídas SDI por placas AJA são a fase seguinte.
+
+## Saída SDI
+
+Com uma placa DeckLink com keyer (a de referência é a **DeckLink Duo 2**) e o controlador **Desktop Video** da Blackmagic instalado, a página Saídas do Studio mostra a secção "Placa SDI": escolhe-se a placa, o formato e o keyer.
+
+| Keyer | O que faz | Cabos na Duo 2 |
+|---|---|---|
+| Externo | Fill e key em dois conectores, para o misturador | SDI 1 = key, SDI 2 = fill |
+| Interno | A placa sobrepõe o grafismo ao sinal que lhe entra, sem misturador | Entra no SDI 1, sai no SDI 2 |
+
+Com uma placa SDI ativa é ela que marca o ritmo do motor. A secção mostra se a referência está presa e quantos frames se atrasaram ou perderam.
+
+O Smart CG Pro não distribui nada da Blackmagic: o controlador instala-se à parte, a partir do sítio do fabricante.
 
 ## Os três programas
 
@@ -63,7 +78,7 @@ O motor corre separado do Studio. Se o Studio fechar por engano ou falhar, o que
 
 ## O Studio
 
-**Saídas**: o sinal de cada ecrã.
+**Saídas**: o sinal de cada ecrã e a placa SDI.
 
 ![Página Saídas](docs/imagens/studio-saidas.png)
 
@@ -94,7 +109,7 @@ A API só escuta em `127.0.0.1`.
 
 ## Instalar
 
-O instalador (`SmartCGPro-0.1.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
+O instalador (`SmartCGPro-0.2.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
 
 Precisa do Windows 10 (22H2) ou 11, de 64 bits, e de uma placa gráfica com Direct3D 11.
 
@@ -107,6 +122,8 @@ scripts\build.bat      compila para build\
 scripts\test.bat       compila e corre todos os testes
 scripts\package.bat    faz o instalador em dist\ (precisa do Inno Setup 6)
 ```
+
+Para compilar com saída SDI é preciso o **SDK DeckLink** da Blackmagic, que não faz parte deste repositório: descarrega-se em [blackmagicdesign.com/developer](https://www.blackmagicdesign.com/developer) e indica-se a pasta `Win\include` na variável `SMARTCG_DECKLINK_SDK`. Sem o SDK tudo compila na mesma; o programa fica sem saídas SDI e diz porquê.
 
 A biblioteca `core` não depende do Windows e compila em Linux:
 
@@ -122,7 +139,7 @@ ctest --test-dir build-core
 |---|---|
 | `core/` | Cenas, camadas, comandos e protocolo (sem Windows nem Qt) |
 | `render/` | Composição Direct3D 11, texto, imagens e o passo de fill e key |
-| `outputs/` | Saídas: ecrã e relógio interno |
+| `outputs/` | Saídas: ecrã, placa SDI DeckLink e relógio interno |
 | `engine/` | O motor: ciclo de frames, API e diário do que está no ar |
 | `guard/` | A guarda |
 | `studio/` | O Studio |
@@ -137,8 +154,8 @@ ctest --test-dir build-core
 | Fase | O que traz | Estado |
 |---|---|---|
 | 0 e 1 | Motor nativo, primeiro oráculo, fill e key pela placa gráfica, Studio, instalador | Feito |
-| 2 | Saída SDI com Blackmagic DeckLink | A seguir |
-| 3 | Saída SDI com AJA | |
+| 2 | Saída SDI com Blackmagic DeckLink (Fill & Key pelo keyer da placa) | Feito, por validar com a placa |
+| 3 | Saída SDI com AJA | A seguir |
 | 4 | Janela de operação completa (alinhamento, antevisão e programa) | |
 | 5 | Editor de cenas, com PNG e SVG, e ligação ao Illustrator | |
 | 6 | Fontes de dados, Companion, OSC, RossTalk e tally | |
@@ -146,7 +163,7 @@ ctest --test-dir build-core
 | 8 | Cor e UHD | |
 | 9 | Integrações: MOS, antevisão sobre uma entrada SDI, Bluefish | |
 
-O desenho está em [`docs/DESENHO-MOTOR-NATIVO.md`](docs/DESENHO-MOTOR-NATIVO.md), os requisitos em [`docs/REQUISITOS.md`](docs/REQUISITOS.md) e o que se decidiu pelo caminho, com as limitações conhecidas, em [`docs/DECISOES-FASES-0-1.md`](docs/DECISOES-FASES-0-1.md).
+O desenho está em [`docs/DESENHO-MOTOR-NATIVO.md`](docs/DESENHO-MOTOR-NATIVO.md) e, para a saída SDI, em [`docs/DESENHO-FASE-2-SDI-DECKLINK.md`](docs/DESENHO-FASE-2-SDI-DECKLINK.md). Os requisitos estão em [`docs/REQUISITOS.md`](docs/REQUISITOS.md). O que se decidiu pelo caminho, com as limitações conhecidas, está em [`docs/DECISOES-FASES-0-1.md`](docs/DECISOES-FASES-0-1.md) e [`docs/DECISOES-FASE-2.md`](docs/DECISOES-FASE-2.md).
 
 ## Licença
 

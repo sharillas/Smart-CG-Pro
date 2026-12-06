@@ -17,7 +17,7 @@ OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent
   auto* header = new QHBoxLayout;
   header->addWidget(ui::label(QStringLiteral("Saídas pela placa gráfica"), "title"));
   header->addStretch();
-  auto* refresh = new QPushButton(QStringLiteral("Atualizar ecrãs"));
+  auto* refresh = new QPushButton(QStringLiteral("Atualizar ecrãs e placas"));
   header->addWidget(refresh);
   layout->addLayout(header);
   auto* help = ui::label(QStringLiteral("Escolha o sinal de cada ecrã. Fill é a cor e Key é o recorte, para o misturador juntar os dois. "
@@ -262,7 +262,7 @@ void OutputsPage::showDisplays(const QJsonArray& displays) {
   ui::clearLayout(displaysLayout_);
 
   if (displays.isEmpty()) {
-    displaysLayout_->addWidget(ui::label(QStringLiteral("Ainda não sei que ecrãs há. Carregue em \"Atualizar ecrãs\" quando o motor estiver ligado."), "muted"));
+    displaysLayout_->addWidget(ui::label(QStringLiteral("Ainda não sei que ecrãs há. Carregue em \"Atualizar ecrãs e placas\" quando o motor estiver ligado."), "muted"));
     return;
   }
   for (const auto& entry : displays) {

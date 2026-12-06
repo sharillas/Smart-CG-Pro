@@ -44,6 +44,7 @@ QPushButton[nav="true"]:focus { border: 1px solid #3FC1F2; }
 QLineEdit, QSpinBox, QComboBox { background: #2B2927; border: 1px solid #4A453F; border-radius: 6px; padding: 6px 8px;
   selection-background-color: #3FC1F2; selection-color: #1E1B18; }
 QLineEdit:focus, QSpinBox:focus, QComboBox:focus { border: 1px solid #3FC1F2; }
+QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled { color: #8C867E; background: #34312E; }
 QComboBox QAbstractItemView { background: #3E3A36; border: 1px solid #4A453F; selection-background-color: #3FC1F2; selection-color: #1E1B18; outline: none; }
 
 QListWidget { background: #2B2927; border: 1px solid #4A453F; border-radius: 6px; outline: none; padding: 4px; }

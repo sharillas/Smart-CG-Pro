@@ -18,6 +18,8 @@ O motor (`smartcg-engine.exe`) é comandado por HTTP e publica o estado por WebS
 | POST | `/api/playout` | Pôr no ar, tirar do ar ou atualizar campos |
 | POST | `/api/clear` | Limpar todas as camadas de imediato |
 | GET | `/api/displays` | Ecrãs ligados à máquina |
+| GET | `/api/sdi` | Placas SDI que se podem usar |
+| GET | `/api/outputs` | As saídas pedidas |
 | POST | `/api/outputs` | Escolher as saídas |
 | GET | `/api/program.png` | Imagem do programa |
 | POST | `/api/shutdown` | Fechar o motor |
@@ -31,7 +33,7 @@ Há 20 camadas. A 1 fica atrás e a 20 à frente. Cada camada tem um grafismo de
 ```json
 {
   "name": "Smart CG Pro",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "resolution": { "width": 1920, "height": 1080 },
   "maxLayers": 20,
   "fps": 50.0,
@@ -42,12 +44,27 @@ Há 20 camadas. A 1 fica atrás e a 20 à frente. Cada camada tem um grafismo de
     { "layer": 10, "scene": "oraculo-de-exemplo", "state": "hold", "fields": { "f0": "João Ferreira" } }
   ],
   "outputs": [
-    { "name": "Ecrã 2 (1920×1080)", "content": "fill", "status": "ok", "display": 2 }
+    { "name": "Ecrã 2 (1920×1080)", "content": "fill", "status": "ok", "display": 2,
+      "kind": "display", "format": "", "reference": "", "device": 0, "late": 0, "dropped": 0 },
+    { "name": "DeckLink Duo 2 (1) · 1080i50 · key externo", "content": "fill+key", "status": "ok", "display": 0,
+      "kind": "sdi", "format": "1080i50", "reference": "locked", "device": 1, "late": 0, "dropped": 0 }
   ]
 }
 ```
 
 `renderMs` é o tempo de render do último frame. `frames.dropped` conta os frames que não chegaram a tempo à saída que marca o ritmo. Uma saída que se perdeu (monitor desligado, por exemplo) fica com `status` igual a `perdida`. `display` é o número do ecrã da saída, ou 0 se não for um ecrã.
+
+Cada saída diz ainda:
+
+| Campo | Significado |
+|---|---|
+| `kind` | `display` (ecrã), `sdi` (placa SDI) ou `clock` (só o relógio interno) |
+| `format` | O formato de vídeo de uma saída SDI, por exemplo `1080i50`; vazio nas outras |
+| `reference` | `locked` se a referência da placa está presa, `unlocked` se não está; vazio se a saída não tem referência |
+| `device` | O número da placa SDI; 0 se não for SDI |
+| `late`, `dropped` | Frames que saíram fora do instante marcado e frames que não saíram |
+
+Os contadores e a referência atualizam-se várias vezes por segundo. Com uma placa SDI ativa, `fps` é a cadência dos passos do motor: em entrelaçado (`1080i50`) são 50, um por campo.
 
 ## GET /api/scenes
 
@@ -119,11 +136,44 @@ Sem corpo. Tira tudo do ar de imediato, sem animação. Resposta: `{"ok":true}`.
 
 Os ecrãs contam-se a partir de 1.
 
+## GET /api/sdi
+
+As placas Blackmagic DeckLink com saída e keyer que o motor pode usar.
+
+```json
+{
+  "available": true,
+  "reason": "",
+  "devices": [
+    { "index": 1, "name": "DeckLink Duo 2 (1)", "model": "DeckLink Duo 2", "id": 1234567,
+      "keyer": { "external": true, "internal": true }, "reference": true,
+      "formats": ["1080p50", "1080p5994", "1080p60", "1080p25", "1080p2997", "1080p30", "1080i50", "1080i5994", "720p50", "720p5994", "720p60"] }
+  ]
+}
+```
+
+Quando não há suporte, `available` é `false` e `reason` diz porquê: `driver-missing` (falta instalar o Desktop Video da Blackmagic) ou `not-built` (o programa foi compilado sem o SDK DeckLink).
+
+`index` conta a partir de 1, pela ordem do controlador. `id` é o identificador persistente da placa, que não muda se a ordem mudar. `formats` são os formatos que a placa faz com keyer.
+
+## GET /api/outputs
+
+As saídas tal como foram pedidas, na forma em que `POST /api/outputs` as recebe e em que ficam gravadas em `definicoes.json`. Serve para saber o keyer e a fila de uma saída SDI, que o estado não traz.
+
+```json
+{ "outputs": [ { "display": 2, "content": "fill" },
+               { "sdi": 1, "id": 1234567, "format": "1080i50", "keyer": "external", "alpha": "premultiplied", "queue": 3 } ] }
+```
+
 ## POST /api/outputs
 
 ```json
 { "outputs": [ { "display": 2, "content": "fill" }, { "display": 3, "content": "key" } ] }
 ```
+
+Cada saída é um ecrã (`display`) ou uma placa SDI (`sdi`). Podem misturar-se no mesmo pedido.
+
+### Ecrãs
 
 `content` é um de:
 
@@ -134,11 +184,36 @@ Os ecrãs contam-se a partir de 1.
 | `key` | O alfa em tons de cinzento |
 | `preview` | O programa sobre xadrez, para conferir |
 
-A primeira saída da lista marca o ritmo dos frames. A troca faz-se entre dois frames e fica gravada em `definicoes.json`, para voltar no arranque seguinte. Uma lista vazia deixa o motor só com o relógio interno.
-
 Num ecrã que não é o principal a saída ocupa o ecrã inteiro. No ecrã principal abre numa janela, para não tapar o trabalho do operador.
 
-Resposta: `{"ok":true}`. Código 422 se um dos ecrãs não existir.
+### Placas SDI
+
+```json
+{ "outputs": [ { "sdi": 1, "format": "1080i50", "keyer": "external", "alpha": "premultiplied", "queue": 3 } ] }
+```
+
+| Campo | Valores | Por omissão |
+|---|---|---|
+| `sdi` | O número da placa, como em `/api/sdi` | Obrigatório |
+| `format` | Um dos `formats` da placa | Obrigatório |
+| `id` | O identificador persistente da placa; se vier e existir, ganha a `sdi` | |
+| `keyer` | `external`: fill num conector e key noutro, para um misturador. `internal`: a placa sobrepõe o grafismo ao sinal que lhe entra | `external` |
+| `alpha` | `premultiplied` ou `straight` (a cor por multiplicar pelo alfa). Com keyer interno é sempre `premultiplied` | `premultiplied` |
+| `queue` | Frames agendados à frente na placa, de 2 a 6. Menos é resposta mais rápida, mais é folga | `3` |
+
+O fill e o key saem do mesmo frame, separados pela placa, por isso estão sempre alinhados. Na DeckLink Duo 2 e na Quad 2, com keyer externo, o **key sai no primeiro conector do par e o fill no segundo** (SDI 1 e SDI 2). Se a placa estiver configurada com os conectores independentes, o motor muda-a para pares ao abrir a saída; isso interrompe outros programas que a estejam a usar.
+
+Em entrelaçado (`1080i50`, `1080i5994`) o motor desenha um passo por campo: o movimento tem a fluidez de 50 ou 59,94 imagens por segundo.
+
+### Quem marca o ritmo
+
+Uma placa SDI marca sempre o ritmo dos frames. Sem placa SDI, marca-o o primeiro ecrã da lista; sem saídas, o relógio interno a 50.
+
+### Resposta
+
+A troca faz-se entre dois frames e fica gravada em `definicoes.json`, para voltar no arranque seguinte. Uma lista vazia deixa o motor só com o relógio interno.
+
+`{"ok":true}` se correu bem. Código 422, com o motivo, se um ecrã ou uma placa não existir, se o formato não existir ou a placa não o fizer com keyer, ou se faltar o controlador da placa; nesse caso as saídas atuais não mudam. Código 500, com o motivo, se uma saída não abrir (por exemplo, a placa em uso por outro programa).
 
 ## GET /api/program.png
 
@@ -153,7 +228,7 @@ Sem corpo. O motor responde `{"ok":true}` e fecha com o código 0. A guarda não
 Em `ws://127.0.0.1:5701`. O motor envia o estado sempre que ele muda e, pelo menos, de 500 em 500 ms:
 
 ```json
-{ "event": "state", "name": "Smart CG Pro", "version": "0.1.0", "layers": [], "outputs": [] }
+{ "event": "state", "name": "Smart CG Pro", "version": "0.2.0", "layers": [], "outputs": [] }
 ```
 
 A mensagem tem os mesmos campos de `/api/state`, mais `event`. O motor não lê mensagens do cliente.
@@ -163,7 +238,8 @@ A mensagem tem os mesmos campos de `/api/state`, mais `event`. O motor não lê 
 ```
 smartcg-engine.exe --workspace <pasta> [--port 5700] [--width 1920] [--height 1080]
                    [--output display:<índice>:<conteúdo>]... [--output null:<fps>]
-                   [--warp] [--no-restore] [--version]
+                   [--output sdi:<placa>:<formato>[:external|internal]]
+                   [--warp] [--no-restore] [--version] [--list-sdi]
 ```
 
 | Opção | Faz |
@@ -171,6 +247,7 @@ smartcg-engine.exe --workspace <pasta> [--port 5700] [--width 1920] [--height 10
 | `--workspace` | Pasta de trabalho, com `cenas\`, `estado\`, `registos\` e `definicoes.json`. Obrigatória |
 | `--output` | Uma saída. Pode repetir-se. Sem nenhuma, usam-se as gravadas em `definicoes.json` |
 | `--warp` | Render por software, para testes em máquinas sem placa gráfica |
+| `--list-sdi` | Escreve as placas SDI que se podem usar (ou porque não há nenhuma) e sai |
 | `--no-restore` | Não repõe o que estava no ar quando o motor fechou |
 
 Códigos de saída: `0` fecho pedido, `2` configuração inválida ou porta ocupada, `3` placa gráfica perdida, `4` o render deixou de produzir frames. Qualquer outro é uma falha. Com 3, 4 ou uma falha, a guarda relança o motor.
