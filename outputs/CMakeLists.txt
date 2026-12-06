@@ -10,6 +10,7 @@ target_link_libraries(smartcg_outputs PUBLIC smartcg_render user32 gdi32 winmm)
 # Placas SDI: só com o SDK DeckLink à mão (cmake/DeckLink.cmake). Sem ele as funções existem e dizem que não há suporte.
 if(SMARTCG_HAVE_DECKLINK)
   target_sources(smartcg_outputs PRIVATE
+    src/decklink/decklink_devices.cpp
     src/decklink/sdi_decklink.cpp
   )
   target_link_libraries(smartcg_outputs PUBLIC smartcg_decklink_api ole32 oleaut32)
@@ -25,4 +26,11 @@ add_executable(smartcg_outputs_tests
   tests/sdi_test.cpp
 )
 target_link_libraries(smartcg_outputs_tests PRIVATE smartcg_outputs smartcg_test_support)
+if(SMARTCG_HAVE_DECKLINK)
+  # Os testes da saída DeckLink usam uma placa simulada (tests/fake_decklink.h) e as fontes internas.
+  target_sources(smartcg_outputs_tests PRIVATE
+    tests/decklink_devices_test.cpp
+  )
+  target_include_directories(smartcg_outputs_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+endif()
 add_test(NAME outputs COMMAND smartcg_outputs_tests)

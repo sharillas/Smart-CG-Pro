@@ -3,6 +3,7 @@
 #include <smartcg/render/strings.h>
 
 #include "decklink_api.h"
+#include "decklink_devices.h"
 
 namespace smartcg {
 
@@ -23,9 +24,7 @@ std::string takeBstr(BSTR text) {
 
 SdiDevices listSdiDevices() {
   const DeckLinkComScope com;
-  ComPtr<IDeckLinkIterator> iterator;
-  if (FAILED(systemDeckLink().createIterator(&iterator)) || !iterator) return {SdiAvailability::DriverMissing, {}};
-  return {SdiAvailability::Ok, {}};
+  return listDeckLinkDevices(systemDeckLink());
 }
 
 std::unique_ptr<IOutput> openSdiOutput(GpuDevice&, const SdiSpec& spec, std::string& problem) {
