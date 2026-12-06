@@ -1,5 +1,7 @@
 #include "engine_config.h"
 
+#include <smartcg/core/video_format.h>
+
 #include <stdexcept>
 #include <string>
 
@@ -36,7 +38,22 @@ EngineConfig::OutputSpec outputOption(const QString& value) {
     }
     return spec;
   }
-  fail(QStringLiteral("--output %1: use display:<ecrã>:<fill|fill-straight|key|preview> ou null:<fps>").arg(value));
+  if ((parts.size() == 3 || parts.size() == 4) && parts[0] == QLatin1String("sdi")) {
+    bool ok = false;
+    spec.sdi = true;
+    spec.sdiSpec.device = parts[1].toInt(&ok);
+    if (!ok || spec.sdiSpec.device < 1) fail(QStringLiteral("--output %1: a placa é um número a partir de 1").arg(value));
+    spec.sdiSpec.format = parts[2].toStdString();
+    if (!findVideoFormat(spec.sdiSpec.format)) fail(QStringLiteral("--output %1: o formato \"%2\" não existe").arg(value, parts[2]));
+    if (parts.size() == 4) {
+      if (parts[3] == QLatin1String("external")) spec.sdiSpec.keyer = KeyerMode::External;
+      else if (parts[3] == QLatin1String("internal")) spec.sdiSpec.keyer = KeyerMode::Internal;
+      else fail(QStringLiteral("--output %1: o keyer é external ou internal").arg(value));
+    }
+    return spec;
+  }
+  fail(QStringLiteral("--output %1: use display:<ecrã>:<fill|fill-straight|key|preview>, sdi:<placa>:<formato>[:external|internal] ou null:<fps>")
+           .arg(value));
 }
 
 }  // namespace
@@ -57,9 +74,10 @@ EngineConfig parseArgs(const QStringList& args) {
     else if (option == QLatin1String("--warp")) config.warp = true;
     else if (option == QLatin1String("--no-restore")) config.restore = false;
     else if (option == QLatin1String("--version")) config.versionOnly = true;
+    else if (option == QLatin1String("--list-sdi")) config.listSdiOnly = true;
     else fail(QStringLiteral("opção desconhecida: %1").arg(option));
   }
-  if (!config.versionOnly && config.workspace.empty()) fail(QStringLiteral("falta a pasta de trabalho: --workspace <pasta>"));
+  if (!config.versionOnly && !config.listSdiOnly && config.workspace.empty()) fail(QStringLiteral("falta a pasta de trabalho: --workspace <pasta>"));
   return config;
 }
 

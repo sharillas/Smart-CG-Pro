@@ -6,8 +6,11 @@
 #include <smartcg/core/version.h>
 #include <smartcg/outputs/display_output.h>
 #include <smartcg/outputs/null_output.h>
+#include <smartcg/outputs/sdi.h>
 #include <smartcg/render/image_loader.h>
 #include <smartcg/render/strings.h>
+
+#include <objbase.h>
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -44,11 +47,42 @@ void restoreFromJournal(const std::filesystem::path& journalFile, PlayoutDirecto
   }
 }
 
+// Escreve as placas SDI que se podem usar, uma por linha, ou porque é que não há nenhuma.
+void listSdi() {
+  const SdiDevices found = listSdiDevices();
+  if (found.availability == SdiAvailability::NotBuilt) {
+    std::puts("esta compilação não inclui suporte DeckLink");
+    return;
+  }
+  if (found.availability == SdiAvailability::DriverMissing) {
+    std::puts("o controlador Desktop Video da Blackmagic não está instalado");
+    return;
+  }
+  if (found.devices.empty()) {
+    std::puts("nenhuma placa DeckLink com keyer encontrada");
+    return;
+  }
+  for (const SdiDeviceInfo& device : found.devices) {
+    std::string line = std::to_string(device.index) + ": " + device.name + " [" + (device.externalKey ? "externo" : "") +
+                       (device.externalKey && device.internalKey ? " " : "") + (device.internalKey ? "interno" : "") + "]";
+    for (const std::string& format : device.formats) line += " " + format;
+    std::puts(line.c_str());
+  }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
   // Sem caixas de erro do Windows: se o motor rebentar, sai logo e a guarda relança-o.
   SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
+  // As placas SDI falam por COM, a partir de fios sem apartamento próprio: este é um deles.
+  const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+  struct ComGuard {
+    HRESULT hr;
+    ~ComGuard() {
+      if (SUCCEEDED(hr)) CoUninitialize();
+    }
+  } comGuard{com};
   QCoreApplication app(argc, argv);
   QCoreApplication::setApplicationName(QStringLiteral("Smart CG Pro"));
   QCoreApplication::setApplicationVersion(QStringLiteral(SMARTCG_VERSION));
@@ -62,6 +96,10 @@ int main(int argc, char** argv) {
   }
   if (config.versionOnly) {
     std::puts(SMARTCG_VERSION);
+    return kExitOk;
+  }
+  if (config.listSdiOnly) {
+    listSdi();
     return kExitOk;
   }
 
@@ -106,7 +144,7 @@ int main(int argc, char** argv) {
     if (config.restore) restoreFromJournal(config.workspace / "estado" / "no-ar.json", director);
 
     loop.start();
-    server.attach(gpu, loop, library, director, config.workspace);
+    server.attach(gpu, loop, library, director, config.workspace, specs);
     JournalWriter journal(loop, config.workspace / "estado" / "no-ar.json");
 
     // Vigia o render: gráfica perdida ou frames parados fecham o motor, para a guarda o relançar.

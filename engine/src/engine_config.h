@@ -1,5 +1,6 @@
 #pragma once
 
+#include <smartcg/outputs/sdi.h>
 #include <smartcg/render/output_pass.h>
 
 #include <QStringList>
@@ -19,10 +20,13 @@ struct EngineConfig {
     double nullFps = 50;
     int display = 0;        // ecrã, a partir de 1
     OutputContent content = OutputContent::Fill;
+    bool sdi = false;       // placa SDI; o pedido está em sdiSpec
+    SdiSpec sdiSpec{};
   };
   std::vector<OutputSpec> outputs;  // vazio: decide-se depois (definicoes.json, ou relógio a 50)
 
   bool warp = false, restore = true, versionOnly = false;
+  bool listSdiOnly = false;  // --list-sdi: mostrar as placas SDI e sair
 };
 
 // Lê os argumentos (sem o nome do programa). Lança std::invalid_argument com uma mensagem em português.

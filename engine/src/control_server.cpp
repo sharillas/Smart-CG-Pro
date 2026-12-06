@@ -43,6 +43,8 @@ struct ControlServer::Impl {
   SceneLibrary* library = nullptr;
   PlayoutDirector* director = nullptr;
   std::filesystem::path settingsFile;
+  SdiBackend sdi;
+  std::vector<EngineConfig::OutputSpec> applied;  // as saídas em uso, como foram pedidas
 
   std::string stateEvent() const {
     // O mesmo objeto de /api/state, com "event" à cabeça.
@@ -125,11 +127,27 @@ HttpReply ControlServer::Impl::outputs(const HttpRequest& request) {
 
   // Valida tudo antes de mexer nas saídas atuais.
   const std::vector<DisplayInfo> known = listDisplays();
+  SdiDevices cards;
+  bool cardsListed = false;
   std::vector<EngineConfig::OutputSpec> specs;
   for (const json& entry : root["outputs"]) {
-    if (!entry.is_object() || !entry.contains("display") || !entry["display"].is_number_integer())
-      return httpError(400, "cada saída precisa de \"display\" (número do ecrã) e \"content\"");
     EngineConfig::OutputSpec spec;
+    if (entry.is_object() && entry.contains("sdi")) {
+      if (!cardsListed) {
+        cards = sdi.list ? sdi.list() : SdiDevices{};
+        cardsListed = true;
+      }
+      const std::string problem = parseSdiEntry(entry, cards, spec.sdiSpec);
+      if (!problem.empty()) return httpError(422, problem);
+      spec.sdi = true;
+      for (const EngineConfig::OutputSpec& other : specs)
+        if (other.sdi && other.sdiSpec.device == spec.sdiSpec.device)
+          return httpError(422, "a placa SDI " + std::to_string(spec.sdiSpec.device) + " está repetida");
+      specs.push_back(spec);
+      continue;
+    }
+    if (!entry.is_object() || !entry.contains("display") || !entry["display"].is_number_integer())
+      return httpError(400, "cada saída precisa de \"display\" (número do ecrã) e \"content\", ou de \"sdi\" (número da placa) e \"format\"");
     spec.display = entry["display"].get<int>();
     bool exists = false;
     for (const DisplayInfo& display : known) exists = exists || display.index == spec.display;
@@ -141,13 +159,31 @@ HttpReply ControlServer::Impl::outputs(const HttpRequest& request) {
       return httpError(422, e.what());
     }
     for (const EngineConfig::OutputSpec& other : specs)
-      if (other.display == spec.display) return httpError(422, "o ecrã " + std::to_string(spec.display) + " está repetido");
+      if (!other.sdi && other.display == spec.display) return httpError(422, "o ecrã " + std::to_string(spec.display) + " está repetido");
     specs.push_back(spec);
   }
 
-  BuiltOutputs built = buildOutputs(*gpu, specs);
-  if (!built.problems.empty()) return httpError(500, built.problems.front());
+  // Uma placa SDI só pode estar aberta numa saída de cada vez: se o pedido volta a usar uma placa que já
+  // está em uso, as saídas atuais fecham-se primeiro (e reabrem-se se as novas falharem).
+  bool reopensCard = false;
+  for (const EngineConfig::OutputSpec& wanted : specs)
+    for (const EngineConfig::OutputSpec& current : applied)
+      reopensCard = reopensCard || (wanted.sdi && current.sdi && wanted.sdiSpec.device == current.sdiSpec.device);
+  if (reopensCard) loop->setOutputs({});
+
+  BuiltOutputs built = buildOutputs(*gpu, specs, sdi);
+  if (!built.problems.empty()) {
+    const std::string problem = built.problems.front();
+    built.outputs.clear();  // fecha o que chegou a abrir
+    if (reopensCard) {
+      BuiltOutputs previous = buildOutputs(*gpu, applied, sdi);
+      for (const std::string& lost : previous.problems) logLine("ao repor as saídas anteriores: " + lost);
+      loop->setOutputs(std::move(previous.outputs));
+    }
+    return httpError(500, problem);
+  }
   loop->setOutputs(std::move(built.outputs));
+  applied = specs;
   if (!saveOutputs(settingsFile, specs)) logLine("não consegui gravar as saídas em definicoes.json");
   logLine("saídas aplicadas: " + std::to_string(specs.size()));
   return jsonReply(dump({{"ok", true}}));
@@ -187,8 +223,10 @@ bool ControlServer::listen(int port, QString* error) {
 }
 
 void ControlServer::attach(GpuDevice& gpu, FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director,
-                           const std::filesystem::path& workspace) {
+                           const std::filesystem::path& workspace, std::vector<EngineConfig::OutputSpec> applied, SdiBackend sdi) {
   Impl* s = impl_.get();
+  s->sdi = std::move(sdi);
+  s->applied = std::move(applied);
   s->gpu = &gpu;
   s->loop = &loop;
   s->library = &library;
@@ -198,6 +236,7 @@ void ControlServer::attach(GpuDevice& gpu, FrameLoop& loop, SceneLibrary& librar
   s->http.route("GET", "/api/state", [s](const HttpRequest&) { return jsonReply(statusJson(s->loop->status())); });
   s->http.route("GET", "/api/scenes", [s](const HttpRequest&) { return s->scenes(); });
   s->http.route("GET", "/api/displays", [s](const HttpRequest&) { return s->displays(); });
+  s->http.route("GET", "/api/sdi", [s](const HttpRequest&) { return jsonReply(sdiDevicesJson(s->sdi.list ? s->sdi.list() : SdiDevices{})); });
   s->http.route("GET", "/api/program.png", [s](const HttpRequest& request) { return s->program(request); });
   s->http.route("POST", "/api/playout", [s](const HttpRequest& request) { return s->playout(request); });
   s->http.route("POST", "/api/outputs", [s](const HttpRequest& request) { return s->outputs(request); });

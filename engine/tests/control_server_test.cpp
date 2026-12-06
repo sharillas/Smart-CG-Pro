@@ -141,3 +141,37 @@ TEST_CASE("API: páginas web de fora, tipos errados e pedidos estragados são re
   engine.waitForState(10, "hold");
   CHECK(engine.get("/api/state").status == 200);
 }
+
+TEST_CASE("GET /api/sdi diz se há suporte para placas e porquê") {
+  EngineUnderTest engine;
+  const HttpResult r = engine.get("/api/sdi"); CHECK(r.status == 200);
+  const QJsonObject j = QJsonDocument::fromJson(r.body).object();
+  CHECK(j.contains("available")); CHECK(j["devices"].isArray());
+  if (!j["available"].toBool()) { CHECK_FALSE(j["reason"].toString().isEmpty()); CHECK(j["devices"].toArray().isEmpty()); }
+  else CHECK(j["reason"].toString().isEmpty());
+}
+
+TEST_CASE("pedir uma saída SDI que não se pode abrir devolve 422 com o motivo e mantém as saídas") {
+  EngineUnderTest engine;
+  const auto before = engine.getJson("/api/state")["outputs"].toArray();
+  const HttpResult r = engine.post("/api/outputs", R"({"outputs":[{"sdi":9,"format":"1080i50"}]})");
+  CHECK(r.status == 422); CHECK(QJsonDocument::fromJson(r.body).object()["error"].toString().size() > 5);
+  CHECK(engine.post("/api/outputs", R"({"outputs":[{"sdi":1,"format":"8k"}]})").status == 422);
+  CHECK(engine.post("/api/outputs", R"({"outputs":[{"nada":1}]})").status == 400);
+  CHECK(engine.getJson("/api/state")["outputs"].toArray() == before);
+  CHECK(engine.getJson("/api/state")["outputs"][0]["kind"].toString() == "clock");
+}
+
+TEST_CASE("linha de comandos: --list-sdi escreve as placas ou o motivo e sai com 0") {
+  QByteArray out;
+  CHECK(runEngineProcess({"--list-sdi"}, &out) == 0);
+  CHECK(out.trimmed().size() > 5);
+}
+
+TEST_CASE("uma saída SDI pedida na linha de comandos que não abre não impede o motor de arrancar") {
+  EngineUnderTest engine;
+  engine.shutdownAndWait();
+  // Sem placa (ou com a placa 9 em falta) fica o relógio interno e o motivo vai para o registo.
+  engine.startWith({"--output", "sdi:9:1080i50"});
+  CHECK(engine.getJson("/api/state")["outputs"][0]["kind"].toString() == "clock");
+}

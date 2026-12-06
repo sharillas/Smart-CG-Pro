@@ -118,7 +118,9 @@ std::string statusJson(const EngineStatus& status) {
     layers.push_back({{"layer", layer.layer}, {"scene", layer.scene}, {"state", layer.state}, {"fields", layer.fields}});
   ordered_json outputs = ordered_json::array();
   for (const OutputInfo& output : status.outputs)
-    outputs.push_back({{"name", output.name}, {"content", output.content}, {"status", output.status}, {"display", output.display}});
+    outputs.push_back({{"name", output.name},       {"content", output.content},     {"status", output.status}, {"display", output.display},
+                       {"kind", output.kind},       {"format", output.format},       {"reference", output.reference},
+                       {"device", output.device},   {"late", output.late},           {"dropped", output.dropped}});
 
   const ordered_json root = {
       {"name", "Smart CG Pro"},

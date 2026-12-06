@@ -1,8 +1,11 @@
 #pragma once
 
+#include <nlohmann/json.hpp>
 #include <smartcg/outputs/output.h>
+#include <smartcg/outputs/sdi.h>
 
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -11,18 +14,36 @@
 
 namespace smartcg {
 
-// Abre as saídas pedidas. Uma saída que não se consiga abrir (ecrã que já não existe, por exemplo)
+// De onde vêm as placas SDI. A sério é o controlador das placas; nos testes é um simulado.
+struct SdiBackend {
+  std::function<SdiDevices()> list;
+  std::function<std::unique_ptr<IOutput>(GpuDevice&, const SdiSpec&, std::string&)> open;
+};
+SdiBackend systemSdi();
+
+// Abre as saídas pedidas. Uma saída que não se consiga abrir (ecrã ou placa que já não existe, por exemplo)
 // fica de fora e o motivo vai para `problems`.
 struct BuiltOutputs {
   std::vector<std::unique_ptr<IOutput>> outputs;
   std::vector<std::string> problems;
 };
-BuiltOutputs buildOutputs(GpuDevice& gpu, const std::vector<EngineConfig::OutputSpec>& specs);
+BuiltOutputs buildOutputs(GpuDevice& gpu, const std::vector<EngineConfig::OutputSpec>& specs, const SdiBackend& sdi = systemSdi());
 
-// As saídas gravadas em definicoes.json: {"outputs":[{"display":1,"content":"fill"}]}. Vazio se não houver.
+// As saídas gravadas em definicoes.json:
+//   {"outputs":[{"display":1,"content":"fill"},
+//               {"sdi":1,"id":1001,"format":"1080i50","keyer":"external","alpha":"premultiplied","queue":3}]}
+// Vazio se não houver. Entradas que não se percebam são ignoradas.
 std::vector<EngineConfig::OutputSpec> readSavedOutputs(const std::filesystem::path& settingsFile);
 
-// Grava as saídas de ecrã em definicoes.json, sem mexer no resto do ficheiro.
+// Grava as saídas (ecrãs e placas SDI) em definicoes.json, sem mexer no resto do ficheiro.
 bool saveOutputs(const std::filesystem::path& settingsFile, const std::vector<EngineConfig::OutputSpec>& specs);
+
+// Lê e valida um pedido de saída SDI ({"sdi":1,"format":"1080i50", …}) contra as placas que existem.
+// Devolve o motivo da recusa, em português, ou vazio se estiver bem; nesse caso `spec` fica preenchido,
+// com o número e o identificador da placa encontrada ("id", se vier e existir, ganha a "sdi").
+std::string parseSdiEntry(const nlohmann::json& entry, const SdiDevices& devices, SdiSpec& spec);
+
+// As placas SDI como a API as mostra em GET /api/sdi.
+std::string sdiDevicesJson(const SdiDevices& devices);
 
 }  // namespace smartcg

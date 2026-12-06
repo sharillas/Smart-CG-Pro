@@ -42,9 +42,14 @@ struct LayerInfo {
 
 struct OutputInfo {
   std::string name;
-  std::string content;  // "fill" "fill-straight" "key" "preview"
-  std::string status;   // "ok" "perdida"
-  int display = 0;      // número do ecrã; 0 se a saída não for um ecrã
+  std::string content;      // "fill" "fill-straight" "key" "preview" "fill+key" "fill+key-straight"
+  std::string status;       // "ok" "perdida"
+  int display = 0;          // número do ecrã; 0 se a saída não for um ecrã
+  std::string kind{};       // "display" "sdi" "clock"
+  std::string format{};     // "1080i50"; vazio se não se aplica
+  std::string reference{};  // "locked" "unlocked"; vazio se a saída não tem referência
+  int device = 0;           // número da placa SDI; 0 se a saída não for SDI
+  std::uint64_t late = 0, dropped = 0;  // frames que saíram atrasados e frames que não saíram
 };
 
 struct EngineStatus {

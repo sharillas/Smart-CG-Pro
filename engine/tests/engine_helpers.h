@@ -175,6 +175,7 @@ class EngineUnderTest {
 
   // Volta a lançar o motor (depois de ele ter saído) na mesma pasta de trabalho, sem --output.
   void startAgain() { start({}); }
+  void startWith(const QStringList& extra) { start(extra); }
 
   // Envia bytes tal e qual para a porta da API e devolve a resposta inteira (até o motor fechar a ligação).
   QByteArray rawRequest(const QByteArray& bytes) {

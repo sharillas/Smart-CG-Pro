@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 #include <smartcg/core/journal.h>
+#include <nlohmann/json.hpp>
 #include <smartcg/core/protocol.h>
 
 #include "helpers.h"
@@ -53,4 +54,15 @@ TEST_CASE("o estado diz em que ecrã está cada saída") {
   EngineStatus status{.version = "0.1.0", .outputs = {{"Ecrã 2 (1920×1080)", "fill", "ok", 2}, {"Relógio interno (50 fps)", "fill", "ok"}}};
   const std::string text = statusJson(status);
   CHECK(text.find("\"display\":2") != std::string::npos); CHECK(text.find("\"display\":0") != std::string::npos);
+}
+
+TEST_CASE("o estado de uma saída SDI: tipo, formato, referência, placa e contadores") {
+  EngineStatus s;
+  s.outputs.push_back({"DeckLink Duo 2 (1) · 1080i50 · key externo", "fill+key", "ok", 0, "sdi", "1080i50", "locked", 1, 2, 3});
+  s.outputs.push_back({"Ecrã 2", "fill", "ok", 2, "display"});
+  const auto j = nlohmann::json::parse(statusJson(s))["outputs"];
+  CHECK(j[0]["kind"] == "sdi"); CHECK(j[0]["format"] == "1080i50"); CHECK(j[0]["reference"] == "locked");
+  CHECK(j[0]["device"] == 1); CHECK(j[0]["late"] == 2); CHECK(j[0]["dropped"] == 3); CHECK(j[0]["display"] == 0);
+  CHECK(j[1]["kind"] == "display"); CHECK(j[1]["format"] == ""); CHECK(j[1]["reference"] == ""); CHECK(j[1]["device"] == 0);
+  CHECK(j[1]["late"] == 0); CHECK(j[1]["dropped"] == 0);
 }

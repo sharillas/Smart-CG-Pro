@@ -41,6 +41,31 @@ std::vector<std::unique_ptr<IOutput>> single(std::unique_ptr<IOutput> output) {
   return outputs;
 }
 
+// Um relógio simulado que se apresenta como ecrã ou como placa SDI, e conta quantas vezes marcou o ritmo.
+class KindOutput : public NullOutput {
+ public:
+  KindOutput(FrameRate rate, OutputKind kind) : NullOutput(rate), kind_(kind) {}
+  OutputKind kind() const override { return kind_; }
+  int deviceIndex() const override { return kind_ == OutputKind::Sdi ? 1 : 0; }
+  std::string format() const override { return kind_ == OutputKind::Sdi ? "1080p25" : ""; }
+  OutputStats stats() const override {
+    OutputStats s = NullOutput::stats();
+    if (kind_ == OutputKind::Sdi) { s.late = late; s.reference = reference; }
+    return s;
+  }
+  bool present(ID3D11ShaderResourceView* composite, bool waitForClock) override {
+    if (waitForClock) waited_++;
+    return NullOutput::present(composite, waitForClock);
+  }
+  int waited() const { return waited_; }
+  std::atomic<std::uint64_t> late{0};
+  std::atomic<Reference> reference{Reference::Locked};
+
+ private:
+  OutputKind kind_;
+  std::atomic<int> waited_{0};
+};
+
 // O oráculo de exemplo já pronto a desenhar com estes campos.
 std::shared_ptr<const LayerResources> ready(LayerPreparer& preparer, const FieldValues& fields) {
   return preparer.prepare(exampleScene(), fields, std::filesystem::path(EXEMPLOS_DIR) / "cenas" / "oraculo-de-exemplo", nullptr);
@@ -130,4 +155,61 @@ TEST_CASE("trocar as saídas com o ciclo a correr; sem saídas fica o relógio i
   CHECK_FALSE(loop.deviceLost());
   loop.stop(); loop.stop();
   CHECK(loop.programPng(320).empty());                               // parado: não fica à espera para sempre
+}
+
+TEST_CASE("uma saída SDI marca o ritmo mesmo que não seja a primeira") {
+  auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
+  auto display = std::make_unique<KindOutput>(kRate60, OutputKind::Display); auto* displayPtr = display.get();
+  auto sdi = std::make_unique<KindOutput>(kRate25, OutputKind::Sdi); auto* sdiPtr = sdi.get();
+  std::vector<std::unique_ptr<IOutput>> outs; outs.push_back(std::move(display)); outs.push_back(std::move(sdi));
+  loop.setOutputs(std::move(outs)); loop.start();
+  REQUIRE(waitUntil([&] { return sdiPtr->waited() > 10; }, 3.0));
+  CHECK(displayPtr->waited() == 0);
+  REQUIRE(waitUntil([&] { return loop.status().fps > 20 && loop.status().fps < 30; }, 3.0));   // 25, o ritmo da placa
+  sdiPtr->failNextPresent();                                           // perdida a placa, passa a marcar o ecrã
+  REQUIRE(waitUntil([&] { return displayPtr->waited() > 5; }, 3.0));
+  loop.stop();
+}
+
+TEST_CASE("o estado traz o tipo, o formato, a referência e os contadores de cada saída, e acompanha-os") {
+  auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
+  auto sdi = std::make_unique<KindOutput>(kRate50, OutputKind::Sdi); auto* sdiPtr = sdi.get();
+  auto display = std::make_unique<KindOutput>(kRate50, OutputKind::Display);
+  std::vector<std::unique_ptr<IOutput>> outs; outs.push_back(std::move(sdi)); outs.push_back(std::move(display));
+  loop.setOutputs(std::move(outs)); loop.start();
+  REQUIRE(waitUntil([&] { return loop.status().outputs.size() == 2; }, 2.0));
+  auto o = loop.status().outputs;
+  CHECK(o[0].kind == "sdi"); CHECK(o[0].format == "1080p25"); CHECK(o[0].device == 1); CHECK(o[0].reference == "locked");
+  CHECK(o[1].kind == "display"); CHECK(o[1].format == ""); CHECK(o[1].reference == ""); CHECK(o[1].device == 0);
+  const auto version = loop.stateVersion();
+  sdiPtr->late = 7; sdiPtr->reference = Reference::Unlocked;
+  REQUIRE(waitUntil([&] { return loop.status().outputs[0].late == 7; }, 2.0));
+  CHECK(loop.status().outputs[0].reference == "unlocked");
+  CHECK(loop.stateVersion() > version);                                // perder a referência é uma mudança de estado
+  loop.stop();
+}
+
+TEST_CASE("sem saídas o estado mostra o relógio interno") {
+  auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
+  loop.start();
+  REQUIRE(waitUntil([&] { return loop.status().fps > 40; }, 2.0));
+  CHECK(loop.status().outputs.at(0).kind == "clock");
+  loop.stop();
+}
+
+TEST_CASE("frames estáveis com uma saída SDI não alocam, mesmo a atualizar os contadores") {
+  auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
+  auto counting = std::make_unique<CountingOutput>(kRate50); auto* counter = counting.get();
+  auto sdi = std::make_unique<KindOutput>(kRate50, OutputKind::Sdi); auto* sdiPtr = sdi.get();
+  std::vector<std::unique_ptr<IOutput>> outs; outs.push_back(std::move(counting)); outs.push_back(std::move(sdi));
+  loop.setOutputs(std::move(outs)); loop.start();
+  std::this_thread::sleep_for(std::chrono::milliseconds(300));
+  counter->reset();
+  for (int i = 0; i < 6; i++) { sdiPtr->late++; sdiPtr->reference = i % 2 ? Reference::Locked : Reference::Unlocked; std::this_thread::sleep_for(std::chrono::milliseconds(120)); }
+  CHECK(counter->worst() == 0);
+  loop.stop();
 }

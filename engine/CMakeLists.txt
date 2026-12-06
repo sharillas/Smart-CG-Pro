@@ -25,6 +25,7 @@ add_executable(smartcg_engine_tests
   tests/control_server_test.cpp
   tests/engine_config_test.cpp
   tests/frame_loop_test.cpp
+  tests/output_factory_test.cpp
   tests/playout_director_test.cpp
   tests/scene_library_test.cpp
 )

@@ -7,6 +7,8 @@
 #include <smartcg/render/scene_renderer.h>
 #include <smartcg/render/strings.h>
 
+#include <objbase.h>
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -26,6 +28,26 @@ using Clock = std::chrono::steady_clock;
 
 constexpr int kLayers = 20;
 constexpr std::size_t kQueueCapacity = 1024;
+constexpr int kStatsEvery = 12;  // de quantos em quantos frames se atualizam os contadores das saídas no estado
+
+const char* kindName(OutputKind kind) { return kind == OutputKind::Sdi ? "sdi" : kind == OutputKind::Display ? "display" : "clock"; }
+
+const char* referenceName(Reference reference) {
+  return reference == Reference::Locked ? "locked" : reference == Reference::Unlocked ? "unlocked" : "";
+}
+
+// O retrato de uma saída para o estado.
+OutputInfo describe(const IOutput& output, bool lost) {
+  const OutputStats stats = output.stats();
+  OutputInfo info{output.name(), std::string(nameOf(output.content())), lost ? "perdida" : "ok", output.displayIndex()};
+  info.kind = kindName(output.kind());
+  info.format = output.format();
+  info.reference = referenceName(stats.reference);
+  info.device = output.deviceIndex();
+  info.late = stats.late;
+  info.dropped = stats.dropped;
+  return info;
+}
 
 }  // namespace
 
@@ -89,6 +111,8 @@ struct FrameLoop::Impl {
   void publishIfChanged();
   void publishOutputs();
   IOutput* pickMaster();
+  void refreshOutputStats();
+  int sinceStats = 0;
 };
 
 void FrameLoop::Impl::swapOutputs() {
@@ -102,10 +126,33 @@ void FrameLoop::Impl::swapOutputs() {
   outputsSwapped.notify_all();
 }
 
+// Marca o ritmo a saída de maior prioridade que não esteja perdida (placa SDI, depois ecrã); em empate, a primeira.
 IOutput* FrameLoop::Impl::pickMaster() {
+  IOutput* best = nullptr;
   for (const auto& output : active)
-    if (!output->lost()) return output.get();
-  return &fallback;
+    if (!output->lost() && (!best || output->clockPriority() > best->clockPriority())) best = output.get();
+  return best ? best : &fallback;
+}
+
+// Leva para o estado os contadores e a referência das saídas, sem alocar: só mexe em números e em textos curtos.
+void FrameLoop::Impl::refreshOutputStats() {
+  bool referenceChanged = false;
+  {
+    const std::lock_guard lock(snapshotMutex);
+    if (outputInfos.size() < active.size()) return;  // o retrato ainda não é destas saídas
+    for (std::size_t i = 0; i < active.size(); i++) {
+      const OutputStats stats = active[i]->stats();
+      OutputInfo& info = outputInfos[i];
+      info.late = stats.late;
+      info.dropped = stats.dropped;
+      const char* reference = referenceName(stats.reference);
+      if (info.reference != reference) {
+        info.reference = reference;
+        referenceChanged = true;
+      }
+    }
+  }
+  if (referenceChanged) stateVersion++;
 }
 
 void FrameLoop::Impl::servePreview() {
@@ -170,9 +217,9 @@ void FrameLoop::Impl::publishOutputs() {
   for (std::size_t i = 0; i < active.size(); i++) {
     const bool lost = active[i]->lost();
     lastLost[i] = lost ? 1 : 0;
-    infos.push_back({active[i]->name(), std::string(nameOf(active[i]->content())), lost ? "perdida" : "ok", active[i]->displayIndex()});
+    infos.push_back(describe(*active[i], lost));
   }
-  if (active.empty()) infos.push_back({fallback.name(), std::string(nameOf(fallback.content())), "ok", 0});
+  if (active.empty()) infos.push_back(describe(fallback, false));
   const std::lock_guard lock(snapshotMutex);
   outputInfos = std::move(infos);
 }
@@ -210,6 +257,8 @@ void FrameLoop::Impl::publishIfChanged() {
 
 void FrameLoop::Impl::run() {
   SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+  // As placas SDI falam por COM e este fio apresenta-lhes os frames.
+  const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
   auto windowStart = Clock::now();
   int windowFrames = 0;
   bool firstFrame = true;
@@ -250,6 +299,10 @@ void FrameLoop::Impl::run() {
 
     stack.advance(master->rate().frameDuration());
     publishIfChanged();
+    if (++sinceStats >= kStatsEvery) {
+      sinceStats = 0;
+      refreshOutputStats();
+    }
 
     if (++windowFrames >= 10) {
       const auto now = Clock::now();
@@ -263,8 +316,11 @@ void FrameLoop::Impl::run() {
     const std::lock_guard lock(previewMutex);
     previewDone.notify_all();
   }
-  const std::lock_guard lock(outputsMutex);
-  outputsSwapped.notify_all();
+  {
+    const std::lock_guard lock(outputsMutex);
+    outputsSwapped.notify_all();
+  }
+  if (SUCCEEDED(com)) CoUninitialize();
 }
 
 FrameLoop::FrameLoop(GpuDevice& gpu, int width, int height) : impl_(std::make_unique<Impl>(gpu, width, height)) {}
