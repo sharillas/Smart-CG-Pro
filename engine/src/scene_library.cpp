@@ -1,7 +1,6 @@
 #include "scene_library.h"
 
 #include <smartcg/core/scene_json.h>
-#include <smartcg/render/image_loader.h>
 #include <smartcg/render/strings.h>
 
 #include <algorithm>
@@ -50,12 +49,6 @@ std::shared_ptr<const Scene> SceneLibrary::load(const std::string& id) {
   auto shared = std::make_shared<const Scene>(std::move(scene));
   cache_[id] = Entry{time, size, shared};
   return shared;
-}
-
-void SceneLibrary::checkImages(const Scene& scene) const {
-  const std::filesystem::path dir = dirOf(scene.id);
-  for (const Node& node : scene.nodes)
-    if (node.kind == NodeKind::Image) (void)decodeImage(dir / std::filesystem::path(widen(node.file)));
 }
 
 }  // namespace smartcg

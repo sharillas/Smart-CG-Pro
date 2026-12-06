@@ -26,9 +26,6 @@ class SceneLibrary {
 
   std::filesystem::path dirOf(const std::string& id) const;
 
-  // Confirma que todas as imagens da cena existem e abrem. Lança ImageError.
-  void checkImages(const Scene& scene) const;
-
  private:
   struct Entry {
     std::filesystem::file_time_type time;

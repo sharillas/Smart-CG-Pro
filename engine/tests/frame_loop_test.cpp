@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 #include <smartcg/core/journal.h>
 #include <smartcg/outputs/null_output.h>
+#include <smartcg/render/layer_preparer.h>
 
 #include <atomic>
 #include <chrono>
@@ -8,6 +9,7 @@
 
 #include "engine_helpers.h"
 #include "frame_loop.h"
+#include "scene_library.h"
 
 using namespace smartcg;
 
@@ -39,15 +41,21 @@ std::vector<std::unique_ptr<IOutput>> single(std::unique_ptr<IOutput> output) {
   return outputs;
 }
 
+// O oráculo de exemplo já pronto a desenhar com estes campos.
+std::shared_ptr<const LayerResources> ready(LayerPreparer& preparer, const FieldValues& fields) {
+  return preparer.prepare(exampleScene(), fields, std::filesystem::path(EXEMPLOS_DIR) / "cenas" / "oraculo-de-exemplo", nullptr);
+}
+
 }  // namespace
 
 TEST_CASE("o ciclo de frames põe no ar, mede e sobrevive a uma saída perdida") {
-  TempWorkspace ws; ws.copyExample(); auto gpu = GpuDevice::create(true); SceneLibrary lib(ws.path() / "cenas");
-  FrameLoop loop(gpu, 1920, 1080, lib);
+  TempWorkspace ws; ws.copyExample(); auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
   auto master = std::make_unique<NullOutput>(kRate50); auto extra = std::make_unique<NullOutput>(kRate50); auto* extraPtr = extra.get();
   std::vector<std::unique_ptr<IOutput>> outs; outs.push_back(std::move(master)); outs.push_back(std::move(extra));
   loop.setOutputs(std::move(outs)); loop.start();
-  REQUIRE(loop.submit({Command::Type::Take, 10, lib.load("oraculo-de-exemplo"), {{"f0", "João Ferreira"}}}));
+  LayerPreparer preparer(gpu);
+  REQUIRE(loop.submit({Command::Type::Take, 10, exampleScene(), {{"f0", "João Ferreira"}}, ready(preparer, {{"f0", "João Ferreira"}})}));
   waitUntil([&] { auto s = loop.status(); return !s.layers.empty() && s.layers[0].state == "hold"; }, 2.0);
   auto s = loop.status(); CHECK(s.layers[0].fields.at("f0") == "João Ferreira"); CHECK(s.fps == doctest::Approx(50).epsilon(0.1));
   CHECK(s.renderMs < 10.0); CHECK(loop.programPng(480).size() > 1000);
@@ -57,12 +65,13 @@ TEST_CASE("o ciclo de frames põe no ar, mede e sobrevive a uma saída perdida")
 }
 
 TEST_CASE("frames estáveis do ciclo completo não alocam memória") {
-  TempWorkspace ws; ws.copyExample(); auto gpu = GpuDevice::create(true); SceneLibrary lib(ws.path() / "cenas");
-  FrameLoop loop(gpu, 1920, 1080, lib);
+  TempWorkspace ws; ws.copyExample(); auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
   auto counting = std::make_unique<CountingOutput>(kRate50); auto* counter = counting.get();
   loop.setOutputs(single(std::move(counting))); loop.start();
-  REQUIRE(loop.submit({Command::Type::Restore, 10, lib.load("oraculo-de-exemplo"), {}}));
-  REQUIRE(loop.submit({Command::Type::Restore, 12, lib.load("oraculo-de-exemplo"), {{"f0", "Ana"}}}));
+  LayerPreparer preparer(gpu);
+  REQUIRE(loop.submit({Command::Type::Restore, 10, exampleScene(), {}, ready(preparer, {})}));
+  REQUIRE(loop.submit({Command::Type::Restore, 12, exampleScene(), {{"f0", "Ana"}}, ready(preparer, {{"f0", "Ana"}})}));
   REQUIRE(waitUntil([&] { return loop.status().layers.size() == 2; }, 2.0));
   std::this_thread::sleep_for(std::chrono::milliseconds(200));       // deixa assentar
   counter->reset();
@@ -75,7 +84,7 @@ TEST_CASE("frames estáveis do ciclo completo não alocam memória") {
 
 TEST_CASE("rajada de comandos: o excesso é recusado e o ritmo mantém-se") {
   TempWorkspace ws; ws.copyExample(); auto gpu = GpuDevice::create(true); SceneLibrary lib(ws.path() / "cenas");
-  FrameLoop loop(gpu, 1920, 1080, lib);
+  FrameLoop loop(gpu, 1920, 1080);
   loop.setOutputs(single(std::make_unique<NullOutput>(kRate50))); loop.start();
   auto scene = lib.load("oraculo-de-exemplo");
   int accepted = 0, refused = 0;
@@ -88,22 +97,24 @@ TEST_CASE("rajada de comandos: o excesso é recusado e o ritmo mantém-se") {
   loop.stop();
 }
 
-TEST_CASE("uma cena que falha a preparar não fica presa no ar nem pára o ciclo") {
-  TempWorkspace ws; ws.copyExample();
-  ws.write("cenas/sem-imagem/scene.json", sceneWithNodes(R"({"id":"i","kind":"image","file":"falta.png","width":10,"height":10})"));
-  auto gpu = GpuDevice::create(true); SceneLibrary lib(ws.path() / "cenas");
-  FrameLoop loop(gpu, 1920, 1080, lib);
+TEST_CASE("um comando sem recursos fica no estado mas não é desenhado; com recursos aparece no programa") {
+  TempWorkspace ws; ws.copyExample(); auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
   loop.setOutputs(single(std::make_unique<NullOutput>(kRate50))); loop.start();
-  REQUIRE(loop.submit({Command::Type::Take, 10, lib.load("oraculo-de-exemplo"), {}}));
-  REQUIRE(loop.submit({Command::Type::Take, 5, lib.load("sem-imagem"), {}}));
-  REQUIRE(waitUntil([&] { auto s = loop.status(); return s.layers.size() == 1 && s.layers[0].state == "hold"; }, 2.0));
-  CHECK(loop.status().layers[0].layer == 10);
+  REQUIRE(waitUntil([&] { return loop.status().fps > 40; }, 2.0));
+  const auto empty = loop.programPng(480);
+  REQUIRE(loop.submit({Command::Type::Restore, 10, exampleScene(), {}}));
+  REQUIRE(waitUntil([&] { return loop.status().layers.size() == 1; }, 2.0));
+  CHECK(loop.programPng(480) == empty);                              // nada desenhado: igual ao programa vazio
+  LayerPreparer preparer(gpu);
+  REQUIRE(loop.submit({Command::Type::Restore, 10, exampleScene(), {}, ready(preparer, {})}));
+  REQUIRE(waitUntil([&] { return loop.programPng(480) != empty; }, 2.0));
   loop.stop();
 }
 
 TEST_CASE("trocar as saídas com o ciclo a correr; sem saídas fica o relógio interno; o diário acompanha") {
   TempWorkspace ws; ws.copyExample(); auto gpu = GpuDevice::create(true); SceneLibrary lib(ws.path() / "cenas");
-  FrameLoop loop(gpu, 1280, 720, lib);
+  FrameLoop loop(gpu, 1280, 720);
   loop.start();                                                      // sem setOutputs: relógio interno
   REQUIRE(waitUntil([&] { return loop.status().fps > 40; }, 2.0));
   CHECK(loop.status().outputs.size() == 1); CHECK(loop.status().width == 1280); CHECK(loop.status().maxLayers == 20);

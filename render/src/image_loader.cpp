@@ -48,25 +48,11 @@ ImagePixels decodeImage(const std::filesystem::path& file) {
 
 Texture loadImage(GpuDevice& gpu, const std::filesystem::path& file) {
   const ImagePixels pixels = decodeImage(file);
-
-  D3D11_TEXTURE2D_DESC desc{};
-  desc.Width = static_cast<UINT>(pixels.width);
-  desc.Height = static_cast<UINT>(pixels.height);
-  desc.MipLevels = 1;
-  desc.ArraySize = 1;
-  desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
-  desc.SampleDesc.Count = 1;
-  desc.Usage = D3D11_USAGE_IMMUTABLE;
-  desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-  const D3D11_SUBRESOURCE_DATA data{pixels.bgra.data(), static_cast<UINT>(pixels.width) * 4, 0};
-
-  Texture texture;
-  if (FAILED(gpu.device()->CreateTexture2D(&desc, &data, &texture.tex)) ||
-      FAILED(gpu.device()->CreateShaderResourceView(texture.tex.Get(), nullptr, &texture.srv)))
+  try {
+    return uploadBgra(gpu, pixels.bgra.data(), pixels.width, pixels.height, static_cast<std::size_t>(pixels.width) * 4);
+  } catch (const std::runtime_error&) {
     throw ImageError("imagem \"" + narrow(file.filename().wstring()) + "\": a gráfica não a aceitou");
-  texture.width = pixels.width;
-  texture.height = pixels.height;
-  return texture;
+  }
 }
 
 }  // namespace smartcg

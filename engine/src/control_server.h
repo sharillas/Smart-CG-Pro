@@ -8,6 +8,7 @@
 #include <memory>
 
 #include "frame_loop.h"
+#include "playout_director.h"
 #include "scene_library.h"
 
 namespace smartcg {
@@ -22,7 +23,7 @@ class ControlServer {
   bool listen(int port, QString* error);
 
   // Liga os pedidos ao motor. Chamar uma vez, depois de listen.
-  void attach(GpuDevice& gpu, FrameLoop& loop, SceneLibrary& library, const std::filesystem::path& workspace);
+  void attach(GpuDevice& gpu, FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director, const std::filesystem::path& workspace);
 
  private:
   struct Impl;

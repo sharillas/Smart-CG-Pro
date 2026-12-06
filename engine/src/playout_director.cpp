@@ -1,0 +1,76 @@
+#include "playout_director.h"
+
+#include <exception>
+#include <utility>
+
+namespace smartcg {
+namespace {
+
+constexpr const char* kBusy = "pedidos demais ao mesmo tempo; repita";
+
+}  // namespace
+
+PlayoutDirector::PlayoutDirector(GpuDevice& gpu, SceneLibrary& library, FrameLoop& loop)
+    : library_(library), loop_(loop), preparer_(gpu), shadow_(20) {}
+
+PlayoutResult PlayoutDirector::put(Command::Type type, const std::string& sceneId, int layer, const FieldValues& fields) {
+  std::shared_ptr<const Scene> scene;
+  try {
+    scene = library_.load(sceneId);
+  } catch (const SceneError& e) {
+    return {422, "a cena \"" + sceneId + "\" tem erros: " + e.what(), layer};
+  }
+  if (!scene) return {404, "a cena \"" + sceneId + "\" não existe", layer};
+  if (layer == 0) layer = scene->defaultLayer;
+
+  // Prepara tudo antes de mexer no que está no ar. As imagens abrem-se sempre de novo: o ficheiro pode ter mudado.
+  std::shared_ptr<const PreparedLayer> prepared;
+  try {
+    prepared = preparer_.prepare(scene, fields, library_.dirOf(sceneId), nullptr);
+  } catch (const std::exception& e) {
+    return {422, "a cena \"" + sceneId + "\" não pode ir para o ar: " + e.what(), layer};
+  }
+
+  if (!loop_.submit({type, layer, scene, fields, prepared})) return {503, kBusy, layer};
+  shadow_.set(layer, {std::move(scene), fields, std::move(prepared)});
+  return {200, {}, layer};
+}
+
+PlayoutResult PlayoutDirector::play(const std::string& sceneId, int layer, const FieldValues& fields) {
+  return put(Command::Type::Take, sceneId, layer, fields);
+}
+
+PlayoutResult PlayoutDirector::restore(int layer, const std::string& sceneId, const FieldValues& fields) {
+  return put(Command::Type::Restore, sceneId, layer, fields);
+}
+
+PlayoutResult PlayoutDirector::update(int layer, const FieldValues& fields) {
+  const PlayoutShadow::Entry* current = shadow_.at(layer);
+  if (!current || fields.empty()) return {200, {}, layer};  // nada nessa camada, ou nada para mudar
+
+  const std::shared_ptr<const Scene> scene = current->scene;
+  FieldValues merged = shadow_.merged(layer, fields);
+  std::shared_ptr<const PreparedLayer> prepared;
+  try {
+    prepared = preparer_.prepare(scene, merged, library_.dirOf(scene->id), dynamic_cast<const PreparedLayer*>(current->resources.get()));
+  } catch (const std::exception& e) {
+    return {422, "a camada " + std::to_string(layer) + " não pôde ser atualizada: " + e.what(), layer};
+  }
+
+  if (!loop_.submit({Command::Type::Update, layer, nullptr, fields, prepared})) return {503, kBusy, layer};
+  shadow_.set(layer, {scene, std::move(merged), std::move(prepared)});
+  return {200, {}, layer};
+}
+
+PlayoutResult PlayoutDirector::stop(int layer) {
+  if (!loop_.submit({Command::Type::Out, layer})) return {503, kBusy, layer};
+  return {200, {}, layer};
+}
+
+PlayoutResult PlayoutDirector::clearAll() {
+  if (!loop_.submit({Command::Type::ClearAll})) return {503, kBusy, 0};
+  shadow_.clearAll();
+  return {200, {}, 0};
+}
+
+}  // namespace smartcg

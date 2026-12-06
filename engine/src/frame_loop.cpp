@@ -30,16 +30,14 @@ constexpr std::size_t kQueueCapacity = 1024;
 }  // namespace
 
 struct FrameLoop::Impl {
-  Impl(GpuDevice& g, int w, int h, SceneLibrary& lib)
-      : gpu(g), library(lib), width(w), height(h), renderer(g, w, h), previewPass(g), stack(kLayers), queue(kQueueCapacity), fallback(kRate50) {
+  Impl(GpuDevice& g, int w, int h)
+      : gpu(g), width(w), height(h), renderer(g, w, h), previewPass(g), stack(kLayers), queue(kQueueCapacity), fallback(kRate50) {
     scratch.reserve(kQueueCapacity);
     lastSeen.resize(kLayers);
-    prepared.resize(kLayers, 0);
     publishOutputs();
   }
 
   GpuDevice& gpu;
-  SceneLibrary& library;
   const int width, height;
 
   // Só do fio de render (depois de start):
@@ -48,7 +46,6 @@ struct FrameLoop::Impl {
   LayerStack stack;
   std::vector<Command> scratch;
   std::vector<std::pair<LayerState, std::uint64_t>> lastSeen;  // estado e revisão publicados, por camada
-  std::vector<std::uint64_t> prepared;                          // revisão preparada no render, por camada
   std::vector<char> lastLost;                                   // saída perdida, como foi publicado
   IOutput* lastMaster = nullptr;
   std::uint64_t lastMasterDropped = 0;
@@ -88,7 +85,6 @@ struct FrameLoop::Impl {
 
   void run();
   void swapOutputs();
-  void prepareChanged();
   void servePreview();
   void publishIfChanged();
   void publishOutputs();
@@ -110,31 +106,6 @@ IOutput* FrameLoop::Impl::pickMaster() {
   for (const auto& output : active)
     if (!output->lost()) return output.get();
   return &fallback;
-}
-
-void FrameLoop::Impl::prepareChanged() {
-  for (const LayerSlot& slot : stack.slots()) {
-    const auto index = static_cast<std::size_t>(slot.layer - 1);
-    if (slot.state == LayerState::Empty || !slot.scene) {
-      if (prepared[index] != 0) {
-        renderer.forget(slot.layer);
-        prepared[index] = 0;
-      }
-      continue;
-    }
-    if (prepared[index] == slot.revision) continue;
-    try {
-      renderer.prepare(slot, library.dirOf(slot.scene->id));
-      prepared[index] = slot.revision;
-    } catch (const std::exception& e) {
-      // Não se consegue desenhar: sai do ar, em vez de ficar uma camada invisível presa.
-      logLine("camada " + std::to_string(slot.layer) + ": não consegui preparar \"" + slot.scene->id + "\": " + e.what());
-      const int layer = slot.layer;
-      stack.clear(layer);
-      renderer.forget(layer);
-      prepared[index] = 0;
-    }
-  }
 }
 
 void FrameLoop::Impl::servePreview() {
@@ -250,7 +221,6 @@ void FrameLoop::Impl::run() {
     queue.drainInto(scratch);
     for (Command& command : scratch) apply(stack, std::move(command));
     scratch.clear();
-    prepareChanged();
     renderer.render(stack.slots());
     gpu.context()->Flush();
     const double ms = std::chrono::duration<double, std::milli>(Clock::now() - frameStart).count();
@@ -297,7 +267,7 @@ void FrameLoop::Impl::run() {
   outputsSwapped.notify_all();
 }
 
-FrameLoop::FrameLoop(GpuDevice& gpu, int width, int height, SceneLibrary& library) : impl_(std::make_unique<Impl>(gpu, width, height, library)) {}
+FrameLoop::FrameLoop(GpuDevice& gpu, int width, int height) : impl_(std::make_unique<Impl>(gpu, width, height)) {}
 
 FrameLoop::~FrameLoop() { stop(); }
 

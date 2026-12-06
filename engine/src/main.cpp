@@ -32,24 +32,15 @@ namespace {
 constexpr int kExitFailure = 1;
 
 // Volta a pôr no ar, já em permanência, o que o diário diz que estava no ar.
-void restoreFromJournal(const std::filesystem::path& journalFile, SceneLibrary& library, FrameLoop& loop) {
+void restoreFromJournal(const std::filesystem::path& journalFile, PlayoutDirector& director) {
   std::ifstream in(journalFile, std::ios::binary);
   if (!in) return;
   std::ostringstream text;
   text << in.rdbuf();
   for (const JournalEntry& entry : parseJournal(text.str())) {
-    try {
-      auto scene = library.load(entry.scene);
-      if (!scene) {
-        logLine("reposição: a cena \"" + entry.scene + "\" já não existe; camada " + std::to_string(entry.layer) + " fica vazia");
-        continue;
-      }
-      library.checkImages(*scene);
-      loop.submit({Command::Type::Restore, entry.layer, std::move(scene), entry.fields});
-      logLine("reposição: camada " + std::to_string(entry.layer) + " com \"" + entry.scene + "\"");
-    } catch (const std::exception& e) {
-      logLine("reposição: a cena \"" + entry.scene + "\" não pôde voltar: " + e.what());
-    }
+    const PlayoutResult result = director.restore(entry.layer, entry.scene, entry.fields);
+    if (result.status == 200) logLine("reposição: camada " + std::to_string(entry.layer) + " com \"" + entry.scene + "\"");
+    else logLine("reposição: camada " + std::to_string(entry.layer) + " fica vazia: " + result.error);
   }
 }
 
@@ -100,7 +91,8 @@ int main(int argc, char** argv) {
     logLine("gráfica: " + narrow(gpu.adapterName()) + (config.warp ? " (render por software)" : ""));
 
     SceneLibrary library(config.workspace / "cenas");
-    FrameLoop loop(gpu, config.width, config.height, library);
+    FrameLoop loop(gpu, config.width, config.height);
+    PlayoutDirector director(gpu, library, loop);
 
     // Saídas: as da linha de comandos; senão as gravadas; senão só o relógio interno.
     const std::filesystem::path settingsFile = config.workspace / "definicoes.json";
@@ -111,10 +103,10 @@ int main(int argc, char** argv) {
     loop.setOutputs(std::move(built.outputs));
 
     // O que estava no ar entra na fila antes do primeiro frame: volta sem animação de entrada.
-    if (config.restore) restoreFromJournal(config.workspace / "estado" / "no-ar.json", library, loop);
+    if (config.restore) restoreFromJournal(config.workspace / "estado" / "no-ar.json", director);
 
     loop.start();
-    server.attach(gpu, loop, library, config.workspace);
+    server.attach(gpu, loop, library, director, config.workspace);
     JournalWriter journal(loop, config.workspace / "estado" / "no-ar.json");
 
     // Vigia o render: gráfica perdida ou frames parados fecham o motor, para a guarda o relançar.

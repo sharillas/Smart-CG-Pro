@@ -3,7 +3,6 @@
 #include <nlohmann/json.hpp>
 #include <smartcg/core/protocol.h>
 #include <smartcg/outputs/display_output.h>
-#include <smartcg/render/image_loader.h>
 #include <smartcg/render/strings.h>
 
 #include <QCoreApplication>
@@ -42,6 +41,7 @@ struct ControlServer::Impl {
   GpuDevice* gpu = nullptr;
   FrameLoop* loop = nullptr;
   SceneLibrary* library = nullptr;
+  PlayoutDirector* director = nullptr;
   std::filesystem::path settingsFile;
 
   std::string stateEvent() const {
@@ -72,33 +72,20 @@ struct ControlServer::Impl {
 HttpReply ControlServer::Impl::playout(const HttpRequest& request) {
   try {
     const PlayoutRequest playout = parsePlayout(request.body, 20);
-    int layer = playout.layer;
-    Command command{Command::Type::Out};
+    PlayoutResult result;
     switch (playout.kind) {
-      case PlayoutRequest::Kind::Play: {
-        std::shared_ptr<const Scene> scene;
-        try {
-          scene = library->load(playout.scene);
-          if (!scene) return httpError(404, "a cena \"" + playout.scene + "\" não existe");
-          library->checkImages(*scene);  // antes de mexer no que está no ar
-        } catch (const SceneError& e) {
-          return httpError(422, "a cena \"" + playout.scene + "\" tem erros: " + e.what());
-        } catch (const ImageError& e) {
-          return httpError(422, "a cena \"" + playout.scene + "\" não pode ir para o ar: " + e.what());
-        }
-        if (layer == 0) layer = scene->defaultLayer;
-        command = {Command::Type::Take, layer, std::move(scene), playout.fields};
+      case PlayoutRequest::Kind::Play:
+        result = director->play(playout.scene, playout.layer, playout.fields);
         break;
-      }
       case PlayoutRequest::Kind::Stop:
-        command = {Command::Type::Out, layer};
+        result = director->stop(playout.layer);
         break;
       case PlayoutRequest::Kind::Update:
-        command = {Command::Type::Update, layer, nullptr, playout.fields};
+        result = director->update(playout.layer, playout.fields);
         break;
     }
-    if (!loop->submit(std::move(command))) return httpError(503, "pedidos demais ao mesmo tempo; repita");
-    return jsonReply(dump({{"ok", true}, {"layer", layer}}));
+    if (result.status != 200) return httpError(result.status, result.error);
+    return jsonReply(dump({{"ok", true}, {"layer", result.layer}}));
   } catch (const ProtocolError& e) {
     return httpError(e.status, e.what());
   }
@@ -199,11 +186,13 @@ bool ControlServer::listen(int port, QString* error) {
   return true;
 }
 
-void ControlServer::attach(GpuDevice& gpu, FrameLoop& loop, SceneLibrary& library, const std::filesystem::path& workspace) {
+void ControlServer::attach(GpuDevice& gpu, FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director,
+                           const std::filesystem::path& workspace) {
   Impl* s = impl_.get();
   s->gpu = &gpu;
   s->loop = &loop;
   s->library = &library;
+  s->director = &director;
   s->settingsFile = workspace / "definicoes.json";
 
   s->http.route("GET", "/api/state", [s](const HttpRequest&) { return jsonReply(statusJson(s->loop->status())); });
@@ -213,7 +202,8 @@ void ControlServer::attach(GpuDevice& gpu, FrameLoop& loop, SceneLibrary& librar
   s->http.route("POST", "/api/playout", [s](const HttpRequest& request) { return s->playout(request); });
   s->http.route("POST", "/api/outputs", [s](const HttpRequest& request) { return s->outputs(request); });
   s->http.route("POST", "/api/clear", [s](const HttpRequest&) {
-    if (!s->loop->submit({Command::Type::ClearAll})) return httpError(503, "pedidos demais ao mesmo tempo; repita");
+    const PlayoutResult result = s->director->clearAll();
+    if (result.status != 200) return httpError(result.status, result.error);
     return jsonReply(dump({{"ok", true}}));
   });
   s->http.route("POST", "/api/shutdown", [](const HttpRequest&) {

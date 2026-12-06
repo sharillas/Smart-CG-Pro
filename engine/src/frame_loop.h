@@ -9,15 +9,14 @@
 #include <string>
 #include <vector>
 
-#include "scene_library.h"
-
 namespace smartcg {
 
 // O ciclo de frames: um fio próprio que executa os comandos, desenha as camadas e entrega cada frame às saídas.
+// Não abre ficheiros nem desenha texto: cada comando traz os recursos da camada já prontos (ver PlayoutDirector).
 // A primeira saída que não esteja perdida marca o ritmo; sem nenhuma, usa-se um relógio interno a 50 fps.
 class FrameLoop {
  public:
-  FrameLoop(GpuDevice& gpu, int width, int height, SceneLibrary& library);
+  FrameLoop(GpuDevice& gpu, int width, int height);
   ~FrameLoop();
   FrameLoop(const FrameLoop&) = delete;
   FrameLoop& operator=(const FrameLoop&) = delete;

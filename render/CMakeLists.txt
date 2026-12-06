@@ -4,12 +4,14 @@ add_library(smartcg_render STATIC
   src/compositor.cpp
   src/gpu_device.cpp
   src/image_loader.cpp
+  src/layer_preparer.cpp
   src/output_pass.cpp
   src/quad_drawer.cpp
   src/readback.cpp
   src/scene_renderer.cpp
   src/strings.cpp
-  src/text_renderer.cpp
+  src/text_rasterizer.cpp
+  src/texture.cpp
 )
 target_include_directories(smartcg_render PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(smartcg_render PUBLIC smartcg_core d3d11 dxgi dxguid d2d1 dwrite windowscodecs ole32)
@@ -23,6 +25,7 @@ add_executable(smartcg_render_tests
   tests/main.cpp
   tests/compositor_test.cpp
   tests/image_test.cpp
+  tests/layer_preparer_test.cpp
   tests/output_pass_test.cpp
   tests/scene_renderer_test.cpp
   tests/text_test.cpp

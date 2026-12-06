@@ -9,6 +9,7 @@ add_library(smartcg_engine_lib STATIC
   src/journal_writer.cpp
   src/log.cpp
   src/output_factory.cpp
+  src/playout_director.cpp
   src/scene_library.cpp
 )
 target_include_directories(smartcg_engine_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -24,6 +25,7 @@ add_executable(smartcg_engine_tests
   tests/control_server_test.cpp
   tests/engine_config_test.cpp
   tests/frame_loop_test.cpp
+  tests/playout_director_test.cpp
   tests/scene_library_test.cpp
 )
 target_link_libraries(smartcg_engine_tests PRIVATE smartcg_engine_lib smartcg_test_support)
