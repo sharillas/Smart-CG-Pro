@@ -37,6 +37,7 @@ class DisplayOutput : public IOutput {
   std::string name() const override;
   OutputContent content() const override;
   FrameRate rate() const override;
+  OutputKind kind() const override { return OutputKind::Display; }
   int displayIndex() const override;
   bool start() override;
   void stop() override;

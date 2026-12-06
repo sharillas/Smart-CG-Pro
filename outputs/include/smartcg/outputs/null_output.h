@@ -17,11 +17,12 @@ class NullOutput : public IOutput {
   std::string name() const override;
   OutputContent content() const override { return OutputContent::Fill; }
   FrameRate rate() const override { return rate_; }
+  OutputKind kind() const override { return OutputKind::Clock; }
   bool start() override;
   void stop() override;
   bool present(ID3D11ShaderResourceView* composite, bool waitForClock) override;
   bool lost() const override { return lost_; }
-  OutputStats stats() const override { return {delivered_, dropped_}; }
+  OutputStats stats() const override { return {delivered_, dropped_, 0, Reference::NotApplicable}; }
 
   void failNextPresent() { failNext_ = true; }  // para testes: a próxima apresentação perde a saída
 

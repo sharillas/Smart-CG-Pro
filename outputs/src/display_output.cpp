@@ -210,7 +210,7 @@ std::string DisplayOutput::name() const {
 OutputContent DisplayOutput::content() const { return impl_->content; }
 FrameRate DisplayOutput::rate() const { return rateForRefresh(impl_->display.refreshHz); }
 bool DisplayOutput::lost() const { return impl_->lost; }
-OutputStats DisplayOutput::stats() const { return {impl_->delivered, impl_->dropped}; }
+OutputStats DisplayOutput::stats() const { return {impl_->delivered, impl_->dropped, 0, Reference::NotApplicable}; }
 HWND DisplayOutput::window() const { return impl_->hwnd; }
 int DisplayOutput::displayIndex() const { return impl_->display.index; }
 std::uint64_t DisplayOutput::timerPacedFrames() const { return impl_->timerPaced; }

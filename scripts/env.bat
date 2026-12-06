@@ -3,6 +3,8 @@ rem Ambiente de compilacao do Smart CG Pro.
 rem Se as ferramentas estiverem noutro sitio, define SMARTCG_QT_DIR e SMARTCG_VCVARS antes de chamar.
 if not defined SMARTCG_QT_DIR set "SMARTCG_QT_DIR=H:\DevTools\Qt\6.8.3\msvc2022_64"
 if not defined SMARTCG_VCVARS set "SMARTCG_VCVARS=H:\DevTools\VS2022BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+rem O SDK DeckLink e opcional: sem ele compila-se tudo, sem saidas SDI.
+if not defined SMARTCG_DECKLINK_SDK if exist "H:\DevTools\BlackmagicSDK\Blackmagic DeckLink SDK 16.6\Win\include\DeckLinkAPI.idl" set "SMARTCG_DECKLINK_SDK=H:\DevTools\BlackmagicSDK\Blackmagic DeckLink SDK 16.6\Win\include"
 if not exist "%SMARTCG_VCVARS%" (
   echo Nao encontro o Visual Studio Build Tools em "%SMARTCG_VCVARS%".
   exit /b 1

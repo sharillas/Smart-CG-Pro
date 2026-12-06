@@ -29,6 +29,7 @@ enable_testing()
 add_subdirectory(core)
 
 if(NOT SMARTCG_CORE_ONLY)
+  include(cmake/DeckLink.cmake)
   add_subdirectory(render)
   add_subdirectory(outputs)
   add_subdirectory(engine)
