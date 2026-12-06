@@ -11,6 +11,8 @@ target_link_libraries(smartcg_outputs PUBLIC smartcg_render user32 gdi32 winmm)
 if(SMARTCG_HAVE_DECKLINK)
   target_sources(smartcg_outputs PRIVATE
     src/decklink/decklink_devices.cpp
+    src/decklink/decklink_output.cpp
+    src/decklink/frame_pool.cpp
     src/decklink/sdi_decklink.cpp
   )
   target_link_libraries(smartcg_outputs PUBLIC smartcg_decklink_api ole32 oleaut32)
@@ -30,6 +32,7 @@ if(SMARTCG_HAVE_DECKLINK)
   # Os testes da saída DeckLink usam uma placa simulada (tests/fake_decklink.h) e as fontes internas.
   target_sources(smartcg_outputs_tests PRIVATE
     tests/decklink_devices_test.cpp
+    tests/decklink_output_test.cpp
   )
   target_include_directories(smartcg_outputs_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 endif()

@@ -4,6 +4,7 @@
 
 #include "decklink_api.h"
 #include "decklink_devices.h"
+#include "decklink_output.h"
 
 namespace smartcg {
 
@@ -27,13 +28,30 @@ SdiDevices listSdiDevices() {
   return listDeckLinkDevices(systemDeckLink());
 }
 
-std::unique_ptr<IOutput> openSdiOutput(GpuDevice&, const SdiSpec& spec, std::string& problem) {
-  if (listSdiDevices().availability == SdiAvailability::DriverMissing) {
+std::unique_ptr<IOutput> openSdiOutput(GpuDevice& gpu, const SdiSpec& spec, std::string& problem) {
+  const DeckLinkComScope com;
+  const VideoFormat* format = findVideoFormat(spec.format);
+  if (!format) {
+    problem = "o formato \"" + spec.format + "\" não existe";
+    return nullptr;
+  }
+  const DeckLinkSource source = systemDeckLink();
+  if (listDeckLinkDevices(source).availability == SdiAvailability::DriverMissing) {
     problem = "o controlador Desktop Video da Blackmagic não está instalado";
     return nullptr;
   }
-  problem = "a placa SDI " + std::to_string(spec.device) + " não existe";
-  return nullptr;
+  int index = 0;
+  Microsoft::WRL::ComPtr<IDeckLink> device = findDeckLinkDevice(source, spec.device, spec.persistentId, &index);
+  if (!device) {
+    problem = "a placa SDI " + std::to_string(spec.device) + " não existe";
+    return nullptr;
+  }
+  auto output = std::make_unique<DeckLinkOutput>(gpu, std::move(device), index, spec, *format);
+  if (!output->start()) {
+    problem = "placa SDI " + std::to_string(index) + ": " + output->problem();
+    return nullptr;
+  }
+  return output;
 }
 
 }  // namespace smartcg
