@@ -1,0 +1,28 @@
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Network WebSockets HttpServer Test)
+
+enable_language(RC)  # para o ícone do executável
+
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+
+# Tudo menos o main, para os testes poderem usar as classes diretamente.
+add_library(smartcg_studio_lib STATIC
+  src/engine_client.cpp src/engine_client.h
+  src/engine_launcher.cpp src/engine_launcher.h
+  src/main_window.cpp src/main_window.h
+  src/operate_page.cpp src/operate_page.h
+  src/outputs_page.cpp src/outputs_page.h
+  src/system_page.cpp src/system_page.h
+  src/theme.cpp src/theme.h
+)
+target_include_directories(smartcg_studio_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(smartcg_studio_lib PUBLIC smartcg_core Qt6::Widgets Qt6::Network Qt6::WebSockets)
+target_compile_definitions(smartcg_studio_lib PUBLIC QT_NO_KEYWORDS SMARTCG_SOURCE_EXEMPLOS="${CMAKE_SOURCE_DIR}/exemplos")
+
+# O Studio: programa de janelas, sem consola.
+add_executable(smartcg WIN32 src/main.cpp resources/studio.qrc resources/studio.rc)
+target_link_libraries(smartcg PRIVATE smartcg_studio_lib)
+
+add_executable(smartcg_studio_tests tests/engine_client_test.cpp tests/fake_engine.h)
+target_link_libraries(smartcg_studio_tests PRIVATE smartcg_studio_lib Qt6::HttpServer Qt6::Test)
+add_test(NAME studio COMMAND smartcg_studio_tests)
