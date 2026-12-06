@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versão 0.2.0" src="https://img.shields.io/badge/vers%C3%A3o-0.2.0-3FC1F2">
+  <img alt="Versão 0.3.0" src="https://img.shields.io/badge/vers%C3%A3o-0.3.0-3FC1F2">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-3DA639">
   <img alt="Windows 10 e 11, 64 bits" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20(64%20bits)-0078D4">
   <img alt="Último commit" src="https://img.shields.io/github/last-commit/sharillas/Smart-CG-Pro?label=%C3%BAltimo%20commit&color=4A453F">
@@ -29,7 +29,7 @@
 
 É um programa nativo para Windows, escrito em C++ com Direct3D 11 e Qt. Não usa HTML nem tecnologia web: o motor de grafismo é próprio, feito para dar sinal a um misturador de vídeo.
 
-![O Studio com um oráculo no ar](docs/imagens/studio-operar.png)
+![A janela de operação: Antevisão e Programa lado a lado, o alinhamento, o item escolhido e o que está no ar](docs/imagens/studio-operar.png)
 
 ## Fill e key
 
@@ -41,6 +41,7 @@ Cada saída mostra a cor (fill) ou o recorte (key) do mesmo programa, para o mis
 
 ## O que já faz
 
+- **Janela de operação**: um alinhamento de itens preparados, Antevisão e Programa lado a lado, e o teclado a comandar tudo (Espaço põe no ar, F1 a F12 para o que entra e sai fora da ordem).
 - **20 camadas**, cada uma com entrada, permanência e saída animadas.
 - **Cenas em JSON**: retângulos, imagens (PNG, JPG, BMP, TIFF) e texto, com campos que o operador preenche.
 - **Composição na placa gráfica**, com alfa premultiplied e 16 bits por canal; texto com DirectWrite.
@@ -48,10 +49,10 @@ Cada saída mostra a cor (fill) ou o recorte (key) do mesmo programa, para o mis
 - **Saída SDI com Fill & Key** por placas Blackmagic DeckLink, com o keyer da placa: fill e key saem do mesmo frame, sempre alinhados. Em 1080p, 1080i (com campos reais) e 720p. *Escrita e testada com uma placa simulada; por validar com uma placa verdadeira: ver [`docs/VALIDACAO-DECKLINK.md`](docs/VALIDACAO-DECKLINK.md).*
 - **Grafismos pesados sem soluços**: as imagens e os textos preparam-se fora do fio de render, por isso uma cena com imagens grandes entra sem a saída perder frames.
 - **API local** (REST e WebSocket) para o Studio, o Companion ou qualquer outro programa: ver [`docs/API.md`](docs/API.md).
-- **Guarda** que relança o motor se ele cair, com os grafismos de volta ao ar sem animação de entrada.
+- **Guarda** que relança o motor se ele cair, com os grafismos de volta ao ar sem animação de entrada e o alinhamento na mesma posição.
 - **Instalador** com tudo o que o programa precisa.
 
-As saídas SDI por placas AJA são a fase seguinte.
+A seguir vem o editor de cenas. As saídas SDI por placas AJA ficam para quando houver uma placa para as validar.
 
 ## Saída SDI
 
@@ -78,6 +79,8 @@ O motor corre separado do Studio. Se o Studio fechar por engano ou falhar, o que
 
 ## O Studio
 
+**Operar**: a janela de trabalho num evento, descrita em [Operar um evento](#operar-um-evento).
+
 **Saídas**: o sinal de cada ecrã e a placa SDI.
 
 ![Página Saídas](docs/imagens/studio-saidas.png)
@@ -89,9 +92,35 @@ O motor corre separado do Studio. Se o Studio fechar por engano ou falhar, o que
 ## Usar
 
 1. Em **Saídas**, escolha o sinal de cada ecrã (Fill, Fill straight ou Key) e carregue em "Aplicar saídas". Num ecrã que não é o principal, a saída ocupa o ecrã inteiro.
-2. Em **Operar**, escolha a cena, preencha os campos e carregue em "Pôr no ar" (ou Espaço). "Tirar do ar" faz a animação de saída; Esc limpa tudo de imediato.
+2. Em **Operar**, prepare o alinhamento e opere-o, como se descreve a seguir.
 
-Na primeira vez, o Studio cria a pasta de trabalho em `Documentos\Smart CG Pro` com uma cena de exemplo. Cada cena é uma pasta dentro de `cenas\`, com um `scene.json`: veja [`exemplos/cenas/oraculo-de-exemplo`](exemplos/cenas/oraculo-de-exemplo/scene.json).
+Na primeira vez, o Studio cria a pasta de trabalho em `Documentos\Smart CG Pro` com uma cena de exemplo e o projeto "Evento". Cada cena é uma pasta dentro de `cenas\`, com um `scene.json`: veja [`exemplos/cenas/oraculo-de-exemplo`](exemplos/cenas/oraculo-de-exemplo/scene.json).
+
+### Operar um evento
+
+**Preparar.** "Adicionar item" cria um item a partir de uma cena; os campos escrevem-se no painel Item e a Antevisão acompanha o que se escreve. Ctrl+D duplica o item e leva o cursor ao primeiro campo: é o caminho rápido para fazer uma série de oráculos. Tudo fica gravado sozinho.
+
+**Operar.** O item escolhido no alinhamento é o da Antevisão. Espaço põe-no no ar e a Antevisão passa ao seguinte.
+
+| Tecla | O que faz |
+|---|---|
+| Espaço | Põe no ar o item da Antevisão e avança |
+| Shift+Espaço | Tira do ar o último item que entrou |
+| F1 a F12 | Põe ou tira o item a que a tecla foi atribuída, sem mexer na Antevisão |
+| Esc | Limpa tudo de imediato. Dentro de um campo de texto só sai do campo |
+| ↑ ↓ | Muda o item da Antevisão |
+| Enter | Vai para o primeiro campo do item; num campo, passa ao seguinte |
+| Ctrl+Enter | Leva para o ar o texto corrigido de um item que está no ar, sem repetir a animação |
+| Ctrl+F | Pesquisar no alinhamento |
+| Ctrl+N, Ctrl+D | Adicionar e duplicar |
+| Delete, Ctrl+Z | Remover e repor o último removido |
+| Alt+↑ Alt+↓ | Mudar a ordem (ou arrastar) |
+
+Dentro de um campo de texto, o Espaço, o Delete e o Ctrl+Z são do texto.
+
+Cada item pode ter uma **tecla** (F1 a F12), para o que entra e sai fora da ordem, como um marcador, e um **tempo no ar**, ao fim do qual sai sozinho. Os dois monitores têm **margens de segurança** (ação a 3,5 % e grafismo a 5 %, EBU R 95) e fundo em **xadrez** ou preto.
+
+O botão do canto superior esquerdo abre os **projetos**: um projeto é um evento e tem um ou mais alinhamentos, por exemplo um por dia. Apagar move para a pasta `lixo\` da pasta de trabalho; nada é destruído.
 
 ### Comandar por API
 
@@ -103,13 +132,18 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5700/api/playout -ContentTy
 # Tirá-lo do ar
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5700/api/playout -ContentType "application/json" `
   -Body '{"command":"stop","layer":10}'
+
+# Operar o alinhamento: pôr no ar o item da antevisão e avançar, como o Espaço
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5700/api/rundown -ContentType "application/json" -Body '{"command":"take"}'
 ```
+
+O alinhamento vive no motor, por isso estas rotas funcionam com ou sem o Studio aberto.
 
 A API só escuta em `127.0.0.1`.
 
 ## Instalar
 
-O instalador (`SmartCGPro-0.2.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
+O instalador (`SmartCGPro-0.3.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
 
 Precisa do Windows 10 (22H2) ou 11, de 64 bits, e de uma placa gráfica com Direct3D 11.
 
@@ -155,15 +189,15 @@ ctest --test-dir build-core
 |---|---|---|
 | 0 e 1 | Motor nativo, primeiro oráculo, fill e key pela placa gráfica, Studio, instalador | Feito |
 | 2 | Saída SDI com Blackmagic DeckLink (Fill & Key pelo keyer da placa) | Feito, por validar com a placa |
-| 3 | Saída SDI com AJA | A seguir |
-| 4 | Janela de operação completa (alinhamento, antevisão e programa) | |
-| 5 | Editor de cenas, com PNG e SVG, e ligação ao Illustrator | |
+| 3 | Saída SDI com AJA | Adiada: faz-se quando houver uma placa AJA para a validar |
+| 4 | Janela de operação completa (alinhamento, antevisão e programa) | Feito |
+| 5 | Editor de cenas, com PNG e SVG, e ligação ao Illustrator | A seguir |
 | 6 | Fontes de dados, Companion, OSC, RossTalk e tally | |
 | 7 | Vídeo e áudio | |
 | 8 | Cor e UHD | |
 | 9 | Integrações: MOS, antevisão sobre uma entrada SDI, Bluefish | |
 
-O desenho está em [`docs/DESENHO-MOTOR-NATIVO.md`](docs/DESENHO-MOTOR-NATIVO.md) e, para a saída SDI, em [`docs/DESENHO-FASE-2-SDI-DECKLINK.md`](docs/DESENHO-FASE-2-SDI-DECKLINK.md). Os requisitos estão em [`docs/REQUISITOS.md`](docs/REQUISITOS.md). O que se decidiu pelo caminho, com as limitações conhecidas, está em [`docs/DECISOES-FASES-0-1.md`](docs/DECISOES-FASES-0-1.md) e [`docs/DECISOES-FASE-2.md`](docs/DECISOES-FASE-2.md).
+O desenho está em [`docs/DESENHO-MOTOR-NATIVO.md`](docs/DESENHO-MOTOR-NATIVO.md) e, para a saída SDI, em [`docs/DESENHO-FASE-2-SDI-DECKLINK.md`](docs/DESENHO-FASE-2-SDI-DECKLINK.md). Os requisitos estão em [`docs/REQUISITOS.md`](docs/REQUISITOS.md). O que se decidiu pelo caminho, com as limitações conhecidas, está em [`docs/DECISOES-FASES-0-1.md`](docs/DECISOES-FASES-0-1.md), [`docs/DECISOES-FASE-2.md`](docs/DECISOES-FASE-2.md) e [`docs/DECISOES-FASE-4.md`](docs/DECISOES-FASE-4.md). O desenho da janela de operação está em [`docs/DESENHO-FASE-4-OPERAR.md`](docs/DESENHO-FASE-4-OPERAR.md), e a lista para a ensaiar em [`docs/VALIDACAO-OPERAR.md`](docs/VALIDACAO-OPERAR.md).
 
 ## Licença
 

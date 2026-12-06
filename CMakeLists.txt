@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(SmartCGPro VERSION 0.2.0 LANGUAGES CXX)
+project(SmartCGPro VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -41,5 +41,7 @@ if(NOT SMARTCG_CORE_ONLY)
   add_test(NAME e2e_oraculo COMMAND ${_powershell} ${CMAKE_SOURCE_DIR}/tests/e2e/oraculo.ps1
     -Engine $<TARGET_FILE:smartcg-engine> -Exemplos ${CMAKE_SOURCE_DIR}/exemplos)
   add_test(NAME e2e_restauro COMMAND ${_powershell} ${CMAKE_SOURCE_DIR}/tests/e2e/restauro.ps1
+    -Engine $<TARGET_FILE:smartcg-engine> -Guard $<TARGET_FILE:smartcg-guard> -Exemplos ${CMAKE_SOURCE_DIR}/exemplos)
+  add_test(NAME e2e_alinhamento COMMAND ${_powershell} ${CMAKE_SOURCE_DIR}/tests/e2e/alinhamento.ps1
     -Engine $<TARGET_FILE:smartcg-engine> -Guard $<TARGET_FILE:smartcg-guard> -Exemplos ${CMAKE_SOURCE_DIR}/exemplos)
 endif()

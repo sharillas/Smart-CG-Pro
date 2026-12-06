@@ -88,6 +88,12 @@ O que isto implica:
 | Antevisão sobre um sinal de vídeo de entrada (SDI) | Não | Precisa de entrada na placa |
 | Áudio PCM embebido no SDI (stingers) | Não | Vem com a saída SDI |
 
+**No Smart CG Pro nativo (versão 0.3.0)** as três primeiras linhas estão feitas:
+alinhamento com Espaço, Esc e F1 a F12, pesquisa e edição rápida dos campos;
+Antevisão e Programa lado a lado; margens de segurança da EBU R 95 e fundo em
+xadrez. A antevisão sobre uma entrada SDI e o áudio embebido ficam para as
+fases 9 e 7.
+
 ## 5. Estabilidade, telemetria e fail-safe
 
 | Requisito | Hoje | O que falta |

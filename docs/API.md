@@ -22,6 +22,11 @@ O motor (`smartcg-engine.exe`) é comandado por HTTP e publica o estado por WebS
 | GET | `/api/outputs` | As saídas pedidas |
 | POST | `/api/outputs` | Escolher as saídas |
 | GET | `/api/program.png` | Imagem do programa |
+| GET | `/api/preview.png` | Imagem da antevisão |
+| GET | `/api/rundown` | O alinhamento aberto |
+| POST | `/api/rundown` | Preparar e operar o alinhamento |
+| GET | `/api/projects` | Projetos e alinhamentos |
+| POST | `/api/projects` | Criar, abrir, mudar o nome e apagar |
 | POST | `/api/shutdown` | Fechar o motor |
 
 ## Camadas
@@ -33,7 +38,7 @@ Há 20 camadas. A 1 fica atrás e a 20 à frente. Cada camada tem um grafismo de
 ```json
 {
   "name": "Smart CG Pro",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "resolution": { "width": 1920, "height": 1080 },
   "maxLayers": 20,
   "fps": 50.0,
@@ -49,7 +54,8 @@ Há 20 camadas. A 1 fica atrás e a 20 à frente. Cada camada tem um grafismo de
     { "name": "DeckLink Duo 2 (1) · 1080i50 · key externo", "content": "fill+key", "status": "ok", "display": 0,
       "kind": "sdi", "format": "1080i50", "reference": "locked", "device": 1, "late": 0, "dropped": 0 }
   ],
-  "outputProblems": []
+  "outputProblems": [],
+  "monitors": { "name": "Local\\SmartCGPro.monitores.4321.0", "width": 960, "height": 540 }
 }
 ```
 
@@ -226,6 +232,124 @@ Uma saída SDI que se perca (a placa deixa de responder, ou a reprodução pára
 
 O programa sobre xadrez, em PNG. `?width=480` escolhe a largura (entre 64 e a largura da composição); a altura acompanha.
 
+## O alinhamento
+
+O alinhamento vive no motor: é uma lista de itens preparados (uma cena com os textos já escritos), com um deles na **antevisão**. O Studio é só um cliente destas rotas; o Companion ou outro programa pode usá-las da mesma forma, com ou sem o Studio aberto.
+
+Cada item tem:
+
+| Campo | O que é |
+|---|---|
+| `id` | Dado pelo motor (`i1`, `i2`…). Nunca muda |
+| `scene` | A cena |
+| `name` | Nome opcional. Sem ele, o título é o primeiro campo preenchido |
+| `layer` | A camada, de 1 a 20 |
+| `fields` | Os textos dos campos |
+| `key` | `""` ou uma tecla de `F1` a `F12`. Cada tecla serve um só item: dá-la a outro tira-a do primeiro |
+| `duration` | Segundos no ar; ao fim desse tempo o item sai sozinho. `0`: fica até ser tirado |
+
+### GET /api/rundown
+
+```json
+{
+  "revision": 42,
+  "project": { "id": "evento", "name": "Evento" },
+  "rundown": { "id": "sabado", "name": "Sábado" },
+  "items": [
+    { "id": "i1", "scene": "oraculo-de-exemplo", "sceneName": "Oráculo de exemplo", "title": "Maria Antónia Lopes",
+      "name": "", "layer": 10, "fields": { "f0": "Maria Antónia Lopes", "f1": "Diretora de Produção" },
+      "key": "", "duration": 0, "status": "onair", "dirty": false, "problem": "" }
+  ],
+  "cursor": "i2",
+  "lastTaken": "i1",
+  "canUndo": false,
+  "onAir": [ { "layer": 10, "item": "i1", "state": "onair", "remainingMs": null } ],
+  "previewError": ""
+}
+```
+
+- `cursor` é o item da antevisão; vazio depois do último ("fim do alinhamento").
+- `status` de um item: vazio, `onair` ou `leaving` (a sair). `dirty` diz que o texto do item já não é o que está no ar.
+- `problem` diz porque um item não pode ir para o ar (`cena em falta`, ou os erros da cena); vazio se pode.
+- `onAir` diz que item está em cada camada. `remainingMs` é o tempo que falta a um item com `duration`; `null` nos outros.
+- Um item deixa de estar no ar quando a sua camada fica vazia, quando outro grafismo lá entra (pelo alinhamento ou por `/api/playout`) e quando se limpa tudo.
+- `revision` sobe a cada alteração. Serve para deitar fora uma resposta que chegue depois de outra mais recente.
+
+### POST /api/rundown
+
+Um comando por pedido. A resposta é `{"ok":true}`; `add`, `duplicate` e `restore-removed` devolvem também `"item"`.
+
+| `command` | Outros campos | O que faz |
+|---|---|---|
+| `add` | `scene`; opcionais `after` (id), `name`, `layer`, `fields`, `key`, `duration` | Um item novo, com os textos e a camada por omissão da cena, a seguir a `after` (ou no fim). Fica na antevisão |
+| `edit` | `item`; o que mudar de `name`, `layer`, `fields`, `key`, `duration` | Muda o item. Os campos que vierem juntam-se aos que ele tem. Nada muda no ar |
+| `remove` | `item` | Tira o item do alinhamento. Se estiver no ar, continua no ar |
+| `restore-removed` | | Repõe o último item removido, no sítio onde estava |
+| `move` | `item`, `to` (posição, a contar de 0) | Muda a ordem |
+| `duplicate` | `item` | Uma cópia na linha seguinte, sem tecla. Fica na antevisão |
+| `cursor` | `item` (ou `""`) | Escolhe o item da antevisão |
+| `next`, `previous` | | Passa a antevisão ao item seguinte ou ao anterior |
+| `take` | opcional `item` | Sem `item`: põe no ar o da antevisão e passa a antevisão ao seguinte. Com `item`: põe esse no ar e não mexe na antevisão |
+| `out` | opcional `item` | Sem `item`: tira do ar o último que entrou, se ainda lá estiver. Com `item`: tira esse |
+| `toggle` | `item` | Se o item não está no ar, entra; se está, sai. É o que as teclas F fazem |
+| `update` | `item` | Leva para o ar o texto atual de um item que está no ar, sem repetir a animação |
+
+| Código | Quando |
+|---|---|
+| 400 | O pedido não é um objeto JSON, falta um campo, um valor não serve ou o comando não existe |
+| 404 | O item ou a cena não existe |
+| 409 | Não há nada na antevisão (`take`), o item não está no ar (`out`, `update`), não há nada para repor, ou o alinhamento está cheio (2000 itens) |
+| 422, 503 | Os do playout: o item não consegue entrar. O que está no ar não muda e a antevisão não avança |
+| 500 | Não foi possível gravar no disco. O alinhamento fica como estava |
+
+Cada alteração fica gravada no ficheiro do alinhamento antes de o motor responder.
+
+### GET /api/projects
+
+```json
+{
+  "projects": [
+    { "id": "evento", "name": "Evento", "rundowns": [ { "id": "sabado", "name": "Sábado", "items": 12, "error": "" } ] }
+  ],
+  "open": { "project": "evento", "rundown": "sabado" }
+}
+```
+
+Um projeto é uma pasta em `projetos\` na pasta de trabalho, com os alinhamentos em `alinhamentos\*.json`. Os `id` são os nomes das pastas e dos ficheiros: derivam do nome dado (minúsculas, sem acentos, hífenes) e não mudam quando o nome muda. Um alinhamento que não se consegue ler aparece com o motivo em `error`.
+
+### POST /api/projects
+
+| `command` | Outros campos | O que faz |
+|---|---|---|
+| `create` | `name` | Cria um projeto com um alinhamento vazio. Devolve `project` e `rundown` |
+| `rename` | `project`, `name` | Muda o nome do projeto |
+| `delete` | `project` | Move o projeto para `lixo\`. 409 se for o que está aberto |
+| `create-rundown` | `project`, `name` | Cria um alinhamento vazio. Devolve `rundown` |
+| `rename-rundown` | `project`, `rundown`, `name` | Muda o nome do alinhamento |
+| `duplicate-rundown` | `project`, `rundown` | Faz uma cópia, com os mesmos itens. Devolve `rundown` |
+| `delete-rundown` | `project`, `rundown` | Move o alinhamento para `lixo\`. 409 se for o que está aberto |
+| `open` | `project`, `rundown` | Passa a operar esse alinhamento. O que está no ar não sai, mas deixa de estar ligado a itens |
+
+Apagar nunca destrói: move para a pasta `lixo\` da pasta de trabalho.
+
+### Depois de uma falha
+
+O motor grava em `estado\sessao.json` o alinhamento aberto, o item da antevisão e que item está em cada camada. Relançado depois de uma falha, reabre o mesmo alinhamento na mesma posição e volta a ligar cada camada reposta ao seu item; os itens com `duration` recomeçam a contagem. Depois de um fecho a pedido, o alinhamento e a posição voltam, com nada no ar.
+
+## GET /api/preview.png
+
+A antevisão sobre xadrez, em PNG, tal como `/api/program.png`. A antevisão mostra o item do `cursor` parado, como fica em permanência, e nunca chega às saídas.
+
+## Imagens para os monitores
+
+`GET /api/state` traz `monitors`:
+
+```json
+"monitors": { "name": "Local\\SmartCGPro.monitores.4321.0", "width": 960, "height": 540 }
+```
+
+É o nome de uma zona de memória partilhada onde o motor deixa o Programa (imagem 0, até 25 vezes por segundo) e a Antevisão (imagem 1, quando muda), reduzidos, em BGRA premultiplied com alfa. É por aí que o Studio mostra os dois monitores sem ocupar a API. O formato está em `core/include/smartcg/core/monitor_frame.h`. Só serve programas na mesma máquina e na mesma sessão do Windows; os outros usam as rotas PNG. `name` vem vazio se a zona não pôde ser criada.
+
 ## POST /api/shutdown
 
 Sem corpo. O motor responde `{"ok":true}` e fecha com o código 0. A guarda não o relança. O que estava no ar sai: no arranque seguinte não volta nada sozinho. (Depois de uma falha é diferente: o motor relançado repõe o que estava no ar.)
@@ -235,10 +359,18 @@ Sem corpo. O motor responde `{"ok":true}` e fecha com o código 0. A guarda não
 Em `ws://127.0.0.1:5701`. O motor envia o estado sempre que ele muda e, pelo menos, de 500 em 500 ms:
 
 ```json
-{ "event": "state", "name": "Smart CG Pro", "version": "0.2.0", "layers": [], "outputs": [] }
+{ "event": "state", "name": "Smart CG Pro", "version": "0.3.0", "layers": [], "outputs": [] }
 ```
 
 A mensagem tem os mesmos campos de `/api/state`, mais `event`. O motor não lê mensagens do cliente.
+
+Envia também o alinhamento, a quem se liga e sempre que ele muda (por um pedido ou porque um item saiu do ar):
+
+```json
+{ "event": "rundown", "revision": 43, "items": [], "cursor": "", "onAir": [] }
+```
+
+Tem os mesmos campos de `GET /api/rundown`, mais `event`.
 
 ## Linha de comandos do motor
 
@@ -251,7 +383,7 @@ smartcg-engine.exe --workspace <pasta> [--port 5700] [--width 1920] [--height 10
 
 | Opção | Faz |
 |---|---|
-| `--workspace` | Pasta de trabalho, com `cenas\`, `estado\`, `registos\` e `definicoes.json`. Obrigatória |
+| `--workspace` | Pasta de trabalho, com `cenas\`, `projetos\`, `estado\`, `registos\` e `definicoes.json`. Obrigatória |
 | `--output` | Uma saída. Pode repetir-se. Sem nenhuma, usam-se as gravadas em `definicoes.json` |
 | `--warp` | Render por software, para testes em máquinas sem placa gráfica |
 | `--list-sdi` | Escreve as placas SDI que se podem usar (ou porque não há nenhuma) e sai |

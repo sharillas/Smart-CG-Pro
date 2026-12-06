@@ -47,7 +47,7 @@ TEST_CASE("porta ocupada: sai com o código 2") {
 
 TEST_CASE("linha de comandos: versão, argumentos errados e pasta impossível") {
   QByteArray output;
-  CHECK(runEngineProcess({"--version"}, &output) == 0); CHECK(output.trimmed() == "0.2.0");
+  CHECK(runEngineProcess({"--version"}, &output) == 0); CHECK(output.trimmed() == "0.3.0");
   CHECK(runEngineProcess({"--voar"}) == 2);
   CHECK(runEngineProcess({"--workspace", "?:/pasta/impossivel"}) == 2);
 }
@@ -60,7 +60,7 @@ TEST_CASE("API: update muda os campos sem reanimar; estado, cenas e ecrãs têm 
   REQUIRE(waitUntil([&] { return engine.getJson("/api/state")["layers"][0]["fields"]["f0"].toString() == "Rui"; }, 2.0));
   CHECK(engine.stateOf(10) == "hold");
   const auto state = engine.getJson("/api/state");
-  CHECK(state["name"].toString() == "Smart CG Pro"); CHECK(state["version"].toString() == "0.2.0"); CHECK(state["maxLayers"].toInt() == 20);
+  CHECK(state["name"].toString() == "Smart CG Pro"); CHECK(state["version"].toString() == "0.3.0"); CHECK(state["maxLayers"].toInt() == 20);
   CHECK(state["resolution"]["width"].toInt() == 1920); CHECK(state["fps"].toDouble() == doctest::Approx(50).epsilon(0.1));
   CHECK(state["outputs"][0]["status"].toString() == "ok"); CHECK(state["frames"]["dropped"].toInt() == 0);
   auto scene = engine.getJson("/api/scenes")["scenes"][0];
