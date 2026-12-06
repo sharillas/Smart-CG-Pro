@@ -248,7 +248,7 @@ void FrameLoop::Impl::run() {
 
     const auto frameStart = Clock::now();
     queue.drainInto(scratch);
-    for (const Command& command : scratch) apply(stack, command);
+    for (Command& command : scratch) apply(stack, std::move(command));
     scratch.clear();
     prepareChanged();
     renderer.render(stack.slots());

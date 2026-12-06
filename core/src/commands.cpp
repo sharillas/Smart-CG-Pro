@@ -22,17 +22,17 @@ void CommandQueue::drainInto(std::vector<Command>& out) {
   pending_.swap(out);
 }
 
-void apply(LayerStack& stack, const Command& c) {
+void apply(LayerStack& stack, Command&& c) {
   try {
     switch (c.type) {
       case Command::Type::Take:
-        stack.take(c.layer, c.scene, c.fields);
+        stack.take(c.layer, std::move(c.scene), std::move(c.fields), std::move(c.resources));
         break;
       case Command::Type::Out:
         stack.out(c.layer);
         break;
       case Command::Type::Update:
-        stack.update(c.layer, c.fields);
+        stack.update(c.layer, std::move(c.fields), std::move(c.resources));
         break;
       case Command::Type::Clear:
         stack.clear(c.layer);
@@ -41,7 +41,7 @@ void apply(LayerStack& stack, const Command& c) {
         stack.clearAll();
         break;
       case Command::Type::Restore:
-        stack.restore(c.layer, c.scene, c.fields);
+        stack.restore(c.layer, std::move(c.scene), std::move(c.fields), std::move(c.resources));
         break;
     }
   } catch (const std::exception&) {

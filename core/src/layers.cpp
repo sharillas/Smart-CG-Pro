@@ -20,25 +20,27 @@ void LayerStack::empty(LayerSlot& s) {
   s.state = LayerState::Empty;
   s.scene.reset();
   s.fields.clear();
+  s.resources.reset();
   s.t = 0;
 }
 
-void LayerStack::put(int layer, std::shared_ptr<const Scene> scene, FieldValues fields, LayerState state) {
+void LayerStack::put(int layer, std::shared_ptr<const Scene> scene, FieldValues fields, Resources resources, LayerState state) {
   LayerSlot& s = slot(layer);
   if (!scene) throw std::invalid_argument("falta a cena");
   s.scene = std::move(scene);
   s.fields = std::move(fields);
+  s.resources = std::move(resources);
   s.state = state;
   s.t = 0;
   s.revision = nextRevision_++;
 }
 
-void LayerStack::take(int layer, std::shared_ptr<const Scene> scene, FieldValues fields) {
-  put(layer, std::move(scene), std::move(fields), LayerState::In);
+void LayerStack::take(int layer, std::shared_ptr<const Scene> scene, FieldValues fields, Resources resources) {
+  put(layer, std::move(scene), std::move(fields), std::move(resources), LayerState::In);
 }
 
-void LayerStack::restore(int layer, std::shared_ptr<const Scene> scene, FieldValues fields) {
-  put(layer, std::move(scene), std::move(fields), LayerState::Hold);
+void LayerStack::restore(int layer, std::shared_ptr<const Scene> scene, FieldValues fields, Resources resources) {
+  put(layer, std::move(scene), std::move(fields), std::move(resources), LayerState::Hold);
 }
 
 void LayerStack::out(int layer) {
@@ -55,12 +57,13 @@ void LayerStack::out(int layer) {
   }
 }
 
-void LayerStack::update(int layer, FieldValues fields) {
+void LayerStack::update(int layer, FieldValues fields, Resources resources) {
   LayerSlot& s = slot(layer);
   if (s.state != LayerState::In && s.state != LayerState::Hold) return;
   if (fields.empty()) return;
   // Os campos que não vêm no pedido ficam como estavam.
   for (auto& [id, value] : fields) s.fields.insert_or_assign(id, std::move(value));
+  if (resources) s.resources = std::move(resources);
   s.revision = nextRevision_++;
 }
 

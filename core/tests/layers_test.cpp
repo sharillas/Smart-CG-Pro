@@ -71,3 +71,27 @@ TEST_CASE("update junta os campos novos aos que já estavam, em vez de os substi
   stack.update(10, {});                                             // sem campos: nada muda, nem a revisão
   CHECK(stack.slots()[9].revision == rev); CHECK(stack.slots()[9].fields.size() == 2);
 }
+
+TEST_CASE("os recursos acompanham a camada e saem com ela") {
+  LayerStack s; auto r1 = std::make_shared<LayerResources>(), r2 = std::make_shared<LayerResources>();
+  s.take(3, exampleScene(), {}, r1);            CHECK(s.slots()[2].resources == r1);
+  s.advance(10);                                 // chega a Hold
+  s.update(3, {{"f0", "A"}}, r2);                CHECK(s.slots()[2].resources == r2);
+  s.update(3, {{"f1", "B"}});                    CHECK(s.slots()[2].resources == r2);   // sem recursos novos, ficam os que estavam
+  s.clear(3);                                    CHECK(s.slots()[2].resources == nullptr);
+  CHECK(r1.use_count() == 1); CHECK(r2.use_count() == 1);
+}
+
+TEST_CASE("um update fora de In/Hold não troca os recursos") {
+  LayerStack s; auto r1 = std::make_shared<LayerResources>(), r2 = std::make_shared<LayerResources>();
+  s.take(3, exampleScene(), {}, r1); s.advance(10); s.out(3);
+  s.update(3, {{"f0", "A"}}, r2);                CHECK(s.slots()[2].resources == r1);
+}
+
+TEST_CASE("os recursos saem quando a animação de saída acaba e quando outra cena entra") {
+  LayerStack s; auto r1 = std::make_shared<LayerResources>(), r2 = std::make_shared<LayerResources>();
+  s.restore(3, exampleScene(), {}, r1);          CHECK(s.slots()[2].resources == r1);
+  s.take(3, exampleScene(), {}, r2);             CHECK(r1.use_count() == 1);
+  s.advance(10); s.out(3); s.advance(10);        CHECK(s.slots()[2].state == LayerState::Empty);
+  CHECK(r2.use_count() == 1);
+}

@@ -15,6 +15,7 @@ struct Command {
   int layer = 0;
   std::shared_ptr<const Scene> scene{};
   FieldValues fields{};
+  std::shared_ptr<const LayerResources> resources{};  // o que a camada precisa para ser desenhada, já pronto
 };
 
 // Fila limitada entre os fios de controlo e o fio de render. Quando está cheia recusa, não cresce.
@@ -31,7 +32,8 @@ class CommandQueue {
   std::vector<Command> pending_;
 };
 
-// Executa o comando nas camadas. Um comando com camada inválida ou sem cena é ignorado, não lança.
-void apply(LayerStack& stack, const Command& c);
+// Executa o comando nas camadas, passando-lhes a cena, os campos e os recursos (o comando fica vazio).
+// Um comando com camada inválida ou sem cena é ignorado, não lança.
+void apply(LayerStack& stack, Command&& c);
 
 }  // namespace smartcg

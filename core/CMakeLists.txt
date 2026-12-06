@@ -8,6 +8,7 @@ add_library(smartcg_core STATIC
   src/http.cpp
   src/journal.cpp
   src/layers.cpp
+  src/playout_shadow.cpp
   src/pose.cpp
   src/protocol.cpp
   src/restart_policy.cpp
@@ -41,6 +42,7 @@ add_executable(smartcg_core_tests
   tests/journal_test.cpp
   tests/layers_test.cpp
   tests/no_alloc_test.cpp
+  tests/playout_shadow_test.cpp
   tests/pose_test.cpp
   tests/protocol_test.cpp
   tests/restart_policy_test.cpp

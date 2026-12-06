@@ -47,3 +47,10 @@ TEST_CASE("apply executa cada tipo de comando") {
   apply(stack, {Command::Type::Restore, 7, exampleScene(), {}}); apply(stack, {Command::Type::ClearAll});
   for (const auto& s : stack.slots()) CHECK(s.state == LayerState::Empty);
 }
+
+TEST_CASE("apply entrega os recursos do comando à camada") {
+  LayerStack s; auto r = std::make_shared<LayerResources>();
+  Command c{Command::Type::Take, 4, exampleScene(), {{"f0", "X"}}, r};
+  apply(s, std::move(c));  CHECK(s.slots()[3].resources == r);  CHECK(s.slots()[3].fields.at("f0") == "X");
+  CHECK(r.use_count() == 2);                     // o comando já não o segura: foi movido para a camada
+}
