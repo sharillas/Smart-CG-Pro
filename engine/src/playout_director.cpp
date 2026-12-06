@@ -1,5 +1,7 @@
 #include "playout_director.h"
 
+#include <smartcg/core/scene_json.h>
+
 #include <exception>
 #include <utility>
 
@@ -85,6 +87,43 @@ PlayoutResult PlayoutDirector::preview(const std::string& sceneId, const FieldVa
   if (!loop_.submit({Command::Type::Preview, 0, scene, fields, prepared})) return {503, kBusy, 0};
   preview_ = std::move(prepared);
   return {200, {}, 0};
+}
+
+EditorResult PlayoutDirector::editor(const std::string& sceneId, std::string_view sceneJson, const FieldValues& fields, int segment, double t) {
+  if (sceneJson.empty()) {
+    if (!loop_.submit({Command::Type::Editor})) return {503, kBusy};
+    editorJson_.clear();
+    editorScene_.reset();
+    editor_.reset();
+    return {};
+  }
+  if (!isValidSceneId(sceneId) || sceneId.find_first_of("/\\:") != std::string::npos) return {400, "essa cena não tem um nome de pasta que sirva"};
+
+  std::shared_ptr<const Scene> scene = editorScene_;
+  std::shared_ptr<const PreparedLayer> prepared = editor_;
+  const bool sameDraft = scene && prepared && sceneId == editorId_ && sceneJson == editorJson_;
+  if (!sameDraft || fields != editorFields_) {
+    if (!sameDraft) {
+      try {
+        scene = std::make_shared<const Scene>(parseScene(sceneJson));
+      } catch (const SceneError& e) {
+        return {422, e.what()};
+      }
+    }
+    try {
+      // O que não mudou desde o rascunho anterior aproveita-se: mover um nó não volta a abrir as imagens.
+      prepared = preparer_.prepare(scene, fields, library_.dirOf(sceneId), editor_.get());
+    } catch (const std::exception& e) {
+      return {422, e.what()};
+    }
+  }
+  if (!loop_.submit({Command::Type::Editor, segment, scene, fields, prepared, t})) return {503, kBusy};
+  editorId_ = sceneId;
+  editorJson_.assign(sceneJson);
+  editorFields_ = fields;
+  editorScene_ = scene;
+  editor_ = prepared;
+  return {200, {}, scene->width, scene->height, nodeBoxes(*scene, *prepared)};
 }
 
 PlayoutResult PlayoutDirector::stop(int layer) {

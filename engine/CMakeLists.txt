@@ -26,6 +26,7 @@ target_link_libraries(smartcg-engine PRIVATE smartcg_engine_lib)
 add_executable(smartcg_engine_tests
   tests/main.cpp
   tests/control_server_test.cpp
+  tests/editor_api_test.cpp
   tests/engine_config_test.cpp
   tests/frame_loop_test.cpp
   tests/output_factory_test.cpp

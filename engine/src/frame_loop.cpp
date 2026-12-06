@@ -16,6 +16,7 @@
 #include <condition_variable>
 #include <cstring>
 #include <mutex>
+#include <span>
 #include <thread>
 
 #include "log.h"
@@ -55,7 +56,7 @@ OutputInfo describe(const IOutput& output, bool lost) {
 
 struct FrameLoop::Impl {
   Impl(GpuDevice& g, int w, int h)
-      : gpu(g), width(w), height(h), renderer(g, w, h), cueRenderer(g, w, h), previewPass(g), stack(kLayers), cue(1), feed(g, w, h),
+      : gpu(g), width(w), height(h), renderer(g, w, h), cueRenderer(g, w, h), stageRenderer(g, w, h), previewPass(g), stack(kLayers), cue(1), feed(g, w, h),
         queue(kQueueCapacity), fallback(kRate50) {
     scratch.reserve(kQueueCapacity);
     lastSeen.resize(kLayers);
@@ -68,11 +69,14 @@ struct FrameLoop::Impl {
   // Só do fio de render (depois de start):
   SceneRenderer renderer;
   SceneRenderer cueRenderer;  // a antevisão tem a sua própria composição: nunca toca na do programa
+  SceneRenderer stageRenderer;  // e o palco do editor tem outra
   OutputPass previewPass;
   LayerStack stack;
   LayerStack cue;             // uma só camada, sempre em permanência
   bool cueDirty = true;       // a antevisão mudou e tem de ser desenhada
   bool cueToFeed = false;     // a antevisão desenhada ainda não seguiu para o monitor
+  LayerSlot stage{};          // o palco do editor: uma cena parada no instante pedido
+  bool stageDirty = true, stageToFeed = false;
   MonitorFeed feed;
   Clock::time_point lastProgramCapture{};
   std::vector<Command> scratch;
@@ -113,7 +117,7 @@ struct FrameLoop::Impl {
   std::condition_variable previewDone;
   Preview preview = Preview::Idle;
   int previewWidth = 0, previewHeight = 0;
-  bool previewOfCue = false;  // o pedido é da antevisão e não do programa
+  int previewSource = 0;      // de onde é o pedido: 0 programa, 1 antevisão, 2 palco do editor
   std::vector<std::uint8_t> previewPixels;
   ComPtr<ID3D11Texture2D> previewTarget, previewStaging;
   ComPtr<ID3D11RenderTargetView> previewView;
@@ -218,8 +222,8 @@ void FrameLoop::Impl::servePreview() {
       previewTargetWidth = previewWidth;
       previewTargetHeight = previewHeight;
     }
-    previewPass.render(previewOfCue ? cueRenderer.compositor().result() : renderer.compositor().result(), previewView.Get(), previewWidth,
-                       previewHeight, OutputContent::Preview);
+    Compositor& source = previewSource == 2 ? stageRenderer.compositor() : previewSource == 1 ? cueRenderer.compositor() : renderer.compositor();
+    previewPass.render(source.result(), previewView.Get(), previewWidth, previewHeight, OutputContent::Preview);
     context->CopyResource(previewStaging.Get(), previewTarget.Get());
     preview = Preview::Copying;
     return;
@@ -254,6 +258,10 @@ void FrameLoop::Impl::serveMonitors() {
   if (cueToFeed && !feed.busy(1)) {
     feed.capture(1, cueRenderer.compositor().result());
     cueToFeed = false;
+  }
+  if (stageToFeed && !feed.busy(2)) {
+    feed.capture(2, stageRenderer.compositor().result());
+    stageToFeed = false;
   }
 }
 
@@ -320,13 +328,25 @@ void FrameLoop::Impl::run() {
     const auto frameStart = Clock::now();
     queue.drainInto(scratch);
     for (Command& command : scratch) {
-      if (command.type != Command::Type::Preview) {
+      if (command.type == Command::Type::Preview) {
+        if (command.scene) cue.restore(1, std::move(command.scene), std::move(command.fields), std::move(command.resources));
+        else cue.clear(1);
+        cueDirty = true;
+      } else if (command.type == Command::Type::Editor) {
+        // O palco fica parado no segmento e no instante pedidos; sem cena, vazio.
+        stage = LayerSlot{};
+        if (command.scene) {
+          stage.layer = 1;
+          stage.state = command.layer == 0 ? LayerState::In : command.layer == 2 ? LayerState::Out : LayerState::Hold;
+          stage.t = command.t;
+          stage.scene = std::move(command.scene);
+          stage.fields = std::move(command.fields);
+          stage.resources = std::move(command.resources);
+        }
+        stageDirty = true;
+      } else {
         apply(stack, std::move(command));
-        continue;
       }
-      if (command.scene) cue.restore(1, std::move(command.scene), std::move(command.fields), std::move(command.resources));
-      else cue.clear(1);
-      cueDirty = true;
     }
     scratch.clear();
     // O que foi pedido antes de arrancar (o que estava no ar) fica logo no estado, sem esperar pelo fim do
@@ -337,6 +357,11 @@ void FrameLoop::Impl::run() {
       cueRenderer.render(cue.slots());
       cueDirty = false;
       cueToFeed = true;
+    }
+    if (stageDirty) {
+      stageRenderer.render(std::span<const LayerSlot>(&stage, 1));
+      stageDirty = false;
+      stageToFeed = true;
     }
     gpu.context()->Flush();
     const double ms = std::chrono::duration<double, std::milli>(Clock::now() - frameStart).count();
@@ -473,11 +498,13 @@ bool FrameLoop::deviceLost() const { return impl_->deviceLost; }
 
 std::uint64_t FrameLoop::framesDelivered() const { return impl_->delivered; }
 
-std::vector<std::uint8_t> FrameLoop::programPng(int width) { return png(false, width); }
+std::vector<std::uint8_t> FrameLoop::programPng(int width) { return png(0, width); }
 
-std::vector<std::uint8_t> FrameLoop::previewPng(int width) { return png(true, width); }
+std::vector<std::uint8_t> FrameLoop::previewPng(int width) { return png(1, width); }
 
-std::vector<std::uint8_t> FrameLoop::png(bool ofPreview, int width) {
+std::vector<std::uint8_t> FrameLoop::editorPng(int width) { return png(2, width); }
+
+std::vector<std::uint8_t> FrameLoop::png(int source, int width) {
   Impl& s = *impl_;
   const int w = std::clamp(width, 64, s.width);
   const int h = std::max(1, static_cast<int>(std::lround(static_cast<double>(w) * s.height / s.width)));
@@ -489,7 +516,7 @@ std::vector<std::uint8_t> FrameLoop::png(bool ofPreview, int width) {
     if (!s.running) return {};
     s.previewWidth = w;
     s.previewHeight = h;
-    s.previewOfCue = ofPreview;
+    s.previewSource = source;
     s.preview = Impl::Preview::Requested;
     const bool done = s.previewDone.wait_for(lock, std::chrono::seconds(1), [&] { return s.preview == Impl::Preview::Ready || !s.running; });
     if (done && s.preview == Impl::Preview::Ready) pixels = s.previewPixels;

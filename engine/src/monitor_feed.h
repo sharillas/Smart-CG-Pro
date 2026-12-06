@@ -9,12 +9,12 @@
 namespace smartcg {
 
 // As imagens que o Studio mostra nos monitores, numa zona de memória partilhada (ver core/monitor_frame.h):
-// a 0 é o Programa e a 1 é a Antevisão, reduzidas e em BGRA premultiplied, com alfa.
+// a 0 é o Programa, a 1 a Antevisão e a 2 o palco do editor, reduzidas e em BGRA premultiplied, com alfa.
 // Tudo é criado no construtor. capture e collect usam-se só do fio de render: não esperam pela gráfica
 // (desenha-se num frame e lê-se num dos seguintes) e não alocam memória.
 class MonitorFeed {
  public:
-  static constexpr int kImages = 2;
+  static constexpr int kImages = 3;
   static constexpr int kMaxWidth = 960;
 
   MonitorFeed(GpuDevice& gpu, int compositionWidth, int compositionHeight);

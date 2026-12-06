@@ -78,7 +78,7 @@ struct MonitorZone {
   std::size_t bytes = 0;
   MonitorLayout layout{};
   std::vector<std::uint8_t> pixels;
-  std::uint64_t frames[2] = {0, 0};
+  std::uint64_t frames[3] = {0, 0, 0};
 
   explicit MonitorZone(const std::string& name) {
     const std::wstring wide(name.begin(), name.end());
@@ -366,7 +366,7 @@ TEST_CASE("o Programa e a Antevisão chegam à zona de memória dos monitores, c
   REQUIRE_FALSE(status.monitorsName.empty());
   CHECK(status.monitorsWidth == 960); CHECK(status.monitorsHeight == 540);
   MonitorZone zone(status.monitorsName);
-  REQUIRE(zone.layout.width == 960); CHECK(zone.layout.height == 540); CHECK(zone.layout.images == 2);
+  REQUIRE(zone.layout.width == 960); CHECK(zone.layout.height == 540); CHECK(zone.layout.images == 3);
 
   // Sem nada no ar nem na antevisão, as duas imagens chegam vazias.
   int program = -1, preview = -1;
@@ -403,5 +403,41 @@ TEST_CASE("com os monitores a serem alimentados o ciclo mantém o ritmo e não p
   CHECK(images <= 45);          // e não mais: não se lê a gráfica a cada frame
   CHECK(status.fps > 40);
   CHECK(status.framesDropped == 0);
+  loop.stop();
+}
+
+TEST_CASE("o palco do editor é um terceiro grafismo: não aparece no programa, na antevisão, no estado nem no diário") {
+  TempWorkspace ws; ws.copyExample(); auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
+  loop.setOutputs(single(std::make_unique<NullOutput>(kRate50))); loop.start();
+  REQUIRE(waitUntil([&] { return loop.status().fps > 40; }, 2.0));
+  const auto emptyProgram = loop.programPng(480), emptyPreview = loop.previewPng(480), emptyStage = loop.editorPng(480);
+  MonitorZone zone(loop.status().monitorsName);
+  int stage = -1;
+  REQUIRE(waitUntil([&] { stage = zone.painted(2); return stage >= 0; }, 2.0));
+  CHECK(stage == 0);
+
+  LayerPreparer preparer(gpu);
+  REQUIRE(loop.submit({Command::Type::Editor, 1, exampleScene(), {}, ready(preparer, {}), 0.0}));
+  REQUIRE(waitUntil([&] { return loop.editorPng(480) != emptyStage; }, 2.0));
+  const auto hold = loop.editorPng(480);
+  CHECK(loop.programPng(480) == emptyProgram); CHECK(loop.previewPng(480) == emptyPreview);
+  CHECK(loop.status().layers.empty()); CHECK(parseJournal(loop.journal()).empty());
+  REQUIRE(waitUntil([&] { const int n = zone.painted(2); return n > 1000; }, 2.0));
+
+  // O instante pedido é o que se vê: a meio da entrada é diferente da permanência, e fica parado.
+  REQUIRE(loop.submit({Command::Type::Editor, 0, exampleScene(), {}, ready(preparer, {}), 0.2}));
+  REQUIRE(waitUntil([&] { const auto png = loop.editorPng(480); return png != hold && png != emptyStage; }, 2.0));
+  const auto mid = loop.editorPng(480);
+  std::this_thread::sleep_for(std::chrono::milliseconds(200));
+  CHECK(loop.editorPng(480) == mid);
+  // No princípio da entrada o oráculo ainda não se vê (opacidade 0).
+  REQUIRE(loop.submit({Command::Type::Editor, 0, exampleScene(), {}, ready(preparer, {}), 0.0}));
+  REQUIRE(waitUntil([&] { return loop.editorPng(480) == emptyStage; }, 2.0));
+  // Sem cena: palco vazio.
+  REQUIRE(loop.submit({Command::Type::Editor, 1, exampleScene(), {}, ready(preparer, {}), 0.0}));
+  REQUIRE(waitUntil([&] { return loop.editorPng(480) == hold; }, 2.0));
+  REQUIRE(loop.submit({Command::Type::Editor}));
+  REQUIRE(waitUntil([&] { return loop.editorPng(480) == emptyStage; }, 2.0));
   loop.stop();
 }

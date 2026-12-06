@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 
 #include <smartcg/core/layers.h>
 #include <smartcg/render/image_loader.h>
@@ -24,6 +25,15 @@ struct PreparedLayer : LayerResources {
   std::shared_ptr<const Scene> scene;
   std::vector<Item> items;
   std::map<std::string, Texture> images;  // por ficheiro
+
+  // De onde vieram as imagens e como estavam os ficheiros: é o que deixa reaproveitá-las noutra versão da cena.
+  struct FileStamp {
+    std::filesystem::file_time_type time{};
+    std::uintmax_t size = 0;
+    bool operator==(const FileStamp&) const = default;
+  };
+  std::filesystem::path dir;
+  std::map<std::string, FileStamp> stamps;
 };
 
 // Faz o trabalho pesado de pôr uma cena pronta a desenhar: abre as imagens e desenha os textos.
@@ -32,7 +42,10 @@ class LayerPreparer {
  public:
   explicit LayerPreparer(GpuDevice& gpu);  // lança std::runtime_error
 
-  // `previous` (ou nullptr) é o que a camada tinha: se a cena for a mesma, as texturas que não mudam são reaproveitadas.
+  // `previous` (ou nullptr) é o que a camada tinha: as texturas que não mudam são reaproveitadas.
+  // Se a cena for a mesma, um texto igual e todas as imagens. Se for outra versão da cena na mesma pasta (é o
+  // caso do editor, que manda a cena inteira a cada alteração), os textos iguais com a mesma letra e as
+  // imagens cujo ficheiro não mudou.
   // Lança ImageError ou std::runtime_error; nesse caso não fica nada a meio.
   std::shared_ptr<const PreparedLayer> prepare(std::shared_ptr<const Scene> scene, const FieldValues& fields,
                                                const std::filesystem::path& sceneDir, const PreparedLayer* previous);

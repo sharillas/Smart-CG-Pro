@@ -199,3 +199,65 @@ TEST_CASE("pôr no ar o que está na antevisão não deixa a antevisão sem imag
   REQUIRE(waitUntil([&] { return rig.loop->status().layers.empty(); }, 3.0));
   CHECK(rig.loop->previewPng(480) == ana);
 }
+
+namespace {
+// O oráculo de exemplo, como o editor o mandaria, com o nome noutra posição.
+std::string draft(int x, const std::string& extra = "") {
+  return R"j({"format":"smartcg.scene","version":1,"id":"oraculo-de-exemplo","name":"Rascunho","width":1920,"height":1080,
+    "fields":[{"id":"f0","title":"Nome","default":"Maria"}],
+    "nodes":[{"id":"barra","kind":"rect","x":120,"y":820,"width":1100,"height":170,"fill":"#12355B"},
+             {"id":"nome","kind":"text","x":)j" + std::to_string(x) + R"j(,"y":845,"field":"f0","text":"Maria","fontSize":64})j" + extra + "]}";
+}
+}  // namespace
+
+TEST_CASE("o editor mostra um rascunho no palco e devolve a caixa de cada nó") {
+  Rig rig;
+  const auto emptyStage = rig.loop->editorPng(480), emptyProgram = rig.loop->programPng(480), emptyPreview = rig.loop->previewPng(480);
+  const EditorResult r = rig.director->editor("oraculo-de-exemplo", draft(170), {}, 1, 0);
+  REQUIRE(r.status == 200);
+  CHECK(r.width == 1920); CHECK(r.height == 1080);
+  REQUIRE(r.boxes.size() == 2);
+  CHECK(r.boxes[0].id == "barra"); CHECK(r.boxes[0].x == 120); CHECK(r.boxes[0].width == 1100);
+  CHECK(r.boxes[1].id == "nome"); CHECK(r.boxes[1].width > 100); CHECK(r.boxes[1].height > 40); CHECK(r.boxes[1].x <= 170);
+  REQUIRE(waitUntil([&] { return rig.loop->editorPng(480) != emptyStage; }, 3.0));
+  CHECK(rig.loop->programPng(480) == emptyProgram); CHECK(rig.loop->previewPng(480) == emptyPreview);
+  CHECK(rig.loop->status().layers.empty());
+
+  // Mover o nó muda a caixa e a imagem; os campos também contam.
+  const auto first = rig.loop->editorPng(480);
+  const EditorResult moved = rig.director->editor("oraculo-de-exemplo", draft(600), {}, 1, 0);
+  CHECK(moved.boxes[1].x > r.boxes[1].x + 400);
+  REQUIRE(waitUntil([&] { return rig.loop->editorPng(480) != first; }, 3.0));
+  const EditorResult named = rig.director->editor("oraculo-de-exemplo", draft(600), {{"f0", "Um nome bastante mais comprido"}}, 1, 0);
+  CHECK(named.boxes[1].width > moved.boxes[1].width);
+}
+
+TEST_CASE("um rascunho com erros é recusado com o motivo e o palco fica como estava") {
+  Rig rig;
+  REQUIRE(rig.director->editor("oraculo-de-exemplo", draft(170), {}, 1, 0).status == 200);
+  std::this_thread::sleep_for(150ms);
+  const auto good = rig.loop->editorPng(480);
+  const EditorResult broken = rig.director->editor("oraculo-de-exemplo", "{ isto não é json", {}, 1, 0);
+  CHECK(broken.status == 422); CHECK_FALSE(broken.error.empty());
+  const EditorResult badKind = rig.director->editor("oraculo-de-exemplo", draft(170, R"(,{"id":"x","kind":"triângulo"})"), {}, 1, 0);
+  CHECK(badKind.status == 422); CHECK(badKind.error.find("kind") != std::string::npos);
+  const EditorResult noImage = rig.director->editor("oraculo-de-exemplo", draft(170, R"(,{"id":"x","kind":"image","file":"assets/falta.png"})"), {}, 1, 0);
+  CHECK(noImage.status == 422);
+  CHECK(rig.director->editor("../fora", draft(170), {}, 1, 0).status == 400);
+  CHECK(rig.director->editor("a/b", draft(170), {}, 1, 0).status == 400);
+  std::this_thread::sleep_for(150ms);
+  CHECK(rig.loop->editorPng(480) == good);
+  // Depois de um erro continua a aceitar rascunhos bons, e um pedido vazio esvazia o palco.
+  CHECK(rig.director->editor("oraculo-de-exemplo", draft(300), {}, 1, 0).status == 200);
+  REQUIRE(waitUntil([&] { return rig.loop->editorPng(480) != good; }, 3.0));
+  CHECK(rig.director->editor({}, {}, {}, 1, 0).status == 200);
+}
+
+TEST_CASE("o mesmo rascunho noutro instante não volta a ser preparado") {
+  Rig rig;
+  const std::string scene = draft(170);
+  REQUIRE(rig.director->editor("oraculo-de-exemplo", scene, {}, 1, 0).status == 200);
+  QElapsedTimer timer; timer.start();
+  for (int i = 0; i < 50; i++) REQUIRE(rig.director->editor("oraculo-de-exemplo", scene, {}, 0, i * 0.01).status == 200);
+  CHECK(timer.elapsed() < 500);   // 50 instantes de uma animação: nada de desenhar texto 50 vezes
+}
