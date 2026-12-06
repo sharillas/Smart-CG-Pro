@@ -17,7 +17,8 @@ struct StageBox {
 };
 
 // O palco do editor: a imagem que o motor desenha, com a seleção por cima. Clicar escolhe o nó de cima,
-// arrastar move-o, as pegas redimensionam, as setas movem 1 px (10 com Shift).
+// arrastar move-o (o escolhido arrasta-se mesmo tapado por outro), as pegas redimensionam, as setas movem
+// 1 px (10 com Shift).
 // O palco não muda a cena: avisa do que o utilizador fez, em coordenadas da cena, e quem o usa decide.
 class StageView : public MonitorView {
   Q_OBJECT
@@ -60,6 +61,7 @@ class StageView : public MonitorView {
   QSize sceneSize_{1920, 1080};
   QList<StageBox> boxes_;
   QString selected_, dragging_;
+  QString clickOnRelease_;  // o elemento de cima, a escolher se o botão for largado sem arrastar
   int handle_ = None;
   QPointF pressScene_;
   QRectF pressBox_;

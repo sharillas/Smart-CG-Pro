@@ -6,6 +6,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QList>
+#include <QMap>
 #include <QTest>
 #include <QWebSocket>
 #include <QWebSocketServer>
@@ -31,7 +32,13 @@ class FakeEngine {
         failStatus_ = 0;
         return smartcg::HttpReply{status, "application/json", failBody_};
       }
-      if (lastPath_ == QLatin1String("/api/scenes")) return smartcg::HttpReply{200, "application/json", scenesBody_};
+      if (lastPath_ == QLatin1String("/api/scenes")) return smartcg::HttpReply{200, "application/json", request.method == "GET" ? scenesBody_ : scenesReply_};
+      if (lastPath_ == QLatin1String("/api/scene")) {
+        const QString id = QString::fromStdString(smartcg::httpQueryValue(request.query, "id"));
+        if (!sceneTexts_.contains(id)) return smartcg::HttpReply{404, "application/json", R"({"error":"essa cena não existe"})"};
+        return smartcg::HttpReply{200, "application/json", sceneTexts_.value(id)};
+      }
+      if (lastPath_ == QLatin1String("/api/editor")) return smartcg::HttpReply{200, "application/json", editorReply_};
       if (lastPath_ == QLatin1String("/api/rundown")) return smartcg::HttpReply{200, "application/json", request.method == "GET" ? rundownBody_ : rundownReply_};
       if (lastPath_ == QLatin1String("/api/projects")) return smartcg::HttpReply{200, "application/json", request.method == "GET" ? projectsBody_ : projectsReply_};
       if (lastPath_ == QLatin1String("/api/displays"))
@@ -75,6 +82,10 @@ class FakeEngine {
   // O que o motor a fingir responde em GET /api/scenes, /api/rundown e /api/projects, e aos POST dos dois últimos.
   void setScenes(const QByteArray& json) { scenesBody_ = json; }
   void setRundown(const QByteArray& json) { rundownBody_ = json; }
+  // O editor: o que GET /api/scene?id=… devolve para cada cena, e as respostas a POST /api/scenes e /api/editor.
+  void setSceneText(const QString& id, const QByteArray& json) { sceneTexts_.insert(id, json); }
+  void setScenesReply(const QByteArray& json) { scenesReply_ = json; }
+  void setEditorReply(const QByteArray& json) { editorReply_ = json; }
   void setRundownReply(const QByteArray& json) { rundownReply_ = json; }
   void setProjects(const QByteArray& json) { projectsBody_ = json; }
   void setProjectsReply(const QByteArray& json) { projectsReply_ = json; }
@@ -116,6 +127,9 @@ class FakeEngine {
   QByteArray sdiBody_ = R"({"available":false,"reason":"driver-missing","devices":[]})";
   QByteArray outputsBody_ = R"({"outputs":[]})";
   QByteArray scenesBody_ = R"({"scenes":[{"id":"oraculo","name":"Oráculo","defaultLayer":10,"fields":[]}]})";
+  QByteArray scenesReply_ = R"({"ok":true,"id":"nova"})";
+  QByteArray editorReply_ = R"({"ok":true,"width":1920,"height":1080,"nodes":[]})";
+  QMap<QString, QByteArray> sceneTexts_;
   QByteArray rundownBody_ = R"({"items":[],"cursor":"","lastTaken":"","onAir":[],"canUndo":false,"previewError":""})";
   QByteArray rundownReply_ = R"({"ok":true,"item":"i9"})";
   QByteArray projectsBody_ = R"({"projects":[],"open":{"project":"","rundown":""}})";

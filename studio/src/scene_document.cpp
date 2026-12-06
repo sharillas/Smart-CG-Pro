@@ -31,10 +31,10 @@ void SceneDocument::load(const QString& id, const QJsonObject& scene) {
 
 void SceneDocument::close() { load(QString(), QJsonObject()); }
 
-void SceneDocument::markSaved() {
+void SceneDocument::markSaved(const QJsonObject& saved) {
   const bool was = dirty();
-  saved_ = scene_;
-  if (was) Q_EMIT dirtyChanged(false);
+  saved_ = saved;
+  if (dirty() != was) Q_EMIT dirtyChanged(dirty());
 }
 
 void SceneDocument::afterChange(bool wasDirty) {

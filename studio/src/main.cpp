@@ -1,11 +1,13 @@
 // smartcg: o Studio do Smart CG Pro, a janela do operador.
 //
-//   smartcg.exe [--workspace <pasta>] [--port <n>] [--screenshot <ficheiro.png> [--page operar|saidas|sistema]]
+//   smartcg.exe [--workspace <pasta>] [--port <n>] [--screenshot <ficheiro.png> [--page operar|editor|saidas|sistema] [--scene <id>]]
 
 #include <QApplication>
 #include <QElapsedTimer>
 #include <QIcon>
+#include <QJsonArray>
 
+#include "editor_page.h"
 #include "engine_client.h"
 #include "engine_launcher.h"
 #include "main_window.h"
@@ -66,6 +68,14 @@ int main(int argc, char** argv) {
     window.setShutdownOnClose(false);
     window.showPage(option(args, QStringLiteral("--page")));
     const bool connected = waitFor([&] { return !client.state().isEmpty(); }, 15000);
+    // Para a página do editor: abre esta cena e escolhe o primeiro elemento, para se ver a seleção e as propriedades.
+    const QString scene = option(args, QStringLiteral("--scene"));
+    if (connected && !scene.isEmpty()) {
+      window.editor()->openScene(scene);
+      waitFor([&] { return window.editor()->document()->isOpen(); }, 3000);
+      const QJsonArray nodes = window.editor()->document()->nodes();
+      if (!nodes.isEmpty()) window.editor()->document()->select(nodes.last().toObject().value(QStringLiteral("id")).toString());
+    }
     waitFor([] { return false; }, 1200);  // tempo para as listas e o monitor de Programa chegarem
     const bool saved = window.grab().save(screenshot, "PNG");
     if (launcher.launched()) {

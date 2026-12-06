@@ -9,13 +9,16 @@
 
 #include "engine_client.h"
 
-// A janela do Studio: barra lateral (Operar, Saídas, Sistema) e o estado do motor.
+class EditorPage;
+
+// A janela do Studio: barra lateral (Operar, Editor, Saídas, Sistema) e o estado do motor.
 class MainWindow : public QWidget {
   Q_OBJECT
  public:
   MainWindow(EngineClient* client, const QString& workspace, QWidget* parent = nullptr);
 
-  void showPage(const QString& name);          // "operar" "saidas" "sistema"
+  void showPage(const QString& name);          // "operar" "editor" "saidas" "sistema"
+  EditorPage* editor() { return editor_; }
   void showNotice(const QString& message);     // aviso em baixo, que desaparece sozinho
   void setShutdownOnClose(bool shutdown) { shutdownOnClose_ = shutdown; }
 
@@ -27,6 +30,8 @@ class MainWindow : public QWidget {
   void showPageAt(int index);
 
   EngineClient* client_;
+  EditorPage* editor_ = nullptr;
+  QPushButton* editorButton_ = nullptr;
   QStackedWidget* pages_;
   QList<QPushButton*> navigation_;
   QLabel *engineDot_, *engineText_, *notice_;

@@ -44,4 +44,6 @@ if(NOT SMARTCG_CORE_ONLY)
     -Engine $<TARGET_FILE:smartcg-engine> -Guard $<TARGET_FILE:smartcg-guard> -Exemplos ${CMAKE_SOURCE_DIR}/exemplos)
   add_test(NAME e2e_alinhamento COMMAND ${_powershell} ${CMAKE_SOURCE_DIR}/tests/e2e/alinhamento.ps1
     -Engine $<TARGET_FILE:smartcg-engine> -Guard $<TARGET_FILE:smartcg-guard> -Exemplos ${CMAKE_SOURCE_DIR}/exemplos)
+  add_test(NAME e2e_editor COMMAND ${_powershell} ${CMAKE_SOURCE_DIR}/tests/e2e/editor.ps1
+    -Engine $<TARGET_FILE:smartcg-engine> -Exemplos ${CMAKE_SOURCE_DIR}/exemplos)
 endif()

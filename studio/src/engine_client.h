@@ -37,6 +37,19 @@ class EngineClient : public QObject {
   void requestRundown();
   void requestProjects();
 
+  // O editor de cenas.
+  // Lê uma cena tal como está gravada (GET /api/scene). Uma cena que não exista sai por requestFailed.
+  void requestScene(const QString& id, Reply onDone);
+  // Criar, gravar, duplicar e apagar cenas (POST /api/scenes): vai na mesma fila dos outros pedidos.
+  void sceneCommand(const QJsonObject& body, Reply onDone = {});
+  // Mostra um rascunho no palco (POST /api/editor). Só segue um pedido de cada vez: se chegarem vários
+  // enquanto o motor responde, só o último conta, que é o que interessa a quem está a arrastar um elemento.
+  // Uma cena recusada não vai para os avisos: `onRefused` recebe o motivo, para o editor o mostrar no sítio.
+  using Refusal = std::function<void(const QString&)>;
+  void editorShow(const QJsonObject& body, Reply onDone = {}, Refusal onRefused = {});
+  void editorClear();
+  bool editorIdle() const { return !editorBusy_ && !editorNext_.waiting; }  // nenhum rascunho à espera de resposta
+
   void play(const QString& scene, int layer, const QMap<QString, QString>& fields);  // layer 0 = a da cena
   void stop(int layer);
   void clearAll();
@@ -68,6 +81,7 @@ class EngineClient : public QObject {
   void setConnected(bool connected);
   void openSocket();
   void sendNext();
+  void sendEditor();
   void acceptRundown(const QJsonObject& rundown);
 
   struct Queued {
@@ -77,6 +91,15 @@ class EngineClient : public QObject {
   };
   QList<Queued> queue_;
   bool sending_ = false;
+
+  struct EditorRequest {
+    QJsonObject body;
+    Reply onDone;
+    Refusal onRefused;
+    bool waiting = false;
+  };
+  EditorRequest editorNext_;  // o rascunho que segue quando o motor responder ao anterior
+  bool editorBusy_ = false;
 
   int port_;
   QNetworkAccessManager http_;

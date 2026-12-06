@@ -21,7 +21,8 @@ class SceneDocument : public QObject {
   QJsonObject scene() const { return scene_; }
 
   bool dirty() const { return scene_ != saved_; }  // diferente do que está gravado
-  void markSaved();
+  void markSaved() { markSaved(scene_); }
+  void markSaved(const QJsonObject& saved);  // o que ficou gravado (pode já não ser o que está aberto)
 
   // Cada alteração é um passo de anular. Entre beginGroup e endGroup tudo conta como um só (um arrasto no
   // palco são muitas alterações e um passo).

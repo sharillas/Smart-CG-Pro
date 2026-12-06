@@ -9,6 +9,7 @@
 #include <QPixmap>
 #include <QPushButton>
 
+#include "editor_page.h"
 #include "operate_page.h"
 #include "outputs_page.h"
 #include "projects_dialog.h"
@@ -55,7 +56,13 @@ MainWindow::MainWindow(EngineClient* client, const QString& workspace, QWidget* 
     ProjectsDialog dialog(client_, this);
     dialog.exec();
   });
+  editor_ = new EditorPage(client_, workspace);
   addPage(QStringLiteral("Operar"), operate);
+  addPage(QStringLiteral("Editor"), editor_);
+  editorButton_ = navigation_.last();
+  // O que se desenhou e ainda não se gravou fica à espera na página: o botão diz que há lá trabalho por gravar.
+  connect(editor_, &EditorPage::unsavedChanged, this, [this](bool unsaved) { editorButton_->setText(unsaved ? QStringLiteral("Editor  •") : QStringLiteral("Editor")); });
+  connect(editor_, &EditorPage::notice, this, [this](const QString& message) { showNotice(message); });
   addPage(QStringLiteral("Saídas"), outputs);
   addPage(QStringLiteral("Sistema"), new SystemPage(client_, workspace));
   showPageAt(0);
@@ -111,7 +118,7 @@ void MainWindow::showEngine() {
 }
 
 void MainWindow::showPage(const QString& name) {
-  const int index = name == QLatin1String("saidas") ? 1 : name == QLatin1String("sistema") ? 2 : 0;
+  const int index = name == QLatin1String("editor") ? 1 : name == QLatin1String("saidas") ? 2 : name == QLatin1String("sistema") ? 3 : 0;
   showPageAt(index);
 }
 
@@ -131,6 +138,12 @@ void MainWindow::showNotice(const QString& message) {
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
+  // Uma cena com alterações por gravar: gravar, deitar fora ou ficar.
+  if (shutdownOnClose_ && !editor_->confirmClose()) {
+    showPageAt(1);
+    event->ignore();
+    return;
+  }
   if (!shutdownOnClose_ || !client_->connected()) {
     event->accept();
     return;

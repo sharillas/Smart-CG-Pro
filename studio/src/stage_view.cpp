@@ -109,11 +109,16 @@ void StageView::mousePressEvent(QMouseEvent* event) {
   setFocus();
   const QPointF at = event->position();
   handle_ = handleAt(at);
-  QString id = handle_ != None ? selected_ : nodeAt(at);
-  // Clicar dentro do nó escolhido continua a ser nele, mesmo que haja outro por cima: é o que deixa arrastar
-  // um nó que ficou tapado.
+  const QString top = nodeAt(at);
+  QString id = handle_ != None ? selected_ : top;
+  // Carregar dentro do elemento escolhido pega nele, mesmo que haja outro por cima: é o que deixa arrastar um
+  // elemento que ficou tapado. Se afinal for só um clique, sem arrastar, escolhe-se o de cima ao largar.
+  clickOnRelease_.clear();
   const StageBox* chosen = box(selected_);
-  if (handle_ == None && chosen && chosen->visible && chosen->rect.contains(toScene(at))) id = selected_;
+  if (handle_ == None && chosen && chosen->visible && chosen->rect.contains(toScene(at)) && top != selected_) {
+    id = selected_;
+    clickOnRelease_ = top;
+  }
   Q_EMIT nodeClicked(id);
   const StageBox* pressed = box(id);
   if (!pressed) {
@@ -161,6 +166,8 @@ void StageView::mouseMoveEvent(QMouseEvent* event) {
 void StageView::mouseReleaseEvent(QMouseEvent* event) {
   if (event->button() != Qt::LeftButton) return;
   if (moving_) Q_EMIT dragFinished(dragging_);
+  else if (!clickOnRelease_.isEmpty()) Q_EMIT nodeClicked(clickOnRelease_);
+  clickOnRelease_.clear();
   dragging_.clear();
   handle_ = None;
   moving_ = false;

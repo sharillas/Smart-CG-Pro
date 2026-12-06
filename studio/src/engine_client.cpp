@@ -181,3 +181,42 @@ void EngineClient::sendNext() {
     if (!sending_ && queue_.isEmpty()) Q_EMIT commandsIdle();
   });
 }
+
+void EngineClient::requestScene(const QString& id, Reply onDone) {
+  watch(send(QStringLiteral("/api/scene?id=%1").arg(QString::fromLatin1(QUrl::toPercentEncoding(id))), nullptr), [onDone = std::move(onDone)](const QByteArray& body) {
+    if (onDone) onDone(QJsonDocument::fromJson(body).object());
+  });
+}
+
+void EngineClient::sceneCommand(const QJsonObject& body, Reply onDone) {
+  queue_.append({QStringLiteral("/api/scenes"), body, std::move(onDone)});
+  sendNext();
+}
+
+void EngineClient::editorShow(const QJsonObject& body, Reply onDone, Refusal onRefused) {
+  editorNext_ = {body, std::move(onDone), std::move(onRefused), true};
+  sendEditor();
+}
+
+void EngineClient::editorClear() { editorShow(QJsonObject{{"command", "clear"}}); }
+
+void EngineClient::sendEditor() {
+  if (editorBusy_ || !editorNext_.waiting) return;
+  editorBusy_ = true;
+  const EditorRequest request = std::move(editorNext_);
+  editorNext_ = {};
+  QNetworkReply* reply = send(QStringLiteral("/api/editor"), &request.body);
+  connect(reply, &QNetworkReply::finished, this, [this, reply, request] {
+    reply->deleteLater();
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QJsonObject body = QJsonDocument::fromJson(reply->readAll()).object();
+    editorBusy_ = false;
+    if (status >= 200 && status < 300) {
+      if (request.onDone) request.onDone(body);
+    } else if (request.onRefused) {
+      const QString reason = body.value(QStringLiteral("error")).toString();
+      request.onRefused(status == 0 ? QStringLiteral("O motor não respondeu.") : reason.isEmpty() ? QStringLiteral("O motor recusou a cena (código %1).").arg(status) : reason);
+    }
+    sendEditor();
+  });
+}

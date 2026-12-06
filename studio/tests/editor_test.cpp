@@ -1,5 +1,14 @@
 #include <QApplication>
+#include <QComboBox>
+#include <QDoubleSpinBox>
 #include <QFile>
+#include <QImage>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QTemporaryDir>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -11,6 +20,10 @@
 #include <smartcg/core/scene_json.h>
 
 #include "animation_presets.h"
+#include "editor_page.h"
+#include "engine_client.h"
+#include "fake_engine.h"
+#include "run_tests.h"
 #include "scene_document.h"
 #include "stage_view.h"
 
@@ -575,8 +588,26 @@ class StageViewTest : public QObject {
     view.setSelected(QStringLiteral("barra"));
     QSignalSpy clicked(&view, &StageView::nodeClicked), moved(&view, &StageView::moved);
     drag(view, QPointF(100, 430), QPointF(120, 430));  // por cima do nome, mas a barra é que está escolhida
+    QCOMPARE(clicked.size(), 1);  // arrastou: o de cima não chega a ser escolhido
     QCOMPARE(clicked[0][0].toString(), QStringLiteral("barra"));
     QCOMPARE(moved.last()[0].toString(), QStringLiteral("barra"));
+  }
+
+  void umCliqueSemArrastarNumElementoPorCimaDoEscolhidoEscolheO() {
+    StageView view;
+    setUp(view);
+    view.setSelected(QStringLiteral("barra"));
+    QSignalSpy clicked(&view, &StageView::nodeClicked), started(&view, &StageView::dragStarted);
+    mouse(view, QEvent::MouseButtonPress, QPointF(100, 430));  // por cima do nome, dentro da barra escolhida
+    mouse(view, QEvent::MouseButtonRelease, QPointF(100, 430));
+    QCOMPARE(clicked.last()[0].toString(), QStringLiteral("nome"));
+    QCOMPARE(started.size(), 0);
+    // Num sítio da barra sem nada por cima, o clique não muda nada.
+    clicked.clear();
+    mouse(view, QEvent::MouseButtonPress, QPointF(500, 480));
+    mouse(view, QEvent::MouseButtonRelease, QPointF(500, 480));
+    QCOMPARE(clicked.size(), 1);
+    QCOMPARE(clicked[0][0].toString(), QStringLiteral("barra"));
   }
 
   void asSetasMovemUmPixelEDezComShift() {
@@ -604,12 +635,807 @@ class StageViewTest : public QObject {
   }
 };
 
+
+namespace {
+
+const char* kEditorScenes = R"j({"scenes":[
+  {"id":"oraculo","name":"Oráculo","defaultLayer":10,"width":1920,"height":1080,"fields":[]},
+  {"id":"marcador","name":"Marcador","defaultLayer":12,"width":1920,"height":1080,"fields":[]}]})j";
+
+// As caixas que o motor a fingir devolve para a cena dos testes.
+const char* kBoxes = R"j({"ok":true,"width":1920,"height":1080,"nodes":[
+  {"id":"barra","x":120,"y":820,"width":1100,"height":170},
+  {"id":"nome","x":170,"y":850,"width":300,"height":60},
+  {"id":"cargo","x":172,"y":930,"width":200,"height":36}]})j";
+
+QByteArray sceneText(const QString& id, const QString& name, QJsonObject scene = plainScene()) {
+  scene.insert(QStringLiteral("id"), id);
+  scene.insert(QStringLiteral("name"), name);
+  return QJsonDocument(scene).toJson(QJsonDocument::Compact);
+}
+
+struct EditorRig {
+  QTemporaryDir dir;
+  FakeEngine fake;
+  EngineClient client;
+  EditorPage page;
+  const QString kEditor = QStringLiteral("/api/editor"), kScenes = QStringLiteral("/api/scenes");
+  // As respostas às caixas de diálogo, e o que foi perguntado.
+  QStringList asked, notices;
+  EditorPage::Unsaved answer = EditorPage::Unsaved::Cancel;
+  QString nameToGive;
+  bool confirmAnswer = true;
+
+  EditorRig() : client(fake.port()), page(&client, dir.path()) {
+    fake.setScenes(kEditorScenes);
+    fake.setSceneText(QStringLiteral("oraculo"), sceneText(QStringLiteral("oraculo"), QStringLiteral("Oráculo")));
+    fake.setSceneText(QStringLiteral("marcador"), sceneText(QStringLiteral("marcador"), QStringLiteral("Marcador")));
+    fake.setEditorReply(kBoxes);
+    page.askName = [this](const QString&, const QString&, const QString&) { return nameToGive; };
+    page.confirm = [this](const QString& question) {
+      asked.append(question);
+      return confirmAnswer;
+    };
+    page.askUnsaved = [this](const QString& name) {
+      asked.append(name);
+      return answer;
+    };
+    page.askImageFile = [] { return QString(); };
+    QObject::connect(&page, &EditorPage::notice, &page, [this](const QString& message) { notices.append(message); });
+    page.resize(1500, 900);
+    page.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&page));
+    QTRY_VERIFY(client.connected());
+    QTRY_COMPARE(sceneList()->count(), 2);
+    settle();
+    fake.clearPosts();
+  }
+
+  // Espera que tudo o que foi pedido ao motor tenha tido resposta.
+  void settle() {
+    QTRY_VERIFY(client.pendingCommands() == 0 && client.editorIdle());
+    QCoreApplication::processEvents();
+  }
+  void open(const QString& id = QStringLiteral("oraculo")) {
+    page.openScene(id);
+    QTRY_COMPARE(page.document()->id(), id);
+    QTRY_COMPARE(stage()->nodeAt(center("barra")), QStringLiteral("barra"));  // as caixas já chegaram
+    settle();
+  }
+  SceneDocument* document() { return page.document(); }
+  template <class T>
+  T* find(const char* name) {
+    return page.findChild<T*>(QString::fromLatin1(name));
+  }
+  QPushButton* button(const char* name) { return find<QPushButton>(name); }
+  QListWidget* sceneList() { return find<QListWidget>("sceneList"); }
+  QListWidget* layers() { return find<QListWidget>("layers"); }
+  StageView* stage() { return find<StageView>("stage"); }
+  // O centro, no ecrã, da caixa que o motor a fingir dá a este elemento.
+  QPointF center(const char* id) {
+    for (const auto& entry : QJsonDocument::fromJson(kBoxes).object().value(QStringLiteral("nodes")).toArray()) {
+      const QJsonObject box = entry.toObject();
+      if (box.value(QStringLiteral("id")).toString() != QLatin1String(id)) continue;
+      return stage()->toWidget(QRectF(box.value(QStringLiteral("x")).toDouble(), box.value(QStringLiteral("y")).toDouble(), box.value(QStringLiteral("width")).toDouble(), box.value(QStringLiteral("height")).toDouble())).center();
+    }
+    return {};
+  }
+  QList<QJsonObject> shows() const {
+    QList<QJsonObject> bodies;
+    for (const QJsonObject& body : fake.posts(kEditor))
+      if (body.value(QStringLiteral("command")).toString() == QLatin1String("show")) bodies.append(body);
+    return bodies;
+  }
+  // O elemento tal como seguiu no último rascunho enviado ao motor.
+  QJsonObject shown(const char* id) const {
+    const QList<QJsonObject> all = shows();
+    if (all.isEmpty()) return {};
+    for (const auto& entry : all.last().value(QStringLiteral("scene")).toObject().value(QStringLiteral("nodes")).toArray())
+      if (entry.toObject().value(QStringLiteral("id")).toString() == QLatin1String(id)) return entry.toObject();
+    return {};
+  }
+  QStringList sceneCommands() const {
+    QStringList names;
+    for (const QJsonObject& body : fake.posts(kScenes)) names.append(body.value(QStringLiteral("command")).toString());
+    return names;
+  }
+  void type(const char* name, const QString& text) {
+    auto* edit = find<QLineEdit>(name);
+    QVERIFY2(edit, name);
+    edit->setText(text);
+    Q_EMIT edit->editingFinished();
+  }
+  void choose(const char* name, const QVariant& data) {
+    auto* combo = find<QComboBox>(name);
+    QVERIFY2(combo, name);
+    const int index = combo->findData(data);
+    QVERIFY2(index >= 0, name);
+    combo->setCurrentIndex(index);
+    Q_EMIT combo->activated(index);
+  }
+  QJsonObject node(const char* id) { return document()->node(QString::fromLatin1(id)); }
+};
+
+}  // namespace
+
+class EditorPageTest : public QObject {
+  Q_OBJECT
+ private Q_SLOTS:
+  void mostraAsCenasEAbrirUmaSegueParaOPalco() {
+    EditorRig rig;
+    QCOMPARE(rig.sceneList()->item(0)->text(), QStringLiteral("Oráculo"));
+    QCOMPARE(rig.sceneList()->item(1)->text(), QStringLiteral("Marcador"));
+    QCOMPARE(rig.stage()->message(), QStringLiteral("Escolha uma cena à esquerda, ou crie uma nova."));
+    QVERIFY(!rig.button("saveButton")->isEnabled());
+    QVERIFY(!rig.button("addTextButton")->isEnabled());
+    QVERIFY(!rig.button("deleteSceneButton")->isEnabled());
+
+    Q_EMIT rig.sceneList()->itemClicked(rig.sceneList()->item(0));
+    QTRY_COMPARE(rig.document()->id(), QStringLiteral("oraculo"));
+    QTRY_VERIFY(!rig.shows().isEmpty());
+    const QJsonObject show = rig.shows().last();
+    QCOMPARE(show.value(QStringLiteral("id")).toString(), QStringLiteral("oraculo"));
+    QCOMPARE(show.value(QStringLiteral("segment")).toString(), QStringLiteral("hold"));
+    QCOMPARE(show.value(QStringLiteral("scene")).toObject().value(QStringLiteral("nodes")).toArray().size(), 3);
+    QCOMPARE(rig.sceneList()->currentRow(), 0);
+    QCOMPARE(rig.find<QLabel>("editorTitle")->text(), QStringLiteral("Oráculo"));
+    QCOMPARE(rig.stage()->message(), QString());
+    // Os elementos: o de cima da lista é o último a ser desenhado; um texto ligado a um campo tem o nome do campo.
+    QCOMPARE(rig.layers()->count(), 3);
+    QCOMPARE(rig.layers()->item(0)->text(), QStringLiteral("T   Cargo"));
+    QCOMPARE(rig.layers()->item(2)->text(), QStringLiteral("▭   barra"));
+    QVERIFY(rig.button("addTextButton")->isEnabled());
+    QVERIFY(!rig.button("saveButton")->isEnabled());  // abrir não deixa nada por gravar
+  }
+
+  void clicarNoPalcoEscolheOElementoEMostraAsSuasPropriedades() {
+    EditorRig rig;
+    rig.open();
+    mouse(*rig.stage(), QEvent::MouseButtonPress, rig.center("barra"));
+    mouse(*rig.stage(), QEvent::MouseButtonRelease, rig.center("barra"));
+    QCOMPARE(rig.document()->selected(), QStringLiteral("barra"));
+    QCOMPARE(rig.stage()->selected(), QStringLiteral("barra"));
+    QCOMPARE(rig.layers()->currentRow(), 2);
+    QCOMPARE(rig.find<QDoubleSpinBox>("xSpin")->value(), 120.0);
+    QCOMPARE(rig.find<QDoubleSpinBox>("widthSpin")->value(), 1100.0);
+    QCOMPARE(rig.find<QLineEdit>("fillEdit")->text(), QStringLiteral("#12355B"));
+    QVERIFY(rig.find<QLineEdit>("fillEdit")->isVisibleTo(&rig.page));
+    QVERIFY(!rig.find<QLineEdit>("textEdit")->isVisibleTo(&rig.page));  // um retângulo não tem texto
+
+    mouse(*rig.stage(), QEvent::MouseButtonPress, rig.center("nome"));
+    mouse(*rig.stage(), QEvent::MouseButtonRelease, rig.center("nome"));
+    QCOMPARE(rig.document()->selected(), QStringLiteral("nome"));
+    QVERIFY(rig.find<QLineEdit>("textEdit")->isVisibleTo(&rig.page));
+    QCOMPARE(rig.find<QLineEdit>("textEdit")->text(), QStringLiteral("Ana"));
+    QCOMPARE(rig.find<QComboBox>("fieldCombo")->currentData().toString(), QStringLiteral("f0"));
+    QCOMPARE(rig.find<QDoubleSpinBox>("fontSizeSpin")->value(), 64.0);
+    QVERIFY(!rig.find<QDoubleSpinBox>("widthSpin")->isVisibleTo(&rig.page));
+    QVERIFY(!rig.find<QLineEdit>("fillEdit")->isVisibleTo(&rig.page));
+
+    // Escolher na lista de elementos é o mesmo que clicar no palco.
+    rig.layers()->setCurrentRow(0);
+    QCOMPARE(rig.document()->selected(), QStringLiteral("cargo"));
+    // Clicar fora de todos tira a seleção.
+    mouse(*rig.stage(), QEvent::MouseButtonPress, rig.stage()->toWidget(QRectF(1800, 100, 2, 2)).center());
+    mouse(*rig.stage(), QEvent::MouseButtonRelease, rig.stage()->toWidget(QRectF(1800, 100, 2, 2)).center());
+    QCOMPARE(rig.document()->selected(), QString());
+    QCOMPARE(rig.layers()->currentRow(), -1);
+  }
+
+  void mudarUmaPropriedadeSegueParaOPalcoEAnularRepoe() {
+    EditorRig rig;
+    rig.open();
+    rig.document()->select(QStringLiteral("barra"));
+    rig.fake.clearPosts();
+    rig.find<QDoubleSpinBox>("xSpin")->setValue(200);
+    QTRY_COMPARE(rig.shown("barra").value(QStringLiteral("x")).toDouble(), 200.0);
+    QCOMPARE(rig.find<QLabel>("editorTitle")->text(), QStringLiteral("Oráculo  ·  por gravar"));
+    QVERIFY(rig.button("saveButton")->isEnabled());
+    QVERIFY(rig.page.hasUnsavedChanges());
+    rig.button("undoButton")->click();
+    QTRY_COMPARE(rig.shown("barra").value(QStringLiteral("x")).toDouble(), 120.0);
+    QCOMPARE(rig.find<QDoubleSpinBox>("xSpin")->value(), 120.0);
+    QVERIFY(!rig.button("saveButton")->isEnabled());
+    QVERIFY(!rig.button("undoButton")->isEnabled());
+    rig.button("redoButton")->click();
+    QCOMPARE(rig.node("barra").value(QStringLiteral("x")).toDouble(), 200.0);
+  }
+
+  void asPropriedadesDeUmTexto() {
+    EditorRig rig;
+    rig.open();
+    rig.document()->select(QStringLiteral("nome"));
+    rig.type("textEdit", QStringLiteral("Bruno"));
+    rig.type("nameEdit", QStringLiteral("Nome grande"));
+    rig.type("colorEdit", QStringLiteral("ffcc00"));
+    rig.choose("weightCombo", 700);
+    rig.choose("alignCombo", QStringLiteral("center"));
+    rig.find<QDoubleSpinBox>("fontSizeSpin")->setValue(72);
+    rig.find<QDoubleSpinBox>("maxWidthSpin")->setValue(900);
+    rig.find<QSpinBox>("opacitySpin")->setValue(50);
+    const QJsonObject node = rig.node("nome");
+    QCOMPARE(node.value(QStringLiteral("text")).toString(), QStringLiteral("Bruno"));
+    QCOMPARE(node.value(QStringLiteral("name")).toString(), QStringLiteral("Nome grande"));
+    QCOMPARE(node.value(QStringLiteral("color")).toString(), QStringLiteral("#FFCC00"));
+    QCOMPARE(node.value(QStringLiteral("fontWeight")).toInt(), 700);
+    QCOMPARE(node.value(QStringLiteral("align")).toString(), QStringLiteral("center"));
+    QCOMPARE(node.value(QStringLiteral("fontSize")).toDouble(), 72.0);
+    QCOMPARE(node.value(QStringLiteral("maxWidth")).toDouble(), 900.0);
+    QCOMPARE(node.value(QStringLiteral("opacity")).toDouble(), 0.5);
+    QCOMPARE(rig.layers()->item(1)->text(), QStringLiteral("T   Nome grande"));
+    QCOMPARE(refusal(rig.document()->scene()), QString());
+    // Sem limite de largura e opaco: as chaves saem da cena em vez de ficarem a zero.
+    rig.find<QDoubleSpinBox>("maxWidthSpin")->setValue(0);
+    rig.find<QSpinBox>("opacitySpin")->setValue(100);
+    QVERIFY(!rig.node("nome").contains(QStringLiteral("maxWidth")));
+    QVERIFY(!rig.node("nome").contains(QStringLiteral("opacity")));
+    // Uma cor que não se percebe não entra: volta a que estava.
+    rig.type("colorEdit", QStringLiteral("amarelo"));
+    QCOMPARE(rig.node("nome").value(QStringLiteral("color")).toString(), QStringLiteral("#FFCC00"));
+    QCOMPARE(rig.find<QLineEdit>("colorEdit")->text(), QStringLiteral("#FFCC00"));
+  }
+
+  void arrastarNoPalcoMoveOElementoEEUmSoPassoDeAnular() {
+    EditorRig rig;
+    rig.open();
+    const QPointF from = rig.center("barra") + QPointF(200, 20), to = from + QPointF(31, -17);
+    const QPointF delta = rig.stage()->toScene(to) - rig.stage()->toScene(from);
+    drag(*rig.stage(), from, to);
+    QCOMPARE(rig.document()->selected(), QStringLiteral("barra"));
+    QCOMPARE(rig.node("barra").value(QStringLiteral("x")).toInt(), qRound(120 + delta.x()));
+    QCOMPARE(rig.node("barra").value(QStringLiteral("y")).toInt(), qRound(820 + delta.y()));
+    QTRY_COMPARE(rig.shown("barra").value(QStringLiteral("x")).toInt(), qRound(120 + delta.x()));
+    rig.button("undoButton")->click();
+    QCOMPARE(rig.node("barra").value(QStringLiteral("x")).toInt(), 120);
+    QCOMPARE(rig.node("barra").value(QStringLiteral("y")).toInt(), 820);
+    QVERIFY(!rig.document()->canUndo());
+  }
+
+  void asPegasMudamOTamanho() {
+    EditorRig rig;
+    rig.open();
+    rig.document()->select(QStringLiteral("barra"));
+    const QPointF corner = rig.stage()->toWidget(QRectF(120, 820, 1100, 170)).bottomRight(), to = corner + QPointF(24, 12);
+    const QPointF delta = rig.stage()->toScene(to) - rig.stage()->toScene(corner);
+    drag(*rig.stage(), corner, to);
+    QCOMPARE(rig.node("barra").value(QStringLiteral("x")).toInt(), 120);
+    QCOMPARE(rig.node("barra").value(QStringLiteral("width")).toInt(), qRound(1220 + delta.x()) - 120);
+    QCOMPARE(rig.node("barra").value(QStringLiteral("height")).toInt(), qRound(990 + delta.y()) - 820);
+    rig.button("undoButton")->click();
+    QCOMPARE(rig.node("barra").value(QStringLiteral("width")).toInt(), 1100);
+  }
+
+  void asSetasMovemEDeleteApagaOElementoEscolhido() {
+    EditorRig rig;
+    rig.open();
+    rig.document()->select(QStringLiteral("nome"));
+    QTest::keyClick(rig.stage(), Qt::Key_Right, Qt::ShiftModifier);
+    QTest::keyClick(rig.stage(), Qt::Key_Up);
+    QCOMPARE(rig.node("nome").value(QStringLiteral("x")).toInt(), 180);
+    QCOMPARE(rig.node("nome").value(QStringLiteral("y")).toInt(), 844);
+    QTest::keyClick(rig.stage(), Qt::Key_Delete);
+    QCOMPARE(rig.document()->nodes().size(), 2);
+    QCOMPARE(rig.document()->selected(), QString());
+    // Sem nada escolhido as setas não fazem nada.
+    QTest::keyClick(rig.stage(), Qt::Key_Left);
+    QCOMPARE(rig.node("barra").value(QStringLiteral("x")).toInt(), 120);
+  }
+
+  void juntarOrdenarEsconderDuplicarEApagarElementos() {
+    EditorRig rig;
+    rig.open();
+    QVERIFY(!rig.button("deleteButton")->isEnabled());
+    rig.button("addTextButton")->click();
+    QCOMPARE(rig.document()->nodes().size(), 4);
+    QCOMPARE(rig.document()->selected(), QStringLiteral("texto1"));
+    QCOMPARE(rig.layers()->currentRow(), 0);
+    QVERIFY(!rig.button("upButton")->isEnabled());  // já é o de cima
+    rig.button("downButton")->click();
+    QCOMPARE(rig.document()->indexOf(QStringLiteral("texto1")), 2);
+    QCOMPARE(rig.layers()->currentRow(), 1);
+    rig.button("upButton")->click();
+    QCOMPARE(rig.document()->indexOf(QStringLiteral("texto1")), 3);
+
+    rig.button("hideButton")->click();
+    QCOMPARE(rig.node("texto1").value(QStringLiteral("visible")), QJsonValue(false));
+    QCOMPARE(rig.button("hideButton")->text(), QStringLiteral("Mostrar"));
+    QVERIFY(rig.layers()->item(0)->text().endsWith(QStringLiteral("(escondido)")));
+    rig.button("hideButton")->click();
+    QVERIFY(!rig.node("texto1").contains(QStringLiteral("visible")));
+
+    rig.button("addRectButton")->click();
+    rig.button("addEllipseButton")->click();
+    QCOMPARE(rig.document()->selected(), QStringLiteral("elipse1"));
+    rig.button("duplicateButton")->click();
+    QCOMPARE(rig.document()->selected(), QStringLiteral("elipse2"));
+    QCOMPARE(rig.document()->nodes().size(), 7);
+    rig.button("deleteButton")->click();
+    QCOMPARE(rig.document()->nodes().size(), 6);
+    QCOMPARE(refusal(rig.document()->scene()), QString());
+  }
+
+  void gravarEnviaACenaEDeixaDeEstarPorGravar() {
+    EditorRig rig;
+    rig.open();
+    rig.document()->select(QStringLiteral("barra"));
+    rig.find<QDoubleSpinBox>("xSpin")->setValue(200);
+    rig.settle();
+    QSignalSpy unsaved(&rig.page, &EditorPage::unsavedChanged);
+    rig.button("saveButton")->click();
+    QTRY_COMPARE(rig.sceneCommands(), QStringList{QStringLiteral("save")});
+    const QJsonObject body = rig.fake.posts(rig.kScenes).first();
+    QCOMPARE(body.value(QStringLiteral("id")).toString(), QStringLiteral("oraculo"));
+    QCOMPARE(body.value(QStringLiteral("scene")).toObject().value(QStringLiteral("nodes")).toArray()[0].toObject().value(QStringLiteral("x")).toDouble(), 200.0);
+    QTRY_VERIFY(!rig.page.hasUnsavedChanges());
+    QVERIFY(!rig.button("saveButton")->isEnabled());
+    QCOMPARE(rig.find<QLabel>("editorTitle")->text(), QStringLiteral("Oráculo"));
+    QCOMPARE(unsaved.last()[0].toBool(), false);
+    QVERIFY(rig.document()->canUndo());  // gravar não esquece o histórico
+  }
+
+  void seOMotorRecusarGravarACenaContinuaPorGravar() {
+    EditorRig rig;
+    rig.open();
+    rig.document()->select(QStringLiteral("barra"));
+    rig.find<QDoubleSpinBox>("xSpin")->setValue(200);
+    rig.settle();
+    QSignalSpy failed(&rig.client, &EngineClient::requestFailed);
+    rig.fake.failNextWith(422, R"({"error":"nodes[0].fill: cor inválida"})");
+    rig.button("saveButton")->click();
+    QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(failed[0][0].toString(), QStringLiteral("nodes[0].fill: cor inválida"));
+    QVERIFY(rig.page.hasUnsavedChanges());
+    QVERIFY(rig.button("saveButton")->isEnabled());
+  }
+
+  void trocarDeCenaComAlteracoesPorGravarPergunta() {
+    EditorRig rig;
+    rig.open();
+    rig.document()->setNodeValue(QStringLiteral("barra"), QStringLiteral("x"), 300);
+    rig.settle();
+    rig.fake.clearPosts();
+
+    rig.answer = EditorPage::Unsaved::Cancel;  // continuar a editar
+    Q_EMIT rig.sceneList()->itemClicked(rig.sceneList()->item(1));
+    QCOMPARE(rig.asked, QStringList{QStringLiteral("Oráculo")});
+    rig.settle();
+    QCOMPARE(rig.document()->id(), QStringLiteral("oraculo"));
+    QVERIFY(rig.page.hasUnsavedChanges());
+    QCOMPARE(rig.sceneList()->currentRow(), 0);  // a lista continua a mostrar a cena aberta
+
+    rig.answer = EditorPage::Unsaved::Discard;  // não gravar
+    rig.page.openScene(QStringLiteral("marcador"));
+    QTRY_COMPARE(rig.document()->id(), QStringLiteral("marcador"));
+    QVERIFY(!rig.page.hasUnsavedChanges());
+    QVERIFY(rig.sceneCommands().isEmpty());
+    QCOMPARE(rig.sceneList()->currentRow(), 1);
+
+    rig.document()->setNodeValue(QStringLiteral("barra"), QStringLiteral("x"), 400);
+    rig.answer = EditorPage::Unsaved::Save;  // gravar e só depois trocar
+    rig.page.openScene(QStringLiteral("oraculo"));
+    QTRY_COMPARE(rig.document()->id(), QStringLiteral("oraculo"));
+    QCOMPARE(rig.sceneCommands(), QStringList{QStringLiteral("save")});
+    QCOMPARE(rig.fake.posts(rig.kScenes).first().value(QStringLiteral("id")).toString(), QStringLiteral("marcador"));
+    QCOMPARE(rig.asked.size(), 3);
+
+    // Sem alterações não se pergunta nada.
+    rig.page.openScene(QStringLiteral("marcador"));
+    QTRY_COMPARE(rig.document()->id(), QStringLiteral("marcador"));
+    QCOMPARE(rig.asked.size(), 3);
+  }
+
+  void seGravarFalharAoTrocarDeCenaFicaSeNaMesma() {
+    EditorRig rig;
+    rig.open();
+    rig.document()->setNodeValue(QStringLiteral("barra"), QStringLiteral("x"), 300);
+    rig.settle();
+    rig.answer = EditorPage::Unsaved::Save;
+    QSignalSpy failed(&rig.client, &EngineClient::requestFailed);
+    rig.fake.failNextWith(422, R"({"error":"a cena tem erros"})");
+    rig.page.openScene(QStringLiteral("marcador"));
+    QTRY_COMPARE(failed.size(), 1);
+    rig.settle();
+    QCOMPARE(rig.document()->id(), QStringLiteral("oraculo"));
+    QVERIFY(rig.page.hasUnsavedChanges());
+  }
+
+  void novaCenaPedeONomeCriaAEAbreA() {
+    EditorRig rig;
+    rig.nameToGive = QString();  // cancelou a pergunta
+    rig.button("newSceneButton")->click();
+    rig.settle();
+    QVERIFY(rig.sceneCommands().isEmpty());
+
+    rig.nameToGive = QStringLiteral("Rodapé");
+    rig.fake.setScenesReply(R"({"ok":true,"id":"rodape"})");
+    QJsonObject empty = plainScene();
+    empty.insert(QStringLiteral("nodes"), QJsonArray());
+    empty.insert(QStringLiteral("fields"), QJsonArray());
+    rig.fake.setSceneText(QStringLiteral("rodape"), sceneText(QStringLiteral("rodape"), QStringLiteral("Rodapé"), empty));
+    rig.button("newSceneButton")->click();
+    QTRY_COMPARE(rig.document()->id(), QStringLiteral("rodape"));
+    QCOMPARE(rig.sceneCommands(), QStringList{QStringLiteral("create")});
+    QCOMPARE(rig.fake.posts(rig.kScenes).first().value(QStringLiteral("name")).toString(), QStringLiteral("Rodapé"));
+    QCOMPARE(rig.layers()->count(), 0);
+    QCOMPARE(rig.find<QLabel>("editorTitle")->text(), QStringLiteral("Rodapé"));
+  }
+
+  void duplicarEApagarACenaAberta() {
+    EditorRig rig;
+    rig.open();
+    rig.fake.setScenesReply(R"({"ok":true,"id":"oraculo-2"})");
+    rig.fake.setSceneText(QStringLiteral("oraculo-2"), sceneText(QStringLiteral("oraculo-2"), QStringLiteral("Oráculo (cópia)")));
+    rig.button("duplicateSceneButton")->click();
+    QTRY_COMPARE(rig.document()->id(), QStringLiteral("oraculo-2"));
+    QCOMPARE(rig.sceneCommands(), QStringList{QStringLiteral("duplicate")});
+    QCOMPARE(rig.fake.posts(rig.kScenes).first().value(QStringLiteral("id")).toString(), QStringLiteral("oraculo"));
+    rig.settle();
+    rig.fake.clearPosts();
+
+    rig.confirmAnswer = false;  // afinal não
+    rig.button("deleteSceneButton")->click();
+    rig.settle();
+    QVERIFY(rig.asked.last().contains(QStringLiteral("«Oráculo (cópia)»")));
+    QVERIFY(rig.sceneCommands().isEmpty());
+
+    rig.confirmAnswer = true;
+    rig.button("deleteSceneButton")->click();
+    QTRY_VERIFY(!rig.document()->isOpen());
+    QCOMPARE(rig.sceneCommands(), QStringList{QStringLiteral("delete")});
+    QCOMPARE(rig.fake.posts(rig.kScenes).first().value(QStringLiteral("id")).toString(), QStringLiteral("oraculo-2"));
+    // O palco fica vazio, no motor e no Studio.
+    QTRY_VERIFY(!rig.fake.posts(rig.kEditor).isEmpty());
+    QCOMPARE(rig.fake.posts(rig.kEditor).last().value(QStringLiteral("command")).toString(), QStringLiteral("clear"));
+    QCOMPARE(rig.stage()->message(), QStringLiteral("Escolha uma cena à esquerda, ou crie uma nova."));
+    QCOMPARE(rig.layers()->count(), 0);
+    QVERIFY(!rig.button("saveButton")->isEnabled());
+  }
+
+  void aAnimacaoEDaCenaInteiraOuDoElementoEscolhido() {
+    EditorRig rig;
+    rig.open();
+    QVERIFY(rig.find<QLabel>("animationTitle")->text().contains(QStringLiteral("cena inteira")));
+    QVERIFY(!rig.find<QDoubleSpinBox>("inDuration")->isEnabled());  // sem animação não há duração para acertar
+    rig.choose("inPreset", QStringLiteral("fade"));
+    QCOMPARE(trackText(rig.document()->scene(), "in", "*", "opacity"), QStringLiteral("0→1 @0–0.4 easeOut"));
+    QVERIFY(rig.find<QDoubleSpinBox>("inDuration")->isEnabled());
+    QVERIFY(!rig.find<QDoubleSpinBox>("inDistance")->isEnabled());  // aparecer não desliza
+    rig.find<QDoubleSpinBox>("inDuration")->setValue(0.8);
+    rig.choose("inEase", QStringLiteral("linear"));
+    QCOMPARE(trackText(rig.document()->scene(), "in", "*", "opacity"), QStringLiteral("0→1 @0–0.8 linear"));
+
+    rig.document()->select(QStringLiteral("nome"));
+    QVERIFY(rig.find<QLabel>("animationTitle")->text().contains(QStringLiteral("elemento escolhido")));
+    QCOMPARE(rig.find<QComboBox>("inPreset")->currentData().toString(), QStringLiteral("none"));  // o nome ainda não tem animação
+    rig.choose("outPreset", QStringLiteral("to-left"));
+    rig.find<QDoubleSpinBox>("outDistance")->setValue(200);
+    rig.find<QDoubleSpinBox>("outDelay")->setValue(0.1);
+    QCOMPARE(trackText(rig.document()->scene(), "out", "nome", "offsetX"), QStringLiteral("0→-200 @0.1–0.5 easeOut"));
+    QVERIFY(rig.find<QDoubleSpinBox>("outDistance")->isEnabled());
+    // A da cena inteira continua lá, e os painéis mostram outra vez a dela quando se tira a seleção.
+    QCOMPARE(trackText(rig.document()->scene(), "in", "*", "opacity"), QStringLiteral("0→1 @0–0.8 linear"));
+    rig.document()->select(QString());
+    QCOMPARE(rig.find<QComboBox>("inPreset")->currentData().toString(), QStringLiteral("fade"));
+    QCOMPARE(rig.find<QDoubleSpinBox>("inDuration")->value(), 0.8);
+    QCOMPARE(rig.find<QComboBox>("outPreset")->currentData().toString(), QStringLiteral("none"));
+    QCOMPARE(refusal(rig.document()->scene()), QString());
+    QTRY_COMPARE(tracksOf(rig.shows().last().value(QStringLiteral("scene")).toObject(), "out").size(), 2);
+  }
+
+  void umaAnimacaoFeitaAMaoApareceNaListaEFicaComoEsta() {
+    EditorRig rig;
+    QJsonObject scene = plainScene();
+    const QJsonObject bounce = parse(R"j({"node":"nome","property":"scale","keys":[{"t":0,"v":0.5},{"t":0.2,"v":1.1,"ease":"easeOut"},{"t":0.3,"v":1}]})j");
+    scene.insert(QStringLiteral("segments"), QJsonObject{{"in", QJsonObject{{"duration", 0.3}, {"tracks", QJsonArray{bounce}}}}});
+    rig.fake.setSceneText(QStringLiteral("oraculo"), sceneText(QStringLiteral("oraculo"), QStringLiteral("Oráculo"), scene));
+    rig.open();
+    rig.document()->select(QStringLiteral("nome"));
+    QCOMPARE(rig.find<QComboBox>("inPreset")->currentData().toString(), QStringLiteral("custom"));
+    QVERIFY(!rig.find<QDoubleSpinBox>("inDuration")->isEnabled());
+    QVERIFY(!rig.page.hasUnsavedChanges());
+    rig.document()->select(QStringLiteral("barra"));
+    QCOMPARE(rig.find<QComboBox>("inPreset")->findData(QStringLiteral("custom")), -1);  // só aparece em quem a tem
+    rig.choose("inPreset", QStringLiteral("fade"));
+    bool kept = false;
+    for (const auto& entry : tracksOf(rig.document()->scene(), "in")) kept = kept || entry.toObject() == bounce;
+    QVERIFY(kept);
+  }
+
+  void camposJuntarDarNomeLigarAUmTextoEApagar() {
+    EditorRig rig;
+    rig.open();
+    rig.button("addFieldButton")->click();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);  // as linhas antigas já foram embora
+    QCOMPARE(rig.document()->fields().size(), 3);
+    QVERIFY(rig.find<QLineEdit>("fieldTitle_f2") != nullptr);
+    rig.type("fieldTitle_f2", QStringLiteral("Clube"));
+    rig.type("fieldDefault_f2", QStringLiteral("Sporting"));
+    QCOMPARE(rig.document()->fields()[2].toObject().value(QStringLiteral("title")).toString(), QStringLiteral("Clube"));
+    QCOMPARE(rig.document()->fields()[2].toObject().value(QStringLiteral("default")).toString(), QStringLiteral("Sporting"));
+    // As linhas não foram refeitas por se escrever nelas: o campo de texto é o mesmo.
+    QLineEdit* title = rig.find<QLineEdit>("fieldTitle_f2");
+    rig.type("fieldTitle_f0", QStringLiteral("Nome completo"));
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCOMPARE(rig.find<QLineEdit>("fieldTitle_f2"), title);
+
+    rig.document()->select(QStringLiteral("nome"));
+    QCOMPARE(rig.find<QComboBox>("fieldCombo")->count(), 4);  // nenhum, e os três campos
+    rig.choose("fieldCombo", QStringLiteral("f2"));
+    QCOMPARE(rig.node("nome").value(QStringLiteral("field")).toString(), QStringLiteral("f2"));
+    QCOMPARE(rig.layers()->item(1)->text(), QStringLiteral("T   Clube"));
+    rig.choose("fieldCombo", QString());
+    QVERIFY(!rig.node("nome").contains(QStringLiteral("field")));
+    rig.choose("fieldCombo", QStringLiteral("f2"));
+
+    rig.button("fieldDelete_f2")->click();
+    QCOMPARE(rig.document()->fields().size(), 2);
+    QVERIFY(!rig.node("nome").contains(QStringLiteral("field")));
+    QTRY_VERIFY(rig.find<QLineEdit>("fieldTitle_f2") == nullptr);
+    QCOMPARE(rig.find<QComboBox>("fieldCombo")->count(), 3);
+    QCOMPARE(refusal(rig.document()->scene()), QString());
+  }
+
+  void oNomeEOTamanhoDaCena() {
+    EditorRig rig;
+    rig.open();
+    QCOMPARE(rig.find<QLineEdit>("sceneNameEdit")->text(), QStringLiteral("Oráculo"));
+    rig.type("sceneNameEdit", QStringLiteral("Oráculo largo"));
+    rig.find<QSpinBox>("sceneWidthSpin")->setValue(3840);
+    rig.find<QSpinBox>("sceneHeightSpin")->setValue(2160);
+    rig.find<QSpinBox>("sceneLayerSpin")->setValue(7);
+    const QJsonObject scene = rig.document()->scene();
+    QCOMPARE(scene.value(QStringLiteral("name")).toString(), QStringLiteral("Oráculo largo"));
+    QCOMPARE(scene.value(QStringLiteral("width")).toInt(), 3840);
+    QCOMPARE(scene.value(QStringLiteral("height")).toInt(), 2160);
+    QCOMPARE(scene.value(QStringLiteral("defaultLayer")).toInt(), 7);
+    QCOMPARE(rig.find<QLabel>("editorTitle")->text(), QStringLiteral("Oráculo largo  ·  por gravar"));
+    QCOMPARE(refusal(scene), QString());
+    // Uma cena sem nome não: volta o que estava.
+    rig.type("sceneNameEdit", QStringLiteral("   "));
+    QCOMPARE(rig.document()->scene().value(QStringLiteral("name")).toString(), QStringLiteral("Oráculo largo"));
+    QCOMPARE(rig.find<QLineEdit>("sceneNameEdit")->text(), QStringLiteral("Oráculo largo"));
+  }
+
+  void seOMotorRecusarORascunhoOMotivoApareceJuntoAoPalco() {
+    EditorRig rig;
+    rig.open();
+    rig.document()->select(QStringLiteral("nome"));
+    QSignalSpy failed(&rig.client, &EngineClient::requestFailed);
+    rig.fake.failNextWith(422, R"({"error":"nodes[1].fontFamily: falta o nome da fonte"})");
+    rig.find<QDoubleSpinBox>("fontSizeSpin")->setValue(80);
+    QTRY_COMPARE(rig.find<QLabel>("editorStatus")->text(), QStringLiteral("nodes[1].fontFamily: falta o nome da fonte"));
+    QCOMPARE(failed.size(), 0);  // é do dia a dia de quem edita: não vai para a barra de avisos
+    rig.find<QDoubleSpinBox>("fontSizeSpin")->setValue(64);
+    QTRY_COMPARE(rig.find<QLabel>("editorStatus")->text(), QString());
+  }
+
+  void verAEntradaPassaAAnimacaoEVoltaAPermanencia() {
+    EditorRig rig;
+    rig.open();
+    rig.document()->setAnimation(QStringLiteral("*"), QStringLiteral("in"), choice("fade", 0.2));
+    rig.settle();
+    rig.fake.clearPosts();
+    rig.button("playInButton")->click();
+    QTRY_VERIFY(!rig.shows().isEmpty() && rig.shows().first().value(QStringLiteral("segment")).toString() == QLatin1String("in"));
+    QTRY_VERIFY_WITH_TIMEOUT(rig.shows().last().value(QStringLiteral("segment")).toString() == QLatin1String("hold"), 3000);
+    double last = -1;
+    int during = 0;
+    for (const QJsonObject& show : rig.shows()) {
+      if (show.value(QStringLiteral("segment")).toString() != QLatin1String("in")) continue;
+      const double t = show.value(QStringLiteral("t")).toDouble(-1);
+      QVERIFY(t >= last && t <= 0.2 + 1e-9);  // o tempo anda para a frente e não passa do fim
+      last = t;
+      during++;
+    }
+    QVERIFY(during >= 1);
+    // Em permanência o palco fica parado: não seguem mais rascunhos.
+    rig.settle();
+    const qsizetype count = rig.shows().size();
+    QTest::qWait(150);
+    QCOMPARE(rig.shows().size(), count);
+  }
+
+  void mexerNaCenaAMeioDaAnimacaoParaA() {
+    EditorRig rig;
+    rig.open();
+    rig.document()->setAnimation(QStringLiteral("*"), QStringLiteral("out"), choice("fade", 5.0));
+    rig.settle();
+    rig.button("playOutButton")->click();
+    QTRY_VERIFY(rig.shows().last().value(QStringLiteral("segment")).toString() == QLatin1String("out"));
+    rig.document()->setNodeValue(QStringLiteral("barra"), QStringLiteral("x"), 10);
+    QTRY_VERIFY(rig.shows().last().value(QStringLiteral("segment")).toString() == QLatin1String("hold"));
+    rig.settle();
+    const qsizetype count = rig.shows().size();
+    QTest::qWait(150);
+    QCOMPARE(rig.shows().size(), count);
+  }
+
+  void juntarUmaImagemCopiaAParaAPastaDaCena() {
+    EditorRig rig;
+    rig.open();
+    QTemporaryDir elsewhere;
+    const QString path = elsewhere.filePath(QStringLiteral("Logo do clube.PNG"));
+    QImage image(8, 4, QImage::Format_ARGB32);
+    image.fill(Qt::red);
+    QVERIFY(image.save(path, "PNG"));
+
+    QVERIFY(rig.page.addImageFile(path));
+    const QString copied = rig.dir.filePath(QStringLiteral("cenas/oraculo/assets/Logo-do-clube.png"));
+    QVERIFY(QFile::exists(copied));
+    QCOMPARE(rig.node("imagem1").value(QStringLiteral("file")).toString(), QStringLiteral("assets/Logo-do-clube.png"));
+    QCOMPARE(rig.document()->selected(), QStringLiteral("imagem1"));
+    QCOMPARE(refusal(rig.document()->scene()), QString());
+
+    // A mesma imagem outra vez serve-se do ficheiro que já lá está.
+    QVERIFY(rig.page.addImageFile(path));
+    QCOMPARE(rig.node("imagem2").value(QStringLiteral("file")).toString(), QStringLiteral("assets/Logo-do-clube.png"));
+    // Outra imagem com o mesmo nome não escreve por cima da primeira.
+    image.fill(Qt::blue);
+    QVERIFY(image.save(path, "PNG"));
+    QVERIFY(rig.page.addImageFile(path));
+    QCOMPARE(rig.node("imagem3").value(QStringLiteral("file")).toString(), QStringLiteral("assets/Logo-do-clube-2.png"));
+    QVERIFY(QFile::exists(rig.dir.filePath(QStringLiteral("cenas/oraculo/assets/Logo-do-clube-2.png"))));
+
+    QVERIFY(!rig.page.addImageFile(elsewhere.filePath(QStringLiteral("nao-existe.png"))));
+    QCOMPARE(rig.notices.size(), 1);
+    QCOMPARE(rig.document()->nodes().size(), 6);
+  }
+
+  void oBotaoDeImagemPerguntaPeloFicheiro() {
+    EditorRig rig;
+    rig.open();
+    QTemporaryDir elsewhere;
+    const QString path = elsewhere.filePath(QStringLiteral("fundo.png"));
+    QImage image(4, 4, QImage::Format_ARGB32);
+    image.fill(Qt::green);
+    QVERIFY(image.save(path, "PNG"));
+    rig.page.askImageFile = [path] { return path; };
+    rig.button("addImageButton")->click();
+    QCOMPARE(rig.node("imagem1").value(QStringLiteral("file")).toString(), QStringLiteral("assets/fundo.png"));
+    rig.page.askImageFile = [] { return QString(); };  // cancelou
+    rig.button("addImageButton")->click();
+    QCOMPARE(rig.document()->nodes().size(), 4);
+  }
+
+  void fecharOStudioComAlteracoesPorGravarPergunta() {
+    EditorRig rig;
+    rig.open();
+    QVERIFY(rig.page.confirmClose());  // nada por gravar: fecha sem perguntar
+    QVERIFY(rig.asked.isEmpty());
+
+    rig.document()->setNodeValue(QStringLiteral("barra"), QStringLiteral("x"), 300);
+    rig.settle();
+    rig.fake.clearPosts();
+    rig.answer = EditorPage::Unsaved::Cancel;
+    QVERIFY(!rig.page.confirmClose());
+    rig.answer = EditorPage::Unsaved::Discard;
+    QVERIFY(rig.page.confirmClose());
+    QVERIFY(rig.sceneCommands().isEmpty());
+    rig.answer = EditorPage::Unsaved::Save;
+    QVERIFY(rig.page.confirmClose());  // espera pela resposta do motor
+    QCOMPARE(rig.sceneCommands(), QStringList{QStringLiteral("save")});
+    QVERIFY(!rig.page.hasUnsavedChanges());
+  }
+
+  void seGravarFalharAoFecharNaoFecha() {
+    EditorRig rig;
+    rig.open();
+    rig.document()->setNodeValue(QStringLiteral("barra"), QStringLiteral("x"), 300);
+    rig.settle();
+    rig.answer = EditorPage::Unsaved::Save;
+    rig.fake.failNextWith(422, R"({"error":"a cena tem erros"})");
+    QVERIFY(!rig.page.confirmClose());
+    QVERIFY(rig.page.hasUnsavedChanges());
+  }
+
+  void fecharAPaginaAMeioDeEscreverNaoRebenta() {
+    QTemporaryDir dir;
+    FakeEngine fake;
+    fake.setScenes(kEditorScenes);
+    fake.setSceneText(QStringLiteral("oraculo"), sceneText(QStringLiteral("oraculo"), QStringLiteral("Oráculo")));
+    fake.setEditorReply(kBoxes);
+    EngineClient client(fake.port());
+    auto* page = new EditorPage(&client, dir.path());
+    page->resize(1500, 900);
+    page->show();
+    page->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(page));
+    QTRY_VERIFY(client.connected());
+    page->openScene(QStringLiteral("oraculo"));
+    QTRY_VERIFY(page->document()->isOpen());
+    page->document()->select(QStringLiteral("nome"));
+    auto* text = page->findChild<QLineEdit*>(QStringLiteral("textEdit"));
+    text->setFocus();
+    QTRY_VERIFY(text->hasFocus());
+    QTest::keyClicks(text, QStringLiteral(" Maria"));
+    delete page;  // o campo perde o foco ao ser destruído e avisa que acabou de ser escrito
+    QCoreApplication::processEvents();
+    QTRY_VERIFY(client.pendingCommands() == 0 && client.editorIdle());  // as respostas que ainda chegam já não têm página
+  }
+
+  void semMotorOPalcoAvisa() {
+    QTemporaryDir dir;
+    EngineClient client(1);  // ninguém à escuta
+    EditorPage page(&client, dir.path());
+    page.show();
+    QCOMPARE(page.findChild<StageView*>(QStringLiteral("stage"))->message(), QStringLiteral("À espera do motor"));
+    QVERIFY(!page.findChild<QPushButton*>(QStringLiteral("saveButton"))->isEnabled());
+  }
+};
+
+class EngineClientEditorTest : public QObject {
+  Q_OBJECT
+ private Q_SLOTS:
+  void deVariosRascunhosSeguidosSoContaOUltimo() {
+    FakeEngine fake;
+    EngineClient client(fake.port());
+    QTRY_VERIFY(client.connected());
+    QList<int> answered;
+    for (int n = 1; n <= 4; n++) client.editorShow(QJsonObject{{"command", "show"}, {"n", n}}, [&answered, n](const QJsonObject&) { answered.append(n); });
+    QVERIFY(!client.editorIdle());
+    QTRY_VERIFY(client.editorIdle());
+    // O primeiro seguiu logo; enquanto o motor respondia chegaram três, e só o último interessava.
+    QCOMPARE(answered, (QList<int>{1, 4}));
+    const QList<QJsonObject> posts = fake.posts(QStringLiteral("/api/editor"));
+    QCOMPARE(posts.size(), 2);
+    QCOMPARE(posts.last().value(QStringLiteral("n")).toInt(), 4);
+  }
+
+  void umRascunhoRecusadoDaOMotivoAQuemPediu() {
+    FakeEngine fake;
+    EngineClient client(fake.port());
+    QTRY_VERIFY(client.connected());
+    QSignalSpy failed(&client, &EngineClient::requestFailed);
+    QString reason;
+    bool done = false;
+    // (Sem aspas dentro do texto: o moc do Qt perde-se numa cadeia R"(…)" que tenha \" lá dentro.)
+    fake.failNextWith(422, R"({"error":"nodes[0].kind: não conheço este tipo"})");
+    client.editorShow(QJsonObject{{"command", "show"}}, [&done](const QJsonObject&) { done = true; }, [&reason](const QString& why) { reason = why; });
+    QTRY_VERIFY(!reason.isEmpty());
+    QCOMPARE(reason, QStringLiteral("nodes[0].kind: não conheço este tipo"));
+    QVERIFY(!done);
+    QCOMPARE(failed.size(), 0);
+    // O seguinte já passa.
+    client.editorShow(QJsonObject{{"command", "show"}}, [&done](const QJsonObject&) { done = true; });
+    QTRY_VERIFY(done);
+  }
+
+  void lerUmaCenaEPedirUmaQueNaoExiste() {
+    FakeEngine fake;
+    fake.setSceneText(QStringLiteral("oraculo"), sceneText(QStringLiteral("oraculo"), QStringLiteral("Oráculo")));
+    EngineClient client(fake.port());
+    QTRY_VERIFY(client.connected());
+    QJsonObject scene;
+    client.requestScene(QStringLiteral("oraculo"), [&scene](const QJsonObject& reply) { scene = reply; });
+    QTRY_COMPARE(scene.value(QStringLiteral("name")).toString(), QStringLiteral("Oráculo"));
+    QSignalSpy failed(&client, &EngineClient::requestFailed);
+    bool answered = false;
+    client.requestScene(QStringLiteral("fantasma"), [&answered](const QJsonObject&) { answered = true; });
+    QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(failed[0][0].toString(), QStringLiteral("essa cena não existe"));
+    QVERIFY(!answered);
+  }
+
+  void osPedidosAsCenasVaoNaFilaPelaOrdem() {
+    FakeEngine fake;
+    EngineClient client(fake.port());
+    QTRY_VERIFY(client.connected());
+    QStringList order;
+    client.sceneCommand(QJsonObject{{"command", "save"}, {"id", "a"}}, [&order](const QJsonObject&) { order.append(QStringLiteral("save")); });
+    client.sceneCommand(QJsonObject{{"command", "duplicate"}, {"id", "a"}}, [&order](const QJsonObject& reply) { order.append(reply.value(QStringLiteral("id")).toString()); });
+    QTRY_COMPARE(order, (QStringList{QStringLiteral("save"), QStringLiteral("nova")}));
+    QCOMPARE(fake.posts(QStringLiteral("/api/scenes")).size(), 2);
+  }
+};
+
 int main(int argc, char** argv) {
   QApplication app(argc, argv);
   int failed = 0;
-  { AnimationPresetsTest test; failed += QTest::qExec(&test, argc, argv); }
-  { SceneDocumentTest test; failed += QTest::qExec(&test, argc, argv); }
-  { StageViewTest test; failed += QTest::qExec(&test, argc, argv); }
+  failed += runTests<AnimationPresetsTest>(argc, argv);
+  failed += runTests<SceneDocumentTest>(argc, argv);
+  failed += runTests<StageViewTest>(argc, argv);
+  failed += runTests<EditorPageTest>(argc, argv);
+  failed += runTests<EngineClientEditorTest>(argc, argv);
   return failed;
 }
 

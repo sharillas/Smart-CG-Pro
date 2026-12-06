@@ -8,6 +8,7 @@ set(CMAKE_AUTORCC ON)
 # Tudo menos o main, para os testes poderem usar as classes diretamente.
 add_library(smartcg_studio_lib STATIC
   src/animation_presets.cpp src/animation_presets.h
+  src/editor_page.cpp src/editor_page.h
   src/engine_client.cpp src/engine_client.h
   src/engine_launcher.cpp src/engine_launcher.h
   src/main_window.cpp src/main_window.h
@@ -47,7 +48,7 @@ target_link_libraries(smartcg_studio_operate_tests PRIVATE smartcg_studio_lib Qt
 add_test(NAME studio_operar COMMAND smartcg_studio_operate_tests -platform offscreen)
 
 # O editor: as animações da lista, o documento com anular e refazer, e o palco.
-add_executable(smartcg_studio_editor_tests tests/editor_test.cpp tests/fake_engine.h ${CMAKE_SOURCE_DIR}/engine/src/http_server.cpp)
+add_executable(smartcg_studio_editor_tests tests/editor_test.cpp tests/fake_engine.h tests/run_tests.h ${CMAKE_SOURCE_DIR}/engine/src/http_server.cpp)
 target_include_directories(smartcg_studio_editor_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
 target_link_libraries(smartcg_studio_editor_tests PRIVATE smartcg_studio_lib Qt6::Test)
 add_test(NAME studio_editor COMMAND smartcg_studio_editor_tests -platform offscreen)
