@@ -6,7 +6,11 @@
 
 namespace smartcg {
 
-SceneRenderer::SceneRenderer(GpuDevice& gpu, int width, int height) : gpu_(gpu), compositor_(gpu, width, height), text_(gpu), layers_(64) {}
+SceneRenderer::SceneRenderer(GpuDevice& gpu, int width, int height) : gpu_(gpu), compositor_(gpu, width, height), text_(gpu), layers_(64) {
+  // O primeiro texto custa mais (o Windows carrega as fontes e prepara o Direct2D). Paga-se esse custo
+  // aqui, no arranque, para o primeiro grafismo a ir para o ar não atrasar um frame.
+  (void)text_.render(L"Smart CG Pro", TextStyle{});
+}
 
 void SceneRenderer::prepare(const LayerSlot& slot, const std::filesystem::path& sceneDir) {
   if (slot.layer < 1) return;

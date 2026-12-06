@@ -34,4 +34,11 @@ if(NOT SMARTCG_CORE_ONLY)
   add_subdirectory(engine)
   add_subdirectory(guard)
   add_subdirectory(studio)
+
+  # Testes de ponta a ponta: os programas inteiros, comandados de fora como o operador os usa.
+  set(_powershell powershell -NoProfile -ExecutionPolicy Bypass -File)
+  add_test(NAME e2e_oraculo COMMAND ${_powershell} ${CMAKE_SOURCE_DIR}/tests/e2e/oraculo.ps1
+    -Engine $<TARGET_FILE:smartcg-engine> -Exemplos ${CMAKE_SOURCE_DIR}/exemplos)
+  add_test(NAME e2e_restauro COMMAND ${_powershell} ${CMAKE_SOURCE_DIR}/tests/e2e/restauro.ps1
+    -Engine $<TARGET_FILE:smartcg-engine> -Guard $<TARGET_FILE:smartcg-guard> -Exemplos ${CMAKE_SOURCE_DIR}/exemplos)
 endif()
