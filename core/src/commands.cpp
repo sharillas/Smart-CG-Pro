@@ -43,6 +43,8 @@ void apply(LayerStack& stack, Command&& c) {
       case Command::Type::Restore:
         stack.restore(c.layer, std::move(c.scene), std::move(c.fields), std::move(c.resources));
         break;
+      case Command::Type::Preview:
+        break;  // a antevisão não é uma camada do programa
     }
   } catch (const std::exception&) {
     // Pedido impossível (camada fora dos limites, cena em falta): fica sem efeito.

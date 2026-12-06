@@ -11,7 +11,8 @@ namespace smartcg {
 
 // Um pedido para o fio de render.
 struct Command {
-  enum class Type { Take, Out, Update, Clear, ClearAll, Restore } type;
+  // Preview não é das camadas do programa: põe (ou, sem cena, tira) o grafismo da antevisão. `layer` não conta.
+  enum class Type { Take, Out, Update, Clear, ClearAll, Restore, Preview } type;
   int layer = 0;
   std::shared_ptr<const Scene> scene{};
   FieldValues fields{};
@@ -33,7 +34,7 @@ class CommandQueue {
 };
 
 // Executa o comando nas camadas, passando-lhes a cena, os campos e os recursos (o comando fica vazio).
-// Um comando com camada inválida ou sem cena é ignorado, não lança.
+// Um comando com camada inválida ou sem cena é ignorado, não lança. Preview não mexe nas camadas: fica sem efeito.
 void apply(LayerStack& stack, Command&& c);
 
 }  // namespace smartcg

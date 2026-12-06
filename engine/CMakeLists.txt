@@ -8,6 +8,7 @@ add_library(smartcg_engine_lib STATIC
   src/http_server.cpp
   src/journal_writer.cpp
   src/log.cpp
+  src/monitor_feed.cpp
   src/output_factory.cpp
   src/outputs_manager.cpp
   src/playout_director.cpp

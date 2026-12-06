@@ -61,6 +61,9 @@ struct EngineStatus {
   std::vector<OutputInfo> outputs{};
   std::vector<std::string> outputProblems{};  // saídas pedidas que não abriram, e porquê
   std::string adapter{};  // nome da placa gráfica
+  // A zona de memória com as imagens dos monitores (ver monitor_frame.h); nome vazio se não existe.
+  std::string monitorsName{};
+  int monitorsWidth = 0, monitorsHeight = 0;
 };
 
 std::string statusJson(const EngineStatus& status);

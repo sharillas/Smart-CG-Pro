@@ -19,6 +19,7 @@
 #include <thread>
 
 #include "log.h"
+#include "monitor_feed.h"
 
 namespace smartcg {
 namespace {
@@ -28,6 +29,7 @@ using Clock = std::chrono::steady_clock;
 
 constexpr int kLayers = 20;
 constexpr std::size_t kQueueCapacity = 1024;
+constexpr auto kMonitorInterval = std::chrono::milliseconds(38);  // o Programa segue para o monitor do Studio a 25 por segundo, no máximo
 constexpr int kStatsEvery = 12;  // de quantos em quantos frames se atualizam os contadores das saídas no estado
 
 const char* kindName(OutputKind kind) { return kind == OutputKind::Sdi ? "sdi" : kind == OutputKind::Display ? "display" : "clock"; }
@@ -53,7 +55,8 @@ OutputInfo describe(const IOutput& output, bool lost) {
 
 struct FrameLoop::Impl {
   Impl(GpuDevice& g, int w, int h)
-      : gpu(g), width(w), height(h), renderer(g, w, h), previewPass(g), stack(kLayers), queue(kQueueCapacity), fallback(kRate50) {
+      : gpu(g), width(w), height(h), renderer(g, w, h), cueRenderer(g, w, h), previewPass(g), stack(kLayers), cue(1), feed(g, w, h),
+        queue(kQueueCapacity), fallback(kRate50) {
     scratch.reserve(kQueueCapacity);
     lastSeen.resize(kLayers);
     publishOutputs();
@@ -64,8 +67,14 @@ struct FrameLoop::Impl {
 
   // Só do fio de render (depois de start):
   SceneRenderer renderer;
+  SceneRenderer cueRenderer;  // a antevisão tem a sua própria composição: nunca toca na do programa
   OutputPass previewPass;
   LayerStack stack;
+  LayerStack cue;             // uma só camada, sempre em permanência
+  bool cueDirty = true;       // a antevisão mudou e tem de ser desenhada
+  bool cueToFeed = false;     // a antevisão desenhada ainda não seguiu para o monitor
+  MonitorFeed feed;
+  Clock::time_point lastProgramCapture{};
   std::vector<Command> scratch;
   std::vector<std::pair<LayerState, std::uint64_t>> lastSeen;  // estado e revisão publicados, por camada
   std::vector<char> lastLost;                                   // saída perdida, como foi publicado
@@ -104,6 +113,7 @@ struct FrameLoop::Impl {
   std::condition_variable previewDone;
   Preview preview = Preview::Idle;
   int previewWidth = 0, previewHeight = 0;
+  bool previewOfCue = false;  // o pedido é da antevisão e não do programa
   std::vector<std::uint8_t> previewPixels;
   ComPtr<ID3D11Texture2D> previewTarget, previewStaging;
   ComPtr<ID3D11RenderTargetView> previewView;
@@ -113,6 +123,7 @@ struct FrameLoop::Impl {
   void swapOutputs();
   void mergeOutputs();  // com outputsMutex
   void servePreview();
+  void serveMonitors();
   void publishIfChanged();
   void publishOutputs();
   IOutput* pickMaster();
@@ -207,7 +218,8 @@ void FrameLoop::Impl::servePreview() {
       previewTargetWidth = previewWidth;
       previewTargetHeight = previewHeight;
     }
-    previewPass.render(renderer.compositor().result(), previewView.Get(), previewWidth, previewHeight, OutputContent::Preview);
+    previewPass.render(previewOfCue ? cueRenderer.compositor().result() : renderer.compositor().result(), previewView.Get(), previewWidth,
+                       previewHeight, OutputContent::Preview);
     context->CopyResource(previewStaging.Get(), previewTarget.Get());
     preview = Preview::Copying;
     return;
@@ -228,6 +240,20 @@ void FrameLoop::Impl::servePreview() {
     }
     preview = Preview::Ready;
     previewDone.notify_all();
+  }
+}
+
+// As imagens dos monitores do Studio: lê as que a gráfica já acabou de copiar e pede as seguintes.
+void FrameLoop::Impl::serveMonitors() {
+  feed.collect();
+  const auto now = Clock::now();
+  if (now - lastProgramCapture >= kMonitorInterval && !feed.busy(0)) {
+    feed.capture(0, renderer.compositor().result());
+    lastProgramCapture = now;
+  }
+  if (cueToFeed && !feed.busy(1)) {
+    feed.capture(1, cueRenderer.compositor().result());
+    cueToFeed = false;
   }
 }
 
@@ -293,18 +319,32 @@ void FrameLoop::Impl::run() {
 
     const auto frameStart = Clock::now();
     queue.drainInto(scratch);
-    for (Command& command : scratch) apply(stack, std::move(command));
+    for (Command& command : scratch) {
+      if (command.type != Command::Type::Preview) {
+        apply(stack, std::move(command));
+        continue;
+      }
+      if (command.scene) cue.restore(1, std::move(command.scene), std::move(command.fields), std::move(command.resources));
+      else cue.clear(1);
+      cueDirty = true;
+    }
     scratch.clear();
     // O que foi pedido antes de arrancar (o que estava no ar) fica logo no estado, sem esperar pelo fim do
     // primeiro frame: é com este retrato que o motor começa a responder à API.
     if (firstFrame) publishIfChanged();
     renderer.render(stack.slots());
+    if (cueDirty) {  // a antevisão está parada: só se desenha quando muda
+      cueRenderer.render(cue.slots());
+      cueDirty = false;
+      cueToFeed = true;
+    }
     gpu.context()->Flush();
     const double ms = std::chrono::duration<double, std::milli>(Clock::now() - frameStart).count();
     renderMs = firstFrame ? ms : renderMs * 0.9 + ms * 0.1;
     firstFrame = false;
 
     servePreview();
+    serveMonitors();
 
     // As saídas que não marcam o ritmo primeiro (não esperam); a que marca por último (espera pelo seu relógio).
     IOutput* master = pickMaster();
@@ -412,6 +452,9 @@ EngineStatus FrameLoop::status() const {
   status.framesDelivered = impl_->delivered;
   status.framesDropped = impl_->dropped;
   status.adapter = narrow(impl_->gpu.adapterName());
+  status.monitorsName = impl_->feed.name();
+  status.monitorsWidth = impl_->feed.width();
+  status.monitorsHeight = impl_->feed.height();
   const std::lock_guard lock(impl_->snapshotMutex);
   status.layers = impl_->layers;
   status.outputs = impl_->outputInfos;
@@ -430,7 +473,11 @@ bool FrameLoop::deviceLost() const { return impl_->deviceLost; }
 
 std::uint64_t FrameLoop::framesDelivered() const { return impl_->delivered; }
 
-std::vector<std::uint8_t> FrameLoop::programPng(int width) {
+std::vector<std::uint8_t> FrameLoop::programPng(int width) { return png(false, width); }
+
+std::vector<std::uint8_t> FrameLoop::previewPng(int width) { return png(true, width); }
+
+std::vector<std::uint8_t> FrameLoop::png(bool ofPreview, int width) {
   Impl& s = *impl_;
   const int w = std::clamp(width, 64, s.width);
   const int h = std::max(1, static_cast<int>(std::lround(static_cast<double>(w) * s.height / s.width)));
@@ -442,6 +489,7 @@ std::vector<std::uint8_t> FrameLoop::programPng(int width) {
     if (!s.running) return {};
     s.previewWidth = w;
     s.previewHeight = h;
+    s.previewOfCue = ofPreview;
     s.preview = Impl::Preview::Requested;
     const bool done = s.previewDone.wait_for(lock, std::chrono::seconds(1), [&] { return s.preview == Impl::Preview::Ready || !s.running; });
     if (done && s.preview == Impl::Preview::Ready) pixels = s.previewPixels;

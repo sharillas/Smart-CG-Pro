@@ -30,6 +30,8 @@ class PlayoutDirector {
   PlayoutResult stop(int layer);
   PlayoutResult clearAll();
   PlayoutResult restore(int layer, const std::string& sceneId, const FieldValues& fields);  // direto para permanência
+  // O grafismo da antevisão: parado em permanência, sem tocar no programa nem nas saídas. Cena vazia: antevisão vazia.
+  PlayoutResult preview(const std::string& sceneId, const FieldValues& fields);
 
  private:
   PlayoutResult put(Command::Type type, const std::string& sceneId, int layer, const FieldValues& fields);
@@ -37,6 +39,7 @@ class PlayoutDirector {
   SceneLibrary& library_;
   FrameLoop& loop_;
   LayerPreparer preparer_;
+  std::shared_ptr<const PreparedLayer> preview_;  // o que está na antevisão: as texturas que não mudarem aproveitam-se
   PlayoutShadow shadow_;  // o que foi pedido para cada camada: é com isto que um update sabe que texto desenhar
 };
 

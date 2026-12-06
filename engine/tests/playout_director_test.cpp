@@ -163,3 +163,39 @@ TEST_CASE("a entrada de uma cena com uma imagem enorme não faz o ritmo perder f
   CHECK(prepareMs > 40.0);                                            // senão o teste não prova nada: tem de custar mais de dois frames
   CHECK(rig.loop->status().framesDropped - before <= 1);              // com a preparação no fio de render seriam vários
 }
+
+TEST_CASE("a antevisão prepara-se como um grafismo, sem tocar no programa") {
+  Rig rig;
+  const auto emptyPreview = rig.loop->previewPng(480), emptyProgram = rig.loop->programPng(480);
+  CHECK(rig.director->preview("oraculo-de-exemplo", {{"f0", "Ana"}}).status == 200);
+  REQUIRE(waitUntil([&] { return rig.loop->previewPng(480) != emptyPreview; }, 3.0));
+  const auto ana = rig.loop->previewPng(480);
+  CHECK(rig.loop->status().layers.empty()); CHECK(rig.loop->programPng(480) == emptyProgram);
+  // Escrever noutro campo muda a antevisão; pedir a mesma coisa outra vez não a estraga.
+  CHECK(rig.director->preview("oraculo-de-exemplo", {{"f0", "Ana"}, {"f1", "Realizadora"}}).status == 200);
+  REQUIRE(waitUntil([&] { return rig.loop->previewPng(480) != ana; }, 3.0));
+  const auto both = rig.loop->previewPng(480);
+  CHECK(rig.director->preview("oraculo-de-exemplo", {{"f0", "Ana"}, {"f1", "Realizadora"}}).status == 200);
+  std::this_thread::sleep_for(150ms);
+  CHECK(rig.loop->previewPng(480) == both);
+  // O que não se consegue mostrar é recusado e a antevisão fica como estava.
+  CHECK(rig.director->preview("não-existe", {}).status == 404);
+  CHECK(rig.director->preview("sem-imagem", {}).status == 422);
+  std::this_thread::sleep_for(150ms);
+  CHECK(rig.loop->previewPng(480) == both);
+  CHECK(rig.director->preview("", {}).status == 200);
+  REQUIRE(waitUntil([&] { return rig.loop->previewPng(480) == emptyPreview; }, 3.0));
+}
+
+TEST_CASE("pôr no ar o que está na antevisão não deixa a antevisão sem imagem") {
+  Rig rig;
+  const auto emptyPreview = rig.loop->previewPng(480);
+  CHECK(rig.director->preview("oraculo-de-exemplo", {{"f0", "Ana"}}).status == 200);
+  REQUIRE(waitUntil([&] { return rig.loop->previewPng(480) != emptyPreview; }, 3.0));
+  const auto ana = rig.loop->previewPng(480);
+  CHECK(rig.director->play("oraculo-de-exemplo", 10, {{"f0", "Ana"}}).status == 200);
+  REQUIRE(rig.waitHold(10));
+  CHECK(rig.director->stop(10).status == 200);
+  REQUIRE(waitUntil([&] { return rig.loop->status().layers.empty(); }, 3.0));
+  CHECK(rig.loop->previewPng(480) == ana);
+}

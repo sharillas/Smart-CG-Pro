@@ -38,3 +38,12 @@ TEST_CASE("o estado tem a forma publicada na API") {
   CHECK(j["layers"][0]["state"] == "hold"); CHECK(j["layers"][0]["fields"]["f0"] == "Ana");
   CHECK(j["outputs"][0]["name"] == "Ecrã 2"); CHECK(j["outputs"][0]["content"] == "fill"); CHECK(j["outputs"][0]["status"] == "ok");
 }
+
+TEST_CASE("o estado diz onde estão as imagens dos monitores") {
+  EngineStatus status{.version = "0.3.0"};
+  auto none = nlohmann::json::parse(statusJson(status));
+  CHECK(none["monitors"]["name"] == ""); CHECK(none["monitors"]["width"] == 0);
+  status.monitorsName = "Local\\SmartCGPro.monitores.1234.0"; status.monitorsWidth = 960; status.monitorsHeight = 540;
+  auto j = nlohmann::json::parse(statusJson(status));
+  CHECK(j["monitors"]["name"] == "Local\\SmartCGPro.monitores.1234.0"); CHECK(j["monitors"]["width"] == 960); CHECK(j["monitors"]["height"] == 540);
+}

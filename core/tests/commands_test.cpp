@@ -54,3 +54,13 @@ TEST_CASE("apply entrega os recursos do comando à camada") {
   apply(s, std::move(c));  CHECK(s.slots()[3].resources == r);  CHECK(s.slots()[3].fields.at("f0") == "X");
   CHECK(r.use_count() == 2);                     // o comando já não o segura: foi movido para a camada
 }
+
+TEST_CASE("o comando da antevisão não mexe nas camadas do programa") {
+  LayerStack stack;
+  stack.restore(10, exampleScene(), {{"f0", "A"}});
+  const std::uint64_t revision = stack.slots()[9].revision;
+  apply(stack, {Command::Type::Preview, 10, exampleScene(), {{"f0", "B"}}});
+  apply(stack, {Command::Type::Preview});
+  CHECK(stack.slots()[9].state == LayerState::Hold); CHECK(stack.slots()[9].revision == revision); CHECK(stack.slots()[9].fields.at("f0") == "A");
+  for (int i = 0; i < 20; i++) if (i != 9) CHECK(stack.slots()[static_cast<std::size_t>(i)].state == LayerState::Empty);
+}

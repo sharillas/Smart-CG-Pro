@@ -62,6 +62,31 @@ PlayoutResult PlayoutDirector::update(int layer, const FieldValues& fields) {
   return {200, {}, layer};
 }
 
+PlayoutResult PlayoutDirector::preview(const std::string& sceneId, const FieldValues& fields) {
+  if (sceneId.empty()) {
+    if (!loop_.submit({Command::Type::Preview})) return {503, kBusy, 0};
+    preview_.reset();
+    return {200, {}, 0};
+  }
+  std::shared_ptr<const Scene> scene;
+  try {
+    scene = library_.load(sceneId);
+  } catch (const SceneError& e) {
+    return {422, "a cena \"" + sceneId + "\" tem erros: " + e.what(), 0};
+  }
+  if (!scene) return {404, "a cena \"" + sceneId + "\" não existe", 0};
+  std::shared_ptr<const PreparedLayer> prepared;
+  try {
+    // As texturas da antevisão anterior servem se for a mesma cena (é o caso de quem está a escrever num campo).
+    prepared = preparer_.prepare(scene, fields, library_.dirOf(sceneId), preview_ && preview_->scene == scene ? preview_.get() : nullptr);
+  } catch (const std::exception& e) {
+    return {422, "a cena \"" + sceneId + "\" não pode ser mostrada: " + e.what(), 0};
+  }
+  if (!loop_.submit({Command::Type::Preview, 0, scene, fields, prepared})) return {503, kBusy, 0};
+  preview_ = std::move(prepared);
+  return {200, {}, 0};
+}
+
 PlayoutResult PlayoutDirector::stop(int layer) {
   if (!loop_.submit({Command::Type::Out, layer})) return {503, kBusy, layer};
   return {200, {}, layer};

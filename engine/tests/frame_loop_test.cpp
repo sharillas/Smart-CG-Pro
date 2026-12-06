@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 #include <smartcg/core/journal.h>
+#include <smartcg/core/monitor_frame.h>
 #include <smartcg/outputs/null_output.h>
 #include <smartcg/render/layer_preparer.h>
 
@@ -10,6 +11,8 @@
 #include "engine_helpers.h"
 #include "frame_loop.h"
 #include "scene_library.h"
+
+#include <windows.h>
 
 using namespace smartcg;
 
@@ -66,6 +69,37 @@ class KindOutput : public NullOutput {
  private:
   OutputKind kind_;
   std::atomic<int> waited_{0};
+};
+
+// A zona de memória dos monitores, aberta pelo nome que vem no estado, como o Studio faz.
+struct MonitorZone {
+  HANDLE mapping = nullptr;
+  const void* base = nullptr;
+  std::size_t bytes = 0;
+  MonitorLayout layout{};
+  std::vector<std::uint8_t> pixels;
+  std::uint64_t frames[2] = {0, 0};
+
+  explicit MonitorZone(const std::string& name) {
+    const std::wstring wide(name.begin(), name.end());
+    mapping = OpenFileMappingW(FILE_MAP_READ, FALSE, wide.c_str());
+    if (!mapping) return;
+    base = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0);
+    MEMORY_BASIC_INFORMATION info{};
+    if (base && VirtualQuery(base, &info, sizeof info)) bytes = info.RegionSize;
+    if (monitorLayout(base, bytes, layout)) pixels.resize(static_cast<std::size_t>(layout.width) * static_cast<std::size_t>(layout.height) * 4);
+  }
+  ~MonitorZone() {
+    if (base) UnmapViewOfFile(base);
+    if (mapping) CloseHandle(mapping);
+  }
+  // Lê a imagem se houver uma nova e diz quantos píxeis dela têm alguma coisa (alfa acima de zero); -1 sem imagem nova.
+  int painted(int index) {
+    if (pixels.empty() || !readImage(base, bytes, index, pixels.data(), &frames[index])) return -1;
+    int count = 0;
+    for (std::size_t i = 3; i < pixels.size(); i += 4) count += pixels[i] != 0;
+    return count;
+  }
 };
 
 // O oráculo de exemplo já pronto a desenhar com estes campos.
@@ -299,4 +333,75 @@ TEST_CASE("os problemas das saídas ficam no estado até serem limpos") {
   CHECK(loop.stateVersion() > version);
   loop.setOutputProblems({});
   CHECK(loop.status().outputProblems.empty());
+}
+
+TEST_CASE("a antevisão vê-se à parte e nunca aparece no programa, no estado nem no diário") {
+  TempWorkspace ws; ws.copyExample(); auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
+  loop.setOutputs(single(std::make_unique<NullOutput>(kRate50))); loop.start();
+  REQUIRE(waitUntil([&] { return loop.status().fps > 40; }, 2.0));
+  const auto emptyProgram = loop.programPng(480), emptyPreview = loop.previewPng(480);
+  CHECK(emptyPreview.size() > 1000);
+  LayerPreparer preparer(gpu);
+  REQUIRE(loop.submit({Command::Type::Preview, 0, exampleScene(), {{"f0", "Ana"}}, ready(preparer, {{"f0", "Ana"}})}));
+  REQUIRE(waitUntil([&] { return loop.previewPng(480) != emptyPreview; }, 2.0));
+  const auto withAna = loop.previewPng(480);
+  CHECK(loop.programPng(480) == emptyProgram);
+  CHECK(loop.status().layers.empty());
+  CHECK(parseJournal(loop.journal()).empty());
+  // Outro texto: a antevisão muda. Sem cena: fica vazia outra vez.
+  REQUIRE(loop.submit({Command::Type::Preview, 0, exampleScene(), {{"f0", "Bruno Almeida"}}, ready(preparer, {{"f0", "Bruno Almeida"}})}));
+  REQUIRE(waitUntil([&] { const auto png = loop.previewPng(480); return png != withAna && png != emptyPreview; }, 2.0));
+  REQUIRE(loop.submit({Command::Type::Preview}));
+  REQUIRE(waitUntil([&] { return loop.previewPng(480) == emptyPreview; }, 2.0));
+  CHECK(loop.programPng(480) == emptyProgram);
+  loop.stop();
+}
+
+TEST_CASE("o Programa e a Antevisão chegam à zona de memória dos monitores, cada um na sua imagem") {
+  TempWorkspace ws; ws.copyExample(); auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
+  loop.setOutputs(single(std::make_unique<NullOutput>(kRate50))); loop.start();
+  const EngineStatus status = loop.status();
+  REQUIRE_FALSE(status.monitorsName.empty());
+  CHECK(status.monitorsWidth == 960); CHECK(status.monitorsHeight == 540);
+  MonitorZone zone(status.monitorsName);
+  REQUIRE(zone.layout.width == 960); CHECK(zone.layout.height == 540); CHECK(zone.layout.images == 2);
+
+  // Sem nada no ar nem na antevisão, as duas imagens chegam vazias.
+  int program = -1, preview = -1;
+  REQUIRE(waitUntil([&] { program = zone.painted(0); return program >= 0; }, 2.0));
+  REQUIRE(waitUntil([&] { preview = zone.painted(1); return preview >= 0; }, 2.0));
+  CHECK(program == 0); CHECK(preview == 0);
+
+  // Só a antevisão: a imagem 1 ganha o grafismo e a 0 continua vazia.
+  LayerPreparer preparer(gpu);
+  REQUIRE(loop.submit({Command::Type::Preview, 0, exampleScene(), {}, ready(preparer, {})}));
+  REQUIRE(waitUntil([&] { const int n = zone.painted(1); return n > 1000; }, 2.0));
+  for (int i = 0; i < 5; i++) {
+    REQUIRE(waitUntil([&] { program = zone.painted(0); return program >= 0; }, 2.0));   // o Programa continua a chegar
+    CHECK(program == 0);
+  }
+  // Só o programa: a imagem 0 ganha o grafismo.
+  REQUIRE(loop.submit({Command::Type::Preview}));
+  REQUIRE(loop.submit({Command::Type::Restore, 10, exampleScene(), {}, ready(preparer, {})}));
+  REQUIRE(waitUntil([&] { const int n = zone.painted(0); return n > 1000; }, 2.0));
+  REQUIRE(waitUntil([&] { const int n = zone.painted(1); return n == 0; }, 2.0));
+  loop.stop();
+}
+
+TEST_CASE("com os monitores a serem alimentados o ciclo mantém o ritmo e não perde frames") {
+  auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
+  loop.setOutputs(single(std::make_unique<NullOutput>(kRate50))); loop.start();
+  MonitorZone zone(loop.status().monitorsName);
+  int images = 0;
+  QElapsedTimer timer; timer.start();
+  while (timer.elapsed() < 1500) { if (zone.painted(0) >= 0) images++; QThread::msleep(2); }
+  const EngineStatus status = loop.status();
+  CHECK(images >= 20);          // perto de 25 por segundo
+  CHECK(images <= 45);          // e não mais: não se lê a gráfica a cada frame
+  CHECK(status.fps > 40);
+  CHECK(status.framesDropped == 0);
+  loop.stop();
 }

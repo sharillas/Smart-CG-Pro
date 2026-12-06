@@ -134,6 +134,7 @@ std::string statusJson(const EngineStatus& status) {
       {"layers", std::move(layers)},
       {"outputs", std::move(outputs)},
       {"outputProblems", status.outputProblems},
+      {"monitors", {{"name", status.monitorsName}, {"width", status.monitorsWidth}, {"height", status.monitorsHeight}}},
   };
   return root.dump(-1, ' ', false, json::error_handler_t::replace);
 }

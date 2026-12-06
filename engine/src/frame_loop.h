@@ -14,6 +14,8 @@ namespace smartcg {
 
 // O ciclo de frames: um fio próprio que executa os comandos, desenha as camadas e entrega cada frame às saídas.
 // Não abre ficheiros nem desenha texto: cada comando traz os recursos da camada já prontos (ver PlayoutDirector).
+// A antevisão é um grafismo à parte, sempre em permanência, que nunca é entregue às saídas; o Programa e a
+// Antevisão seguem, reduzidos, para uma zona de memória que o Studio lê (status().monitorsName).
 // A primeira saída que não esteja perdida marca o ritmo; sem nenhuma, usa-se um relógio interno a 50 fps.
 class FrameLoop {
  public:
@@ -42,10 +44,12 @@ class FrameLoop {
   std::string journal() const;                       // o diário do que está no ar; vazio antes do primeiro frame
   std::uint64_t stateVersion() const;                // sobe quando as camadas ou as saídas mudam
   std::vector<std::uint8_t> programPng(int width);   // o programa sobre xadrez; espera pelo frame seguinte; vazio se falhar
+  std::vector<std::uint8_t> previewPng(int width);   // o mesmo, com o grafismo da antevisão (Command::Type::Preview)
   bool deviceLost() const;
   std::uint64_t framesDelivered() const;             // total de frames feitos; se parar de subir, o render parou
 
  private:
+  std::vector<std::uint8_t> png(bool ofPreview, int width);
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };
