@@ -51,7 +51,7 @@ TEST_CASE("procurar a placa: o identificador persistente ganha ao índice") {
   int index = 0;
   CHECK(findDeckLinkDevice(source, 1, 1002, &index).Get() == static_cast<IDeckLink*>(&b)); CHECK(index == 2);
   CHECK(findDeckLinkDevice(source, 2, 0, &index).Get() == static_cast<IDeckLink*>(&b));    CHECK(index == 2);
-  CHECK(findDeckLinkDevice(source, 1, 9999, &index).Get() == static_cast<IDeckLink*>(&a)); CHECK(index == 1);   // identificador desconhecido: vale o índice
+  CHECK(findDeckLinkDevice(source, 1, 9999, &index) == nullptr);       // a placa gravada já não está: não se usa outra no lugar dela
   CHECK(findDeckLinkDevice(source, 3, 0, &index) == nullptr);
   CHECK(findDeckLinkDevice(source, 0, 0, &index) == nullptr);
 }
@@ -72,4 +72,16 @@ TEST_CASE("o modo da placa para cada formato da tabela") {
   CHECK(displayModeOf(*findVideoFormat("1080p5994")) == bmdModeHD1080p5994);
   CHECK(displayModeOf(*findVideoFormat("720p60")) == bmdModeHD720p60);
   for (const VideoFormat& format : videoFormats()) CHECK(displayModeOf(format) != bmdModeUnknown);
+}
+
+TEST_CASE("um sub-dispositivo que fica inativo no perfil com keyer não aparece na lista") {
+  // Numa Duo 2 em pares, o segundo conector de cada par deixa de ser uma saída: não se pode abrir.
+  FakeDeckLink pair, second;
+  pair.options.keyerNeedsProfile = true;
+  second.options.keyerNeedsProfile = true; second.options.inactiveWithKeyer = true; second.options.name = L"DeckLink Duo 2 (3)";
+  const SdiDevices found = listDeckLinkDevices(fakeSource({&pair, &second}));
+  REQUIRE(found.devices.size() == 1);
+  CHECK(found.devices[0].name == "DeckLink Duo 2 (1)");
+  int index = 0;
+  CHECK(findDeckLinkDevice(fakeSource({&pair, &second}), 2, 0, &index) == nullptr);
 }

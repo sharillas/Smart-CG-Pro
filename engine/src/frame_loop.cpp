@@ -252,7 +252,10 @@ void FrameLoop::Impl::publishIfChanged() {
   }
   if (outputsNeedPublishing) {
     for (std::size_t i = 0; i < active.size(); i++)
-      if (active[i]->lost() && (i >= lastLost.size() || lastLost[i] == 0)) logLine("saída perdida: " + active[i]->name());
+      if (active[i]->lost() && (i >= lastLost.size() || lastLost[i] == 0)) {
+        logLine("saída perdida: " + active[i]->name());
+        active[i]->afterLoss();  // uma placa SDI deixa de pôr o último frame no ar
+      }
     publishOutputs();
     outputsChanged = false;
   }

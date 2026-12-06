@@ -13,6 +13,13 @@ bool flag(IDeckLinkProfileAttributes* attributes, BMDDeckLinkAttributeID id) {
   return attributes && SUCCEEDED(attributes->GetFlag(id, &value)) && value;
 }
 
+// Neste perfil o sub-dispositivo existe como saída? (Numa placa em pares, o segundo conector de cada par fica inativo.)
+bool activeIn(IDeckLinkProfileAttributes* attributes) {
+  LONGLONG duplex = 0;
+  if (!attributes || FAILED(attributes->GetInt(BMDDeckLinkDuplex, &duplex))) return true;  // a placa não o diz: conta como ativo
+  return duplex != bmdDuplexInactive;
+}
+
 // As placas que servem (saída + keyer), pela ordem do controlador. false se não houver controlador.
 bool usableDevices(const DeckLinkSource& source, std::vector<ComPtr<IDeckLink>>& devices) {
   ComPtr<IDeckLinkIterator> iterator;
@@ -42,7 +49,7 @@ DeckLinkKeying keyingOf(IDeckLink* device) {
   DeckLinkKeying keying;
   if (!device) return keying;
   ComPtr<IDeckLinkProfileAttributes> active;
-  if (SUCCEEDED(device->QueryInterface(IID_PPV_ARGS(&active)))) {
+  if (SUCCEEDED(device->QueryInterface(IID_PPV_ARGS(&active))) && activeIn(active.Get())) {
     keying.externalNow = flag(active.Get(), BMDDeckLinkSupportsExternalKeying);
     keying.internalNow = flag(active.Get(), BMDDeckLinkSupportsInternalKeying);
   }
@@ -56,7 +63,7 @@ DeckLinkKeying keyingOf(IDeckLink* device) {
     ComPtr<IDeckLinkProfile> profile;
     while (profiles->Next(&profile) == S_OK && profile) {
       ComPtr<IDeckLinkProfileAttributes> attributes;
-      if (FAILED(profile.As(&attributes))) continue;
+      if (FAILED(profile.As(&attributes)) || !activeIn(attributes.Get())) continue;
       keying.external = keying.external || flag(attributes.Get(), BMDDeckLinkSupportsExternalKeying);
       keying.internal = keying.internal || flag(attributes.Get(), BMDDeckLinkSupportsInternalKeying);
     }
@@ -127,6 +134,7 @@ ComPtr<IDeckLink> findDeckLinkDevice(const DeckLinkSource& source, int index, st
         if (foundIndex) *foundIndex = static_cast<int>(i) + 1;
         return devices[i];
       }
+    return nullptr;  // a placa pedida já não está: não se usa outra que tenha ficado com o número dela
   }
   if (index < 1 || static_cast<std::size_t>(index) > devices.size()) return nullptr;
   if (foundIndex) *foundIndex = index;

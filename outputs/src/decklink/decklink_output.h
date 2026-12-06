@@ -19,7 +19,8 @@ namespace smartcg {
 // motor dá um passo por campo e dois passos fazem um frame.
 //
 // A saída perde-se se a reprodução parar sem ser pedida, se agendar um frame falhar, ou se a placa deixar
-// de responder. `start`, `stop` e `present` chamam-se de um fio de cada vez; `lost` e `stats` de qualquer um.
+// de responder. Uma saída perdida larga a placa: o keyer e a saída de vídeo desligam-se, para o último
+// frame não ficar no ar. `start`, `stop` e `present` chamam-se de um fio de cada vez; `lost` e `stats` de qualquer um.
 class DeckLinkOutput final : public IOutput {
  public:
   DeckLinkOutput(GpuDevice& gpu, Microsoft::WRL::ComPtr<IDeckLink> device, int deviceIndex, const SdiSpec& spec, const VideoFormat& format);
@@ -34,6 +35,7 @@ class DeckLinkOutput final : public IOutput {
   bool start() override;
   void stop() override;
   bool present(ID3D11ShaderResourceView* composite, bool waitForClock) override;
+  void afterLoss() override;              // larga a placa (pára, desliga o keyer e a saída de vídeo)
   bool lost() const override;
   OutputStats stats() const override;
 

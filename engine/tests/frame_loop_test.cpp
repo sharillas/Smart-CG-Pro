@@ -57,7 +57,9 @@ class KindOutput : public NullOutput {
     if (waitForClock) waited_++;
     return NullOutput::present(composite, waitForClock);
   }
+  void afterLoss() override { afterLossCalls++; }
   int waited() const { return waited_; }
+  std::atomic<int> afterLossCalls{0};
   std::atomic<std::uint64_t> late{0};
   std::atomic<Reference> reference{Reference::Locked};
 
@@ -239,5 +241,20 @@ TEST_CASE("start sem nada para repor também volta com o estado publicado, e nã
   CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(2));
   CHECK_FALSE(loop.journal().empty());                                 // o diário vazio é "[]"-like, não a cadeia vazia
   loop.start();                                                        // segunda chamada: nada a fazer
+  loop.stop();
+}
+
+TEST_CASE("o ciclo avisa uma saída perdida, uma só vez, para ela largar o que segura") {
+  auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
+  auto sdi = std::make_unique<KindOutput>(kRate50, OutputKind::Sdi); auto* sdiPtr = sdi.get();
+  loop.setOutputs(single(std::move(sdi))); loop.start();
+  std::this_thread::sleep_for(std::chrono::milliseconds(150));
+  CHECK(sdiPtr->afterLossCalls == 0);
+  sdiPtr->failNextPresent();
+  REQUIRE(waitUntil([&] { return sdiPtr->afterLossCalls == 1; }, 2.0));
+  std::this_thread::sleep_for(std::chrono::milliseconds(200));
+  CHECK(sdiPtr->afterLossCalls == 1);
+  CHECK(loop.status().outputs.at(0).status == "perdida");
   loop.stop();
 }

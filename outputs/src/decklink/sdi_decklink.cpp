@@ -43,7 +43,8 @@ std::unique_ptr<IOutput> openSdiOutput(GpuDevice& gpu, const SdiSpec& spec, std:
   int index = 0;
   Microsoft::WRL::ComPtr<IDeckLink> device = findDeckLinkDevice(source, spec.device, spec.persistentId, &index);
   if (!device) {
-    problem = "a placa SDI " + std::to_string(spec.device) + " não existe";
+    problem = spec.persistentId != 0 ? "a placa SDI escolhida (era a " + std::to_string(spec.device) + ") já não está ligada"
+                                     : "a placa SDI " + std::to_string(spec.device) + " não existe";
     return nullptr;
   }
   auto output = std::make_unique<DeckLinkOutput>(gpu, std::move(device), index, spec, *format);

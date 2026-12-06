@@ -22,7 +22,7 @@ using Microsoft::WRL::ComPtr;
 
 namespace {
 
-constexpr auto kCardSilence = std::chrono::seconds(2);       // sem a placa pedir frames durante este tempo, a saída perde-se
+constexpr auto kCardSilence = std::chrono::seconds(1);       // sem a placa pedir frames durante este tempo, a saída perde-se
 constexpr auto kProfileTimeout = std::chrono::seconds(3);    // quanto se espera pela mudança de perfil
 constexpr int kReferenceEvery = 25;                          // de quantos em quantos passos se lê a referência
 
@@ -110,6 +110,7 @@ struct DeckLinkOutput::Impl {
   int inFlight = 0;                 // frames agendados que ainda não saíram
   bool stopping = false;
   std::atomic<bool> started{false}, lost{false}, resync{false};
+  std::atomic<bool> cardReleased{true};  // a placa já foi largada (ou nunca foi ligada)
   std::atomic<std::uint64_t> delivered{0}, dropped{0}, late{0};
   std::atomic<int> reference{static_cast<int>(Reference::NotApplicable)};
 
@@ -166,15 +167,18 @@ struct DeckLinkOutput::Impl {
   }
 };
 
+// Depois de desligado da saída devolve S_FALSE: a placa não quer saber, mas fica claro que ninguém ouviu.
 HRESULT CompletionRelay::ScheduledFrameCompleted(IDeckLinkVideoFrame* frame, BMDOutputFrameCompletionResult result) {
   const std::lock_guard lock(mutex_);
-  if (owner_) owner_->completed(frame, result);
+  if (!owner_) return S_FALSE;
+  owner_->completed(frame, result);
   return S_OK;
 }
 
 HRESULT CompletionRelay::ScheduledPlaybackHasStopped() {
   const std::lock_guard lock(mutex_);
-  if (owner_) owner_->playbackStopped();
+  if (!owner_) return S_FALSE;
+  owner_->playbackStopped();
   return S_OK;
 }
 
@@ -245,7 +249,13 @@ bool DeckLinkOutput::Impl::schedule(const FramePool::Slot& slot) {
   return true;
 }
 
+// Larga a placa: pára a reprodução, deixa de ouvir os avisos, desliga o keyer e a saída de vídeo. Só uma vez.
 void DeckLinkOutput::Impl::shutdownCard() {
+  if (cardReleased.exchange(true)) return;
+  {
+    const std::lock_guard lock(mutex);
+    stopping = true;  // a paragem que vem a seguir foi pedida por nós
+  }
   if (output) {
     output->StopScheduledPlayback(0, nullptr, 0);
     if (relay) relay->detach();
@@ -279,13 +289,15 @@ bool DeckLinkOutput::start() {
   Impl& s = *impl_;
   if (s.started) return true;
   if (!s.device) return s.fail("a placa não existe");
-  if (FAILED(s.device.As(&s.output)) || !s.output) return s.fail("a placa não tem saída de vídeo");
-  if (FAILED(s.device.As(&s.keyer)) || !s.keyer) return s.fail("a placa não tem keyer");
-
   const BMDDisplayMode mode = displayModeOf(s.format);
   const std::string id(s.format.id);
   if (mode == bmdModeUnknown) return s.fail("o formato " + id + " não existe nas placas DeckLink");
   if (!s.ensureKeyerProfile()) return false;
+  // As interfaces pedem-se depois de o perfil estar certo: uma mudança de perfil pode trocá-las.
+  s.output.Reset();
+  s.keyer.Reset();
+  if (FAILED(s.device.As(&s.output)) || !s.output) return s.fail("a placa não tem saída de vídeo");
+  if (FAILED(s.device.As(&s.keyer)) || !s.keyer) return s.fail("a placa não tem keyer");
 
   BMDDisplayMode actual = bmdModeUnknown;
   BOOL supported = FALSE;
@@ -315,13 +327,13 @@ bool DeckLinkOutput::start() {
     return s.fail("não consegui ligar o keyer da placa");
   }
   s.keyer->SetLevel(255);
+  s.cardReleased = false;  // a partir daqui há uma placa ligada para largar
 
   // Os frames criam-se com a saída já ligada, como nos exemplos do SDK.
   try {
     s.pool = std::make_unique<FramePool>(s.output.Get(), width, height, s.spec.queue + 2);
   } catch (const std::exception& e) {
-    s.keyer->Disable();
-    s.output->DisableVideoOutput();
+    s.shutdownCard();
     return s.fail(e.what());
   }
 
@@ -348,10 +360,6 @@ bool DeckLinkOutput::start() {
     queued = s.schedule(slot);
   }
   if (!queued || FAILED(s.output->StartScheduledPlayback(0, s.timeScale, 1.0))) {
-    {
-      const std::lock_guard lock(s.mutex);
-      s.stopping = true;
-    }
     s.shutdownCard();
     s.relay.Reset();
     s.pool.reset();
@@ -374,7 +382,7 @@ void DeckLinkOutput::stop() {
     s.stopping = true;
   }
   s.freed.notify_all();  // liberta um present que esteja à espera da placa
-  s.shutdownCard();
+  s.shutdownCard();      // não faz nada se a saída se perdeu e já largou a placa
   s.relay.Reset();
   // O pool fica: um present que ainda esteja a sair pode estar a usá-lo. Vai-se com a saída.
 }
@@ -401,6 +409,7 @@ bool DeckLinkOutput::present(ID3D11ShaderResourceView* composite, bool waitForCl
         if (!s.freed.wait_for(lock, kCardSilence, room)) {
           lock.unlock();
           s.lose();  // a placa deixou de pedir frames
+          s.shutdownCard();
           return false;
         }
       }
@@ -430,6 +439,7 @@ bool DeckLinkOutput::present(ID3D11ShaderResourceView* composite, bool waitForCl
   if (!s.readback->read(s.filling.bytes, s.pool->stride(), interlaced ? s.field : -1)) {
     s.pool->release(s.filling.frame);
     s.lose();  // a gráfica falhou
+    s.shutdownCard();
     return false;
   }
 
@@ -438,7 +448,15 @@ bool DeckLinkOutput::present(ID3D11ShaderResourceView* composite, bool waitForCl
     return true;
   }
   s.field = 0;
-  return s.schedule(s.filling);
+  if (!s.schedule(s.filling)) {
+    s.shutdownCard();  // perdida: o último frame não pode ficar no ar
+    return false;
+  }
+  return true;
+}
+
+void DeckLinkOutput::afterLoss() {
+  if (impl_->lost) impl_->shutdownCard();
 }
 
 }  // namespace smartcg

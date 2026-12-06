@@ -141,6 +141,7 @@ struct FakeDeckLinkOptions {
   bool hasOutput = true, hasKeyer = true, externalKey = true, internalKey = true, referenceInput = true;
   std::vector<BMDDisplayMode> keyingModes = {bmdModeHD1080i50, bmdModeHD1080p50, bmdModeHD720p50};
   bool keyerNeedsProfile = false;  // o perfil ativo não tem keyer; há outro que tem
+  bool inactiveWithKeyer = false;  // no perfil com keyer este sub-dispositivo fica inativo (o segundo conector de um par)
   HRESULT enableVideoOutputResult = S_OK, scheduleResult = S_OK, keyerEnableResult = S_OK;
   BMDReferenceStatus reference = bmdReferenceLocked;
 };
@@ -206,6 +207,16 @@ class FakeDeckLink final : public IDeckLink,
     if (callback) callback->ScheduledPlaybackHasStopped();
   }
 
+  // O callback que a saída registou, para o teste o chamar como a placa faria (mesmo depois de a saída morrer).
+  ComPtr<IDeckLinkVideoOutputCallback> callback() {
+    const std::lock_guard lock(mutex_);
+    return callback_;
+  }
+
+  LONGLONG duplexFor(bool profileHasKeyer) const {
+    return profileHasKeyer ? (options.inactiveWithKeyer ? bmdDuplexInactive : bmdDuplexFull) : bmdDuplexHalf;
+  }
+
   std::size_t scheduledCount() {
     const std::lock_guard lock(mutex_);
     return scheduled.size();
@@ -252,6 +263,10 @@ class FakeDeckLink final : public IDeckLink,
     }
     if (id == BMDDeckLinkProfileID) {
       *value = activeProfileHasKeyer() ? bmdProfileOneSubDeviceFullDuplex : bmdProfileTwoSubDevicesHalfDuplex;
+      return S_OK;
+    }
+    if (id == BMDDeckLinkDuplex) {
+      *value = duplexFor(activeProfileHasKeyer());
       return S_OK;
     }
     return E_INVALIDARG;
@@ -443,6 +458,10 @@ class FakeDeckLink final : public IDeckLink,
     HRESULT STDMETHODCALLTYPE GetPeers(IDeckLinkProfileIterator**) override { return E_NOTIMPL; }
     HRESULT STDMETHODCALLTYPE GetFlag(BMDDeckLinkAttributeID id, BOOL* value) override { return owner->flagFor(id, withKeyer, value); }
     HRESULT STDMETHODCALLTYPE GetInt(BMDDeckLinkAttributeID id, LONGLONG* value) override {
+      if (id == BMDDeckLinkDuplex) {
+        *value = owner->duplexFor(withKeyer);
+        return S_OK;
+      }
       if (id != BMDDeckLinkProfileID) return E_INVALIDARG;
       *value = withKeyer ? bmdProfileOneSubDeviceFullDuplex : bmdProfileTwoSubDevicesHalfDuplex;
       return S_OK;

@@ -44,6 +44,10 @@ class IOutput {
   // Devolve false se a saída se perdeu; a partir daí lost() é true e present não faz nada.
   virtual bool present(ID3D11ShaderResourceView* composite, bool waitForClock) = 0;
 
+  // Chamado pelo ciclo de frames, no fio de render, quando dá por esta saída perdida: a saída larga o que
+  // ainda segura (uma placa SDI deixa de pôr o último frame no ar). Depois disto continua a dizer-se perdida.
+  virtual void afterLoss() {}
+
   virtual bool lost() const = 0;       // de qualquer fio
   virtual OutputStats stats() const = 0;  // de qualquer fio
 };

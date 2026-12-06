@@ -11,8 +11,9 @@ namespace smartcg {
 // Não muda nada nas placas (não ativa perfis).
 SdiDevices listDeckLinkDevices(const DeckLinkSource& source);
 
-// A placa pedida: primeiro pelo identificador persistente (se não for 0 e existir), senão pelo número.
-// `foundIndex` recebe o número da placa encontrada. nullptr se não houver.
+// A placa pedida: pelo identificador persistente se vier (não 0), senão pelo número. Com identificador,
+// se essa placa já não estiver ligada devolve nullptr: nunca se usa outra no lugar dela.
+// `foundIndex` recebe o número da placa encontrada.
 Microsoft::WRL::ComPtr<IDeckLink> findDeckLinkDevice(const DeckLinkSource& source, int index, std::int64_t persistentId, int* foundIndex);
 
 // O modo da placa que corresponde a um formato da nossa tabela; bmdModeUnknown se não houver.

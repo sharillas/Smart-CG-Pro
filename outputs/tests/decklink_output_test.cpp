@@ -324,3 +324,74 @@ TEST_CASE("frames estáveis não alocam memória") {
   CHECK(scope.count() == 0);
   CHECK(out->stats().delivered >= 30);
 }
+
+TEST_CASE("uma saída perdida larga a placa: pára, desliga o keyer e a saída de vídeo") {
+  // Senão o último frame ficava keyado no ar até alguém reparar.
+  auto gpu = GpuDevice::create(true); FakeDeckLink f; Solid c(gpu, "#FFFFFF", 1.0f);
+  auto out = open(gpu, f, spec("1080p50"));
+  f.complete(bmdOutputFrameCompleted);
+  f.options.scheduleResult = E_FAIL;
+  CHECK_FALSE(out->present(c.srv(), true));
+  CHECK(out->lost()); CHECK_FALSE(f.keyerEnabled); CHECK_FALSE(f.videoEnabled); CHECK_FALSE(f.running);
+  CHECK(tail(f.calls, 4) == std::vector<std::string>{"StopScheduledPlayback", "SetCallback null", "Keyer.Disable", "DisableVideoOutput"});
+  out->afterLoss(); out->stop();                                                       // já largou: não repete
+  CHECK(std::count(f.calls.begin(), f.calls.end(), "DisableVideoOutput") == 1);
+  CHECK(out->lost());                                                                  // continua a dizer-se perdida
+}
+
+TEST_CASE("a reprodução parou sozinha: quando o ciclo de frames dá por isso, a placa é largada") {
+  auto gpu = GpuDevice::create(true); FakeDeckLink f;
+  auto out = open(gpu, f, spec("1080p50"));
+  out->afterLoss();                                                                    // saída de boa saúde: não faz nada
+  CHECK(f.keyerEnabled); CHECK(f.videoEnabled);
+  f.stopPlaybackUnexpectedly();
+  CHECK(out->lost());
+  out->afterLoss();
+  CHECK_FALSE(f.keyerEnabled); CHECK_FALSE(f.videoEnabled);
+}
+
+TEST_CASE("sem a placa pedir frames, a saída que marca o ritmo dá-se por perdida em cerca de um segundo") {
+  auto gpu = GpuDevice::create(true); FakeDeckLink f; Solid c(gpu, "#000000", 0.0f);
+  auto out = open(gpu, f, spec("1080p50"));
+  const auto started = std::chrono::steady_clock::now();
+  CHECK_FALSE(out->present(c.srv(), true));                                            // fila cheia e a placa calada
+  const auto waited = std::chrono::steady_clock::now() - started;
+  CHECK(waited > 700ms); CHECK(waited < 1800ms);
+  CHECK(out->lost()); CHECK_FALSE(f.keyerEnabled); CHECK_FALSE(f.videoEnabled);
+}
+
+TEST_CASE("um aviso da placa que chegue depois de a saída morrer não lhe toca") {
+  auto gpu = GpuDevice::create(true); FakeDeckLink f;
+  auto out = open(gpu, f, spec("1080p50"));
+  const auto callback = f.callback();                                                  // a placa guarda-o, como guardaria
+  REQUIRE(callback);
+  IDeckLinkVideoFrame* frame = f.scheduled.front().frame;
+  CHECK(callback->ScheduledFrameCompleted(frame, bmdOutputFrameCompleted) == S_OK);    // com a saída viva, conta
+  CHECK(out->stats().delivered == 1);
+  out.reset();
+  CHECK(callback->ScheduledFrameCompleted(frame, bmdOutputFrameCompleted) == S_FALSE); // já não há quem ouça
+  CHECK(callback->ScheduledPlaybackHasStopped() == S_FALSE);
+}
+
+TEST_CASE("também um frame atrasado faz saltar para o instante da placa") {
+  auto gpu = GpuDevice::create(true); FakeDeckLink f; Solid c(gpu, "#000000", 0.0f);
+  auto out = open(gpu, f, spec("1080p50"));
+  f.streamTime = 7 * 1000;
+  f.complete(bmdOutputFrameDisplayedLate);
+  REQUIRE(out->present(c.srv(), true));
+  CHECK(f.scheduled.back().time == 8 * 1000);
+}
+
+TEST_CASE("fechar e voltar a abrir a mesma saída funciona") {
+  auto gpu = GpuDevice::create(true); FakeDeckLink f; Solid c(gpu, "#FFFFFF", 1.0f);
+  auto out = open(gpu, f, spec("1080p50"));
+  out->stop();
+  while (f.complete(bmdOutputFrameFlushed)) {}
+  REQUIRE(out->start());
+  CHECK(std::count(f.calls.begin(), f.calls.end(), "EnableVideoOutput Hp50") == 2);
+  CHECK(f.keyerEnabled); CHECK(f.videoEnabled); REQUIRE(f.scheduled.size() == 3);
+  CHECK(f.scheduled.front().time == 0);                                                // o relógio da placa recomeça
+  f.complete(bmdOutputFrameCompleted);
+  REQUIRE(out->present(c.srv(), true));
+  CHECK(pixel(f.scheduled.back().pixels, 1920, 10, 10) == std::array<int, 4>{255, 255, 255, 255});
+}
