@@ -26,7 +26,7 @@ class FrameLoop {
 
   bool submit(Command c);  // de qualquer fio; false se a fila estiver cheia
 
-  void start();
+  void start();  // só volta depois de os comandos já submetidos estarem aplicados e no estado (no máximo 2 s)
   void stop();
 
   // De qualquer fio:

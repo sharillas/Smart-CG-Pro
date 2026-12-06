@@ -213,3 +213,31 @@ TEST_CASE("frames estáveis com uma saída SDI não alocam, mesmo a atualizar os
   CHECK(counter->worst() == 0);
   loop.stop();
 }
+
+TEST_CASE("quando start volta, o estado e o diário já têm o que foi pedido antes de arrancar") {
+  // O motor só começa a responder à API depois de start: a primeira resposta tem de trazer o que foi reposto.
+  for (int round = 0; round < 5; round++) {
+    auto gpu = GpuDevice::create(true);
+    FrameLoop loop(gpu, 1920, 1080);
+    loop.setOutputs(single(std::make_unique<NullOutput>(kRate50)));
+    LayerPreparer preparer(gpu);
+    REQUIRE(loop.submit({Command::Type::Restore, 10, exampleScene(), {{"f0", "Ana"}}, ready(preparer, {{"f0", "Ana"}})}));
+    REQUIRE(loop.submit({Command::Type::Restore, 12, exampleScene(), {}, ready(preparer, {})}));
+    loop.start();
+    const EngineStatus status = loop.status();                         // sem esperar por nada
+    CHECK(status.layers.size() == 2);
+    CHECK(parseJournal(loop.journal()).size() == 2);
+    loop.stop();
+  }
+}
+
+TEST_CASE("start sem nada para repor também volta com o estado publicado, e não fica preso se o ciclo parar logo") {
+  auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
+  const auto started = std::chrono::steady_clock::now();
+  loop.start();
+  CHECK(std::chrono::steady_clock::now() - started < std::chrono::seconds(2));
+  CHECK_FALSE(loop.journal().empty());                                 // o diário vazio é "[]"-like, não a cadeia vazia
+  loop.start();                                                        // segunda chamada: nada a fazer
+  loop.stop();
+}

@@ -91,6 +91,8 @@ struct FrameLoop::Impl {
   std::vector<OutputInfo> outputInfos;
   std::string journal;
   std::atomic<std::uint64_t> stateVersion{0}, delivered{0}, dropped{0};
+  std::condition_variable firstSnapshot;  // avisa quando o primeiro retrato (estado e diário) fica publicado
+  bool snapshotReady = false;             // com snapshotMutex
   std::atomic<double> fps{0}, renderMs{0};
 
   // Antevisão do programa, pedida por outro fio e servida entre frames sem parar o render.
@@ -245,6 +247,8 @@ void FrameLoop::Impl::publishIfChanged() {
     layers = std::move(infos);
     journal = std::move(text);
     layersChanged = true;
+    snapshotReady = true;
+    firstSnapshot.notify_all();
   }
   if (outputsNeedPublishing) {
     for (std::size_t i = 0; i < active.size(); i++)
@@ -270,6 +274,9 @@ void FrameLoop::Impl::run() {
     queue.drainInto(scratch);
     for (Command& command : scratch) apply(stack, std::move(command));
     scratch.clear();
+    // O que foi pedido antes de arrancar (o que estava no ar) fica logo no estado, sem esperar pelo fim do
+    // primeiro frame: é com este retrato que o motor começa a responder à API.
+    if (firstFrame) publishIfChanged();
     renderer.render(stack.slots());
     gpu.context()->Flush();
     const double ms = std::chrono::duration<double, std::milli>(Clock::now() - frameStart).count();
@@ -354,6 +361,9 @@ void FrameLoop::start() {
   if (impl_->thread.joinable()) return;
   impl_->running = true;
   impl_->thread = std::thread([this] { impl_->run(); });
+  // Só volta com o primeiro retrato publicado: quem perguntar pelo estado a seguir já vê o que foi reposto.
+  std::unique_lock lock(impl_->snapshotMutex);
+  impl_->firstSnapshot.wait_for(lock, std::chrono::seconds(2), [&] { return impl_->snapshotReady; });
 }
 
 void FrameLoop::stop() {
