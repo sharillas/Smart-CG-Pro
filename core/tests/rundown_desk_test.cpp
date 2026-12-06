@@ -314,6 +314,19 @@ TEST_CASE("uma antevisão que não se consegue fazer fica vazia, em vez de mostr
   CHECK(t.port.calls.size() == before);
 }
 
+TEST_CASE("gravar uma cena refaz a antevisão do item que a usa, e só essa") {
+  Table t; t.three();
+  t.add("marcador");
+  t.cmd({{"command", "cursor"}, {"item", "i1"}});
+  t.port.calls.clear();
+  const auto before = t.desk.revision();
+  t.desk.sceneChanged("marcador");                 // não é a da antevisão
+  CHECK(t.port.count("preview") == 0);
+  CHECK(t.desk.revision() > before);               // mas o alinhamento segue outra vez: o nome da cena pode ter mudado
+  t.desk.sceneChanged("oraculo");
+  CHECK(t.port.calls == std::vector<std::string>{"preview oraculo Ana"});
+}
+
 TEST_CASE("seguinte e anterior andam pela ordem do alinhamento") {
   Table t; t.three();
   t.cmd({{"command", "next"}}); CHECK(t.state()["cursor"] == "i2");

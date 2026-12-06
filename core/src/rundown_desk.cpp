@@ -399,6 +399,14 @@ void RundownDesk::playedOutside(int layer) {
   if (onAir_.erase(layer) > 0) revision_++;
 }
 
+void RundownDesk::sceneChanged(const std::string& scene) {
+  if (previewSent_ && previewScene_ == scene) {
+    previewSent_ = false;
+    refreshPreview();
+  }
+  revision_++;
+}
+
 void RundownDesk::clearedOutside() {
   if (onAir_.empty()) return;
   onAir_.clear();

@@ -71,6 +71,9 @@ class RundownDesk {
   void tick(std::span<const LayerInfo> layers, double now);
   void playedOutside(int layer);  // a API pôs outro grafismo nesta camada, sem passar pelo alinhamento
   void clearedOutside();          // limpou-se tudo
+  // Uma cena foi gravada, criada ou apagada: a antevisão refaz-se se for a do item escolhido, e quem
+  // tiver o alinhamento volta a recebê-lo (o nome e os campos da cena podem ter mudado).
+  void sceneChanged(const std::string& scene);
 
  private:
   struct OnAir {

@@ -18,6 +18,7 @@ add_library(smartcg_core STATIC
   src/rundown.cpp
   src/rundown_desk.cpp
   src/scene_json.cpp
+  src/scene_store.cpp
   src/track.cpp
   src/version.cpp
   src/video_format.cpp
@@ -59,6 +60,7 @@ add_executable(smartcg_core_tests
   tests/rundown_test.cpp
   tests/stall_detector_test.cpp
   tests/scene_json_test.cpp
+  tests/scene_store_test.cpp
   tests/track_test.cpp
   tests/version_test.cpp
   tests/video_format_test.cpp
