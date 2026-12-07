@@ -112,7 +112,7 @@ int main(int argc, char** argv) {
 
   // Pasta de trabalho.
   std::error_code ec;
-  for (const char* sub : {"cenas", "estado", "registos"}) {
+  for (const char* sub : {"cenas", "estado", "registos", "presets"}) {
     std::filesystem::create_directories(config.workspace / sub, ec);
     if (ec) {
       std::fprintf(stderr, "smartcg-engine: não consigo usar a pasta de trabalho \"%s\"\n", narrow(config.workspace.wstring()).c_str());
@@ -154,7 +154,11 @@ int main(int argc, char** argv) {
     // O alinhamento aberto da última vez volta, na mesma posição, e as camadas repostas ficam ligadas aos seus itens.
     RundownService rundown(loop, library, director, config.workspace);
     rundown.start(restored);
-    server.attach(loop, library, director, outputs, rundown, config.workspace);
+    // Os presets: os que se instalam com o programa e os da pasta presets\ da pasta de trabalho.
+    const std::filesystem::path libraryDir =
+        !config.library.empty() ? config.library : std::filesystem::path(QCoreApplication::applicationDirPath().toStdWString()) / L"biblioteca";
+    PresetLibrary presets(libraryDir, config.workspace / "presets");
+    server.attach(loop, library, director, outputs, rundown, presets, config.workspace);
     JournalWriter journal(loop, config.workspace / "estado" / "no-ar.json");
 
     // Vigia o render: gráfica perdida ou frames parados fecham o motor, para a guarda o relançar.

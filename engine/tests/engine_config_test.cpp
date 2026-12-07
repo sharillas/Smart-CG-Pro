@@ -50,3 +50,9 @@ TEST_CASE("--output sdi e --list-sdi") {
   CHECK(parseArgs({"--list-sdi"}).listSdiOnly);                           // não precisa de pasta de trabalho
   CHECK_FALSE(parseArgs({"--workspace", "x"}).listSdiOnly);
 }
+
+TEST_CASE("--library: a pasta dos presets instalados") {
+  CHECK(parseArgs({"--workspace", "C:/w"}).library.empty());            // por omissão: a pasta biblioteca ao lado do programa
+  CHECK(parseArgs({"--workspace", "C:/w", "--library", "D:/lib"}).library == std::filesystem::path(L"D:/lib"));
+  CHECK_THROWS_WITH_AS(parseArgs({"--workspace", "C:/w", "--library"}), doctest::Contains("--library"), std::invalid_argument);
+}

@@ -24,6 +24,10 @@ target_compile_definitions(smartcg_engine_lib PUBLIC QT_NO_KEYWORDS)
 
 add_executable(smartcg-engine src/main.cpp)
 target_link_libraries(smartcg-engine PRIVATE smartcg_engine_lib)
+# A biblioteca de presets vai ao lado do motor, na pasta de build como na instalação.
+add_custom_command(TARGET smartcg-engine POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/biblioteca" "$<TARGET_FILE_DIR:smartcg-engine>/biblioteca"
+  VERBATIM)
 
 add_executable(smartcg_engine_tests
   tests/main.cpp

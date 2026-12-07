@@ -1,5 +1,6 @@
 #pragma once
 
+#include <smartcg/core/preset_library.h>
 #include <smartcg/render/gpu_device.h>
 
 #include <QString>
@@ -26,7 +27,7 @@ class ControlServer {
 
   // Liga os pedidos ao motor. Chamar uma vez, depois de listen.
   void attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director, OutputsManager& outputs, RundownService& rundown,
-              const std::filesystem::path& workspace);
+              PresetLibrary& presets, const std::filesystem::path& workspace);
 
  private:
   struct Impl;

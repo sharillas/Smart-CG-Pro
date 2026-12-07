@@ -67,6 +67,7 @@ EngineConfig parseArgs(const QStringList& args) {
       return args[++i];
     };
     if (option == QLatin1String("--workspace")) config.workspace = std::filesystem::path(value().toStdWString());
+    else if (option == QLatin1String("--library")) config.library = std::filesystem::path(value().toStdWString());
     else if (option == QLatin1String("--port")) config.port = integerOption(option, value(), 1, 65534);
     else if (option == QLatin1String("--width")) config.width = integerOption(option, value(), 16, 16384);
     else if (option == QLatin1String("--height")) config.height = integerOption(option, value(), 16, 16384);

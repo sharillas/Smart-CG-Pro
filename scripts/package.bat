@@ -37,6 +37,7 @@ copy /y "%BUILD%\guard\smartcg-guard.exe" "%STAGE%\" >nul || exit /b 1
 windeployqt --release --no-translations --no-system-d3d-compiler --no-system-dxc-compiler --no-opengl-sw --no-compiler-runtime "%STAGE%\smartcg.exe" "%STAGE%\smartcg-engine.exe" >nul || exit /b 1
 copy /y "%CRT%\*.dll" "%STAGE%\" >nul || exit /b 1
 xcopy /e /i /q /y exemplos "%STAGE%\exemplos" >nul || exit /b 1
+xcopy /e /i /q /y biblioteca "%STAGE%\biblioteca" >nul || exit /b 1
 xcopy /e /i /q /y installer\licencas "%STAGE%\licencas" >nul || exit /b 1
 mkdir "%STAGE%\ferramentas\illustrator" || exit /b 1
 copy /y "ferramentas\illustrator\Exportar para Smart CG Pro.jsx" "%STAGE%\ferramentas\illustrator\" >nul || exit /b 1

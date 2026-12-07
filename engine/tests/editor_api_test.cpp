@@ -97,3 +97,49 @@ TEST_CASE("gravar uma cena refaz a antevisão do item que a usa") {
   CHECK(engine.post("/api/scenes", QStringLiteral(R"({"command":"save","id":"oraculo-de-exemplo","scene":%1})").arg(sceneJson("oraculo-de-exemplo", 900))).status == 200);
   REQUIRE(waitUntil([&] { return engine.get("/api/preview.png?width=320").body != before; }, 3.0));
 }
+
+TEST_CASE("API dos presets: listar, criar uma cena a partir de um deles e recusar o que não existe") {
+  EngineUnderTest engine;
+  CHECK(engine.shutdownAndWait() == 0);
+  engine.write("presets/meu-oraculo/scene.json", sceneJson("meu-oraculo").toStdString());
+  engine.write("presets/meu-oraculo/preset.json", R"({"category":"Do meu canal","description":"O meu."})");
+  engine.startWith({"--library", QStringLiteral(BIBLIOTECA_DIR), "--output", "null:50"});
+
+  const QJsonObject listed = engine.getJson("/api/presets");
+  const QJsonArray presets = listed["presets"].toArray();
+  REQUIRE(presets.size() >= 17);
+  QJsonObject classic, mine;
+  for (const auto& entry : presets) {
+    if (entry.toObject()["id"].toString() == "biblioteca/barra-classica") classic = entry.toObject();
+    if (entry.toObject()["id"].toString() == "meus/meu-oraculo") mine = entry.toObject();
+  }
+  CHECK(classic["name"].toString() == "Barra clássica");
+  CHECK(classic["category"].toString() == "Oráculos");
+  CHECK_FALSE(classic["description"].toString().isEmpty());
+  CHECK(classic["width"].toInt() == 1920);
+  CHECK(classic["user"].toBool() == false);
+  CHECK(classic["fields"].toArray().size() == 2);                       // Nome e Cargo
+  CHECK(classic["scene"].toObject()["nodes"].toArray().size() == 4);    // para o Studio desenhar a miniatura
+  CHECK(mine["category"].toString() == "Do meu canal");
+  CHECK(mine["user"].toBool() == true);
+
+  // Uma cena nova a partir do preset: fica na lista de cenas, com os campos do preset, e vai para o ar.
+  const HttpResult made = engine.post("/api/scenes", R"({"command":"create","preset":"biblioteca/barra-classica","name":"Oráculo do Jogo"})");
+  REQUIRE(made.status == 200);
+  const QString id = reply(made)["id"].toString();
+  CHECK(id == "oraculo-do-jogo");
+  const QJsonObject scene = engine.getJson("/api/scene?id=" + id);
+  CHECK(scene["name"].toString() == "Oráculo do Jogo");
+  CHECK(scene["id"].toString() == id);
+  CHECK(scene["fields"].toArray().size() == 2);
+  CHECK(engine.post("/api/playout", QStringLiteral(R"({"command":"play","scene":"%1","fields":{"f0":"Rui"}})").arg(id)).status == 200);
+  engine.waitForState(10, "hold");
+  CHECK(engine.post("/api/clear", "").status == 200);
+  // O preset do utilizador também serve, e sem nome fica com o do preset.
+  const QString fromMine = reply(engine.post("/api/scenes", R"({"command":"create","preset":"meus/meu-oraculo"})"))["id"].toString();
+  CHECK(engine.getJson("/api/scene?id=" + fromMine)["name"].toString() == "Barra");
+
+  CHECK(engine.post("/api/scenes", R"({"command":"create","preset":"biblioteca/nao-existe","name":"X"})").status == 404);
+  CHECK(engine.post("/api/scenes", R"({"command":"create","preset":"../..","name":"X"})").status == 400);
+  CHECK(engine.post("/api/scenes", R"({"command":"create","preset":7,"name":"X"})").status == 400);
+}

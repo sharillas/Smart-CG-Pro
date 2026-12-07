@@ -13,6 +13,7 @@ namespace smartcg {
 // O que a linha de comandos pede ao motor.
 struct EngineConfig {
   std::filesystem::path workspace;
+  std::filesystem::path library;  // os presets instalados; vazio = a pasta biblioteca ao lado do programa
   int port = 5700, width = 1920, height = 1080;
 
   struct OutputSpec {

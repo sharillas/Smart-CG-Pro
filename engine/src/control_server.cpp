@@ -1,7 +1,9 @@
 #include "control_server.h"
 
 #include <nlohmann/json.hpp>
+#include <smartcg/core/preset_library.h>
 #include <smartcg/core/protocol.h>
+#include <smartcg/core/scene_json.h>
 #include <smartcg/core/scene_store.h>
 #include <smartcg/outputs/display_output.h>
 #include <smartcg/render/strings.h>
@@ -47,6 +49,7 @@ struct ControlServer::Impl {
   SceneLibrary* library = nullptr;
   PlayoutDirector* director = nullptr;
   RundownService* rundown = nullptr;
+  PresetLibrary* presets = nullptr;
   std::unique_ptr<SceneStore> sceneStore;  // as cenas do lado de quem as edita
   std::uint64_t rundownRevision = 0;  // a do último alinhamento enviado pelo WebSocket
   std::filesystem::path settingsFile;
@@ -87,6 +90,7 @@ struct ControlServer::Impl {
 
   HttpReply playout(const HttpRequest& request);
   HttpReply scenes();
+  HttpReply presetList();
   HttpReply displays();
   HttpReply outputs(const HttpRequest& request);
   HttpReply image(const HttpRequest& request, int source);
@@ -118,6 +122,27 @@ HttpReply ControlServer::Impl::playout(const HttpRequest& request) {
   } catch (const ProtocolError& e) {
     return httpError(e.status, e.what());
   }
+}
+
+// GET /api/presets: os presets que se podem escolher para uma cena nova, com a cena inteira para o Studio desenhar a miniatura.
+HttpReply ControlServer::Impl::presetList() {
+  ordered_json list = ordered_json::array();
+  for (const PresetInfo& preset : presets->list()) {
+    try {
+      const std::string text = presets->read(preset.id);
+      const Scene scene = parseScene(text);
+      ordered_json fields = ordered_json::array();
+      for (const Field& field : scene.fields)
+        fields.push_back({{"id", field.id}, {"title", field.title}, {"type", field.type}, {"default", field.defaultValue}});
+      const ordered_json parsed = ordered_json::parse(text, nullptr, /*allow_exceptions=*/false);
+      if (parsed.is_discarded()) continue;
+      list.push_back({{"id", preset.id}, {"name", preset.name}, {"category", preset.category}, {"description", preset.description},
+                      {"width", preset.width}, {"height", preset.height}, {"user", preset.user}, {"fields", std::move(fields)}, {"scene", parsed}});
+    } catch (const std::exception&) {
+      continue;  // um preset que mudou ou desapareceu entretanto não se oferece
+    }
+  }
+  return jsonReply(dump({{"presets", std::move(list)}}));
 }
 
 HttpReply ControlServer::Impl::scenes() {
@@ -260,7 +285,12 @@ HttpReply ControlServer::Impl::sceneCommand(const HttpRequest& request) {
   try {
     ordered_json reply = {{"ok", true}};
     std::string changed;
-    if (command == "create") {
+    if (command == "create" && body.contains("preset")) {
+      if (!body["preset"].is_string()) throw RundownError(400, "\"preset\" tem de ser o id de um preset");
+      const std::string presetName = body.contains("name") ? text("name") : std::string();  // sem nome, a cena fica com o do preset
+      changed = sceneStore->createFromPreset(presets->dirOf(body["preset"].get<std::string>()), presetName);
+      reply["id"] = changed;
+    } else if (command == "create") {
       const json width = body.value("width", json(loop->status().width)), height = body.value("height", json(loop->status().height));
       if (!width.is_number_integer() || !height.is_number_integer()) throw RundownError(400, "\"width\" e \"height\" têm de ser números inteiros");
       changed = sceneStore->create(text("name"), static_cast<int>(std::clamp<long long>(width.get<long long>(), -1, 100000)),
@@ -336,18 +366,20 @@ bool ControlServer::listen(int port, QString* error) {
 }
 
 void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director, OutputsManager& outputs, RundownService& rundown,
-                           const std::filesystem::path& workspace) {
+                           PresetLibrary& presets, const std::filesystem::path& workspace) {
   Impl* s = impl_.get();
   s->outputsManager = &outputs;
   s->loop = &loop;
   s->library = &library;
   s->director = &director;
   s->rundown = &rundown;
+  s->presets = &presets;
   s->sceneStore = std::make_unique<SceneStore>(workspace, [](const std::filesystem::path& file, const std::string& content) { return writeFileAtomically(file, content); });
   s->settingsFile = workspace / "definicoes.json";
 
   s->http.route("GET", "/api/state", [s](const HttpRequest&) { return jsonReply(statusJson(s->loop->status())); });
   s->http.route("GET", "/api/scenes", [s](const HttpRequest&) { return s->scenes(); });
+  s->http.route("GET", "/api/presets", [s](const HttpRequest&) { return s->presetList(); });
   s->http.route("GET", "/api/displays", [s](const HttpRequest&) { return s->displays(); });
   s->http.route("GET", "/api/sdi", [s](const HttpRequest&) {
     const SdiBackend& sdi = s->outputsManager->sdi();
