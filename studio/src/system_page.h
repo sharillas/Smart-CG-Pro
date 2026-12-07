@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QLabel>
+#include <QStringList>
 #include <QWidget>
 
 #include "engine_client.h"
@@ -11,8 +12,16 @@ class SystemPage : public QWidget {
  public:
   explicit SystemPage(EngineClient* client, const QString& workspace, QWidget* parent = nullptr);
 
+  // O que GET /api/links e GET /api/data dizem: o estado dos leitores de rede e das fontes de dados.
+  void showLinks(const QJsonObject& links);
+  void showData(const QJsonObject& data);
+
  private:
   void showState(const QJsonObject& state);
+  void showProblems();
 
   QLabel *engine_, *adapter_, *resolution_, *fps_, *render_, *frames_;
+  QLabel *osc_, *rosstalk_, *tally_, *data_, *lastTrigger_, *problems_;
+  QWidget* problemsName_;
+  QStringList linkProblems_, dataProblems_;
 };

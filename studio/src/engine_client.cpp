@@ -109,6 +109,25 @@ void EngineClient::requestSdi() {
   watch(send(QStringLiteral("/api/sdi"), nullptr), [this](const QByteArray& body) { Q_EMIT sdiReceived(QJsonDocument::fromJson(body).object()); });
 }
 
+// As páginas pedem isto de tempos a tempos; um motor que não responde não deve encher o ecrã de avisos.
+void EngineClient::requestLinks() {
+  watch(send(QStringLiteral("/api/links"), nullptr), [this](const QByteArray& body) { Q_EMIT linksReceived(QJsonDocument::fromJson(body).object()); }, true);
+}
+
+void EngineClient::requestData() {
+  watch(send(QStringLiteral("/api/data"), nullptr), [this](const QByteArray& body) { Q_EMIT dataReceived(QJsonDocument::fromJson(body).object()); }, true);
+}
+
+void EngineClient::reloadLinks() {
+  const QJsonObject body{{QStringLiteral("command"), QStringLiteral("reload")}};
+  watch(send(QStringLiteral("/api/links"), &body), [this](const QByteArray& reply) { Q_EMIT linksReceived(QJsonDocument::fromJson(reply).object()); });
+}
+
+void EngineClient::reloadData() {
+  const QJsonObject body{{QStringLiteral("command"), QStringLiteral("reload")}};
+  watch(send(QStringLiteral("/api/data"), &body), [this](const QByteArray& reply) { Q_EMIT dataReceived(QJsonDocument::fromJson(reply).object()); });
+}
+
 void EngineClient::requestOutputs() {
   watch(send(QStringLiteral("/api/outputs"), nullptr),
         [this](const QByteArray& body) { Q_EMIT outputsReceived(QJsonDocument::fromJson(body).object().value(QStringLiteral("outputs")).toArray()); });

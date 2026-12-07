@@ -60,6 +60,10 @@ class EngineClient : public QObject {
   void requestScenes();
   void requestDisplays();
   void requestSdi();      // as placas SDI que o motor vê
+  void requestLinks();    // o estado dos leitores OSC, RossTalk e tally
+  void requestData();     // o estado das fontes de dados
+  void reloadLinks();     // o motor volta a ler ligacoes.json
+  void reloadData();      // o motor volta a ler fontes.json
   void requestOutputs();  // as saídas tal como foram pedidas (com o keyer e a fila das placas)
   void requestProgram(int width);  // falha em silêncio: é pedida várias vezes por segundo
 
@@ -72,6 +76,8 @@ class EngineClient : public QObject {
   void scenesReceived(const QJsonArray& scenes);
   void displaysReceived(const QJsonArray& displays);
   void sdiReceived(const QJsonObject& sdi);
+  void linksReceived(const QJsonObject& links);
+  void dataReceived(const QJsonObject& data);
   void outputsReceived(const QJsonArray& outputs);
   void programReceived(const QImage& image);
   void outputsApplied();
