@@ -150,7 +150,7 @@ Ficheiro › Scripts. Exporta o documento aberto para uma pasta de cena:
 - a prancheta dá a resolução da cena; pergunta-se a escala (1×, 2×) para
   eventos em UHD.
 
-O script não foi corrido num Illustrator: neste PC não há nenhum. As suas
+O script não foi corrido num Illustrator: neste PC não há nenhum. O que ficou feito está em [`ILLUSTRATOR.md`](ILLUSTRATOR.md). As suas
 contas (posições, nomes, o JSON que escreve) têm testes; a parte que fala com
 o Illustrator fica para validares, com a lista em `docs\VALIDACAO-EDITOR.md`.
 

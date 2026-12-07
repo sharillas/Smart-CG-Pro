@@ -9,7 +9,7 @@ Anota o que te atrapalhar, mesmo que funcione.
 
 ## Antes de começar
 
-1. Instala a versão 0.4.0 e abre o Studio.
+1. Instala a versão 0.5.0 e abre o Studio.
 2. Em **Saídas**, põe o segundo monitor em Fill e carrega em "Aplicar saídas".
 3. Vai a **Editor**. À esquerda deve estar o "Oráculo de exemplo".
 
@@ -72,7 +72,31 @@ lhe falta.
 | Mudar outra coisa e clicar noutra cena | Pergunta: Gravar, Não gravar ou Continuar a editar |
 | "Duplicar cena", depois "Apagar cena" na cópia | A cópia abre-se; apagada, vai para `lixo\` |
 
-## 6. O que não deve acontecer
+## 6. SVG
+
+| Passo | O que deve acontecer |
+|---|---|
+| No Editor, "+ Imagem" e escolher um `.svg` | Entra no palco ao tamanho do SVG, nítido |
+| Esticar a imagem para o dobro | Continua nítida (não fica pixelizada) |
+| Pôr a cena no ar com a saída em 4K (se tiveres) | O SVG sai nítido, sem soluços |
+| Escolher um SVG com texto (`<text>`) | A imagem não entra e o editor diz porquê (anota a mensagem que aparecer) |
+
+## 7. Script do Illustrator (precisa do Illustrator)
+
+| Passo | O que deve acontecer |
+|---|---|
+| Documento de 1920 × 1080 com camadas `Fundo`, `Logo` e `#Nome` (um texto) | |
+| Correr o script em SVG, escolher `Documentos\Smart CG Pro` | Aparece "Cena exportada" sem avisos |
+| No Studio, Editor | A cena está na lista; o palco mostra o `Fundo` e o `Logo` onde estavam na prancheta |
+| Painel Cena e campos | Há um campo "Nome" com o texto do Illustrator; o texto no palco tem o tipo de letra, o tamanho e a cor certos |
+| Pôr no ar em Operar, escrever outro nome | O nome muda, o resto fica |
+| Correr o script outra vez | Pergunta se substitui a cena; as camadas escondidas não aparecem |
+| Repetir com PNG 2× | As imagens são nítidas e do mesmo tamanho no palco |
+
+Se as posições estiverem fora (principalmente de cima para baixo), anota o
+sistema de coordenadas do documento (Ficheiro › Preferências › Unidades) e guarda o `.ai`.
+
+## 8. O que não deve acontecer
 
 - O palco mostrar uma coisa e o monitor outra, para a mesma cena gravada.
 - Editar mexer no Programa ou na Antevisão de Operar.

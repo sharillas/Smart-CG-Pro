@@ -69,7 +69,7 @@ Conforme o tipo:
 |---|---|
 | `rect` | `width`, `height`, `fill` (cor), `radius` (cantos redondos) |
 | `ellipse` | `width`, `height`, `fill` |
-| `image` | `file`, o caminho dentro da pasta da cena (`"assets/logo.png"`); `width` e `height`, ou nada para o tamanho da imagem. PNG, JPG, BMP e TIFF |
+| `image` | `file`, o caminho dentro da pasta da cena (`"assets/logo.png"`); `width` e `height`, ou nada para o tamanho da imagem. PNG, JPG, BMP, TIFF e SVG (o SVG desenha-se ao tamanho a que a cena sai, sem perder nitidez; o texto de um SVG não é desenhado: o Illustrator exporta-o em contornos) |
 | `text` | `text`; `field`, o campo de onde vem o texto; `fontFamily`, `fontSize`, `fontWeight` (100 a 900), `color`; `align` (`"left"`, `"center"`, `"right"`: de que lado do `x` o texto fica); `maxWidth` |
 
 As cores escrevem-se `"#RRGGBB"` ou `"#RRGGBBAA"`.

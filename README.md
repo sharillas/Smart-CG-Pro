@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versão 0.4.0" src="https://img.shields.io/badge/vers%C3%A3o-0.4.0-3FC1F2">
+  <img alt="Versão 0.5.0" src="https://img.shields.io/badge/vers%C3%A3o-0.5.0-3FC1F2">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-3DA639">
   <img alt="Windows 10 e 11, 64 bits" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20(64%20bits)-0078D4">
   <img alt="Último commit" src="https://img.shields.io/github/last-commit/sharillas/Smart-CG-Pro?label=%C3%BAltimo%20commit&color=4A453F">
@@ -44,7 +44,7 @@ Cada saída mostra a cor (fill) ou o recorte (key) do mesmo programa, para o mis
 - **Janela de operação**: um alinhamento de itens preparados, Antevisão e Programa lado a lado, e o teclado a comandar tudo (Espaço põe no ar, F1 a F12 para o que entra e sai fora da ordem).
 - **Editor de cenas**: desenhar um oráculo ou um marcador no Studio, com texto, formas e imagens, campos para o operador e animações de entrada e de saída. O palco é desenhado pelo motor: o que se vê no editor é o que sai.
 - **20 camadas**, cada uma com entrada, permanência e saída animadas.
-- **Cenas em JSON**: retângulos, elipses, imagens (PNG, JPG, BMP, TIFF) e texto que se aperta para caber, com campos que o operador preenche: ver [`docs/CENAS.md`](docs/CENAS.md).
+- **Cenas em JSON**: retângulos, elipses, imagens (PNG, JPG, BMP, TIFF e SVG) e texto que se aperta para caber, com campos que o operador preenche: ver [`docs/CENAS.md`](docs/CENAS.md).
 - **Composição na placa gráfica**, com alfa premultiplied e 16 bits por canal; texto com DirectWrite.
 - **Saídas pela placa gráfica** (Intel, AMD ou NVIDIA): fill, fill straight ou key em cada ecrã, em ecrã inteiro.
 - **Saída SDI com Fill & Key** por placas Blackmagic DeckLink, com o keyer da placa: fill e key saem do mesmo frame, sempre alinhados. Em 1080p, 1080i (com campos reais) e 720p. *Escrita e testada com uma placa simulada; por validar com uma placa verdadeira: ver [`docs/VALIDACAO-DECKLINK.md`](docs/VALIDACAO-DECKLINK.md).*
@@ -53,7 +53,9 @@ Cada saída mostra a cor (fill) ou o recorte (key) do mesmo programa, para o mis
 - **Guarda** que relança o motor se ele cair, com os grafismos de volta ao ar sem animação de entrada e o alinhamento na mesma posição.
 - **Instalador** com tudo o que o programa precisa.
 
-A seguir vêm as imagens SVG e a ligação ao Illustrator. As saídas SDI por placas AJA ficam para quando houver uma placa para as validar.
+- **Do Illustrator**: um script exporta o documento aberto para uma cena, com as camadas em SVG e as camadas `#nome` em campos de texto: ver [`docs/ILLUSTRATOR.md`](docs/ILLUSTRATOR.md).
+
+A seguir vêm as fontes de dados, o módulo do Companion, OSC e RossTalk. As saídas SDI por placas AJA ficam para quando houver uma placa para as validar.
 
 ## Saída SDI
 
@@ -162,7 +164,7 @@ A API só escuta em `127.0.0.1`.
 
 ## Instalar
 
-O instalador (`SmartCGPro-0.4.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
+O instalador (`SmartCGPro-0.5.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
 
 Precisa do Windows 10 (22H2) ou 11, de 64 bits, e de uma placa gráfica com Direct3D 11.
 
@@ -210,7 +212,7 @@ ctest --test-dir build-core
 | 2 | Saída SDI com Blackmagic DeckLink (Fill & Key pelo keyer da placa) | Feito, por validar com a placa |
 | 3 | Saída SDI com AJA | Adiada: faz-se quando houver uma placa AJA para a validar |
 | 4 | Janela de operação completa (alinhamento, antevisão e programa) | Feito |
-| 5 | Editor de cenas, com PNG e SVG, e ligação ao Illustrator | O editor está feito; o SVG e o Illustrator vêm na 0.5.0 |
+| 5 | Editor de cenas, com PNG e SVG, e ligação ao Illustrator | Feito (0.5.0); o script do Illustrator por validar num Illustrator |
 | 6 | Fontes de dados, Companion, OSC, RossTalk e tally | |
 | 7 | Vídeo e áudio | |
 | 8 | Cor e UHD | |

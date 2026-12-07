@@ -7,9 +7,11 @@ construir, o que ficou diferente do desenho e o que se sabe que falta.
 
 ## O estado em que fica
 
-- Versão **0.4.0**: o editor, com texto, retângulos, elipses e imagens PNG,
-  JPG, BMP e TIFF.
-- **Falta para a 0.5.0**: imagens SVG e o script do Illustrator.
+- Versão **0.5.0**: o editor, com texto, retângulos, elipses e imagens PNG,
+  JPG, BMP, TIFF e SVG, e o script do Illustrator ([`ILLUSTRATOR.md`](ILLUSTRATOR.md)).
+- **SVG**: o Qt SVG desenha-o no motor (fora do fio de render), ao tamanho a que a cena sai, por isso fica nítido em HD e
+  em UHD. O texto de um SVG é recusado (o Illustrator exporta-o em contornos). Um SVG partido ou sem tamanho dá erro 422.
+- **Illustrator**: não foi corrido num Illustrator; ver os limites em [`ILLUSTRATOR.md`](ILLUSTRATOR.md).
 - Testado por programas, sem ecrã, e por um guião que cria, grava e põe no ar
   uma cena pela API. **Falta o ensaio por uma pessoa**: a lista está em
   [`VALIDACAO-EDITOR.md`](VALIDACAO-EDITOR.md).

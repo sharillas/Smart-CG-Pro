@@ -40,7 +40,7 @@ TEST_CASE("o estado tem a forma publicada na API") {
 }
 
 TEST_CASE("o estado diz onde estão as imagens dos monitores") {
-  EngineStatus status{.version = "0.4.0"};
+  EngineStatus status{.version = "0.5.0"};
   auto none = nlohmann::json::parse(statusJson(status));
   CHECK(none["monitors"]["name"] == ""); CHECK(none["monitors"]["width"] == 0);
   status.monitorsName = "Local\\SmartCGPro.monitores.1234.0"; status.monitorsWidth = 960; status.monitorsHeight = 540;

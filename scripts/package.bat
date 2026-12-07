@@ -38,6 +38,8 @@ windeployqt --release --no-translations --no-system-d3d-compiler --no-system-dxc
 copy /y "%CRT%\*.dll" "%STAGE%\" >nul || exit /b 1
 xcopy /e /i /q /y exemplos "%STAGE%\exemplos" >nul || exit /b 1
 xcopy /e /i /q /y installer\licencas "%STAGE%\licencas" >nul || exit /b 1
+mkdir "%STAGE%\ferramentas\illustrator" || exit /b 1
+copy /y "ferramentas\illustrator\Exportar para Smart CG Pro.jsx" "%STAGE%\ferramentas\illustrator\" >nul || exit /b 1
 copy /y LICENSE "%STAGE%\LICENSE.txt" >nul || exit /b 1
 copy /y installer\LICENCAS-TERCEIROS.txt "%STAGE%\" >nul || exit /b 1
 
