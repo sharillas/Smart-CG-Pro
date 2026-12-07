@@ -2,6 +2,8 @@
 
 #include <smartcg/core/pose.h>
 
+#include <algorithm>
+#include <cmath>
 #include <stdexcept>
 #include <utility>
 
@@ -34,6 +36,13 @@ bool sameLook(const Node& a, const Node& b) {
 
 }  // namespace
 
+bool isVectorImage(const std::string& file) {
+  if (file.size() < 4) return false;
+  std::string end = file.substr(file.size() - 4);
+  std::transform(end.begin(), end.end(), end.begin(), [](unsigned char c) { return static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c); });
+  return end == ".svg";
+}
+
 std::shared_ptr<const PreparedLayer> LayerPreparer::prepare(std::shared_ptr<const Scene> scene, const FieldValues& fields,
                                                             const std::filesystem::path& sceneDir, const PreparedLayer* previous) {
   if (!scene) throw std::invalid_argument("falta a cena");
@@ -49,14 +58,26 @@ std::shared_ptr<const PreparedLayer> LayerPreparer::prepare(std::shared_ptr<cons
     const Node& node = scene->nodes[i];
     PreparedLayer::Item& item = prepared->items[i];
     if (node.kind == NodeKind::Image) {
-      auto loaded = prepared->images.find(node.file);
+      // Um vetorial desenha-se no tamanho a que vai aparecer na saída: o mesmo ficheiro em dois tamanhos são
+      // duas texturas. Sem largura e altura na cena, fica com o tamanho que o ficheiro disser.
+      const bool vector = isVectorImage(node.file);
+      int pixelsWide = 0, pixelsHigh = 0;
+      if (vector && node.width > 0 && node.height > 0) {
+        const double fit = outputWidth_ > 0 && outputHeight_ > 0 && scene->width > 0 && scene->height > 0
+                               ? std::min(static_cast<double>(outputWidth_) / scene->width, static_cast<double>(outputHeight_) / scene->height)
+                               : 1.0;
+        pixelsWide = static_cast<int>(std::clamp(std::lround(node.width * fit), 1L, 16384L));
+        pixelsHigh = static_cast<int>(std::clamp(std::lround(node.height * fit), 1L, 16384L));
+      }
+      const std::string key = vector ? node.file + "@" + std::to_string(pixelsWide) + "x" + std::to_string(pixelsHigh) : node.file;
+      auto loaded = prepared->images.find(key);
       if (loaded == prepared->images.end()) {
         const std::filesystem::path file = sceneDir / std::filesystem::path(widen(node.file));
         PreparedLayer::FileStamp stamp;
         const Texture* reused = nullptr;
         if (sameScene || otherVersion) {
-          const auto old = previous->images.find(node.file);
-          const auto oldStamp = previous->stamps.find(node.file);
+          const auto old = previous->images.find(key);
+          const auto oldStamp = previous->stamps.find(key);
           if (old != previous->images.end()) {
             if (sameScene) {
               reused = &old->second;
@@ -68,9 +89,20 @@ std::shared_ptr<const PreparedLayer> LayerPreparer::prepare(std::shared_ptr<cons
           }
         }
         if (!reused && stamp == PreparedLayer::FileStamp{}) stamp = stampOf(file);
-        Texture texture = reused ? *reused : loadImage(gpu_, file);
-        loaded = prepared->images.emplace(node.file, std::move(texture)).first;
-        prepared->stamps[node.file] = stamp;
+        Texture texture;
+        if (reused) {
+          texture = *reused;
+        } else if (!vector) {
+          texture = loadImage(gpu_, file);
+        } else {
+          if (!vectorDecoder_) throw ImageError("este motor não lê imagens SVG: " + node.file);
+          const ImagePixels pixels = vectorDecoder_(file, pixelsWide, pixelsHigh);
+          if (pixels.width <= 0 || pixels.height <= 0 || pixels.bgra.size() < static_cast<std::size_t>(pixels.width) * static_cast<std::size_t>(pixels.height) * 4)
+            throw ImageError("o SVG não tem nada para desenhar: " + node.file);
+          texture = uploadBgra(gpu_, pixels.bgra.data(), pixels.width, pixels.height, static_cast<std::size_t>(pixels.width) * 4);
+        }
+        loaded = prepared->images.emplace(key, std::move(texture)).first;
+        prepared->stamps[key] = stamp;
       }
       item.texture = loaded->second;
     } else if (node.kind == NodeKind::Text) {

@@ -85,6 +85,98 @@ TEST_CASE("imagens: uma textura por ficheiro, reaproveitada entre preparações 
   CHECK(second->items[0].texture.srv == first->items[0].texture.srv);
 }
 
+namespace {
+
+// Um leitor de SVG a fingir: anota o que lhe pediram e devolve uma imagem branca do tamanho pedido
+// (30 × 20 quando não lhe dizem o tamanho, como se fosse o que o ficheiro diz).
+struct FakeVector {
+  struct Call {
+    std::filesystem::path file;
+    int width, height;
+  };
+  std::vector<Call> calls;
+  LayerPreparer::VectorDecoder decoder() {
+    return [this](const std::filesystem::path& file, int width, int height) {
+      calls.push_back({file, width, height});
+      ImagePixels pixels;
+      pixels.width = width > 0 ? width : 30;
+      pixels.height = height > 0 ? height : 20;
+      pixels.bgra.assign(static_cast<std::size_t>(pixels.width) * pixels.height * 4, 255);
+      return pixels;
+    };
+  }
+};
+
+std::shared_ptr<const Scene> vectorScene(int x, int width, int height) {
+  const std::string size = width > 0 ? R"(,"width":)" + std::to_string(width) + R"(,"height":)" + std::to_string(height) : std::string();
+  return std::make_shared<const Scene>(parseScene(sceneWithNodes(
+      R"({"id":"a","kind":"image","file":"logo.svg","x":)" + std::to_string(x) + ",\"y\":0" + size + R"(},
+         {"id":"b","kind":"image","file":"logo.svg","x":900,"y":0)" + size + R"(},
+         {"id":"c","kind":"image","file":"logo.svg","x":0,"y":500})")));
+}
+
+}  // namespace
+
+TEST_CASE("um SVG é desenhado pelo leitor dado, no tamanho a que vai aparecer na saída") {
+  auto gpu = GpuDevice::create(true); LayerPreparer prep(gpu);
+  FakeVector fake; prep.setVectorDecoder(fake.decoder());
+  auto scene = vectorScene(0, 400, 100);                                 // a cena dos testes tem 1920 × 1080
+  auto first = prep.prepare(scene, {}, DATA_DIR, nullptr);
+  REQUIRE(fake.calls.size() == 2);                                       // o mesmo ficheiro no mesmo tamanho desenha-se uma vez
+  CHECK(fake.calls[0].file == std::filesystem::path(DATA_DIR) / "logo.svg");
+  CHECK(fake.calls[0].width == 400); CHECK(fake.calls[0].height == 100);
+  CHECK(fake.calls[1].width == 0);  CHECK(fake.calls[1].height == 0);    // sem tamanho na cena: o que o ficheiro disser
+  CHECK(first->items[0].texture.width == 400);
+  CHECK(first->items[0].texture.srv == first->items[1].texture.srv);
+  CHECK(first->items[2].texture.width == 30);
+  CHECK(first->items[2].texture.srv != first->items[0].texture.srv);
+
+  // Numa saída com o dobro do tamanho, o SVG com tamanho na cena desenha-se com o dobro dos píxeis.
+  prep.setOutputSize(3840, 2160);
+  auto uhd = prep.prepare(scene, {}, DATA_DIR, first.get());
+  REQUIRE(fake.calls.size() == 3);
+  CHECK(fake.calls[2].width == 800); CHECK(fake.calls[2].height == 200);
+  CHECK(uhd->items[0].texture.width == 800);
+  CHECK(uhd->items[2].texture.srv == first->items[2].texture.srv);       // o que não tem tamanho na cena não muda
+}
+
+TEST_CASE("outra versão da cena reaproveita um SVG enquanto o tamanho e o ficheiro não mudarem") {
+  auto gpu = GpuDevice::create(true); LayerPreparer prep(gpu);
+  FakeVector fake; prep.setVectorDecoder(fake.decoder());
+  const std::filesystem::path dir = std::filesystem::temp_directory_path() / ("smartcg-svg-" + std::to_string(GetCurrentProcessId()));
+  std::filesystem::create_directories(dir);
+  std::filesystem::copy_file(std::filesystem::path(DATA_DIR) / "meio-transparente.png", dir / "logo.svg", std::filesystem::copy_options::overwrite_existing);
+  auto a = prep.prepare(vectorScene(0, 400, 100), {}, dir, nullptr);
+  const std::size_t drawn = fake.calls.size();
+  auto moved = prep.prepare(vectorScene(50, 400, 100), {}, dir, a.get());        // arrastado: nada se desenha de novo
+  CHECK(fake.calls.size() == drawn);
+  CHECK(moved->items[0].texture.srv == a->items[0].texture.srv);
+  auto resized = prep.prepare(vectorScene(50, 500, 100), {}, dir, moved.get());  // outro tamanho: desenha-se esse
+  CHECK(fake.calls.size() == drawn + 1);
+  CHECK(resized->items[0].texture.width == 500);
+  CHECK(resized->items[2].texture.srv == a->items[2].texture.srv);
+  std::filesystem::last_write_time(dir / "logo.svg", std::filesystem::file_time_type::clock::now() + std::chrono::seconds(5));
+  auto saved = prep.prepare(vectorScene(60, 500, 100), {}, dir, resized.get());  // o ficheiro foi gravado outra vez
+  CHECK(fake.calls.size() == drawn + 3);
+  CHECK(saved->items[0].texture.srv != resized->items[0].texture.srv);
+  std::filesystem::remove_all(dir);
+}
+
+TEST_CASE("um SVG sem leitor, com um leitor que falha ou que não desenha nada é recusado com ImageError") {
+  auto gpu = GpuDevice::create(true); LayerPreparer prep(gpu);
+  auto scene = vectorScene(0, 400, 100);
+  CHECK_THROWS_AS(prep.prepare(scene, {}, DATA_DIR, nullptr), ImageError);
+  prep.setVectorDecoder([](const std::filesystem::path&, int, int) -> ImagePixels { throw ImageError("o SVG tem texto"); });
+  CHECK_THROWS_WITH_AS(prep.prepare(scene, {}, DATA_DIR, nullptr), "o SVG tem texto", ImageError);
+  prep.setVectorDecoder([](const std::filesystem::path&, int, int) { return ImagePixels{}; });
+  CHECK_THROWS_AS(prep.prepare(scene, {}, DATA_DIR, nullptr), ImageError);
+}
+
+TEST_CASE("isVectorImage reconhece .svg sem distinguir maiúsculas") {
+  CHECK(isVectorImage("assets/logo.svg")); CHECK(isVectorImage("LOGO.SVG")); CHECK(isVectorImage("a.Svg"));
+  CHECK_FALSE(isVectorImage("logo.png")); CHECK_FALSE(isVectorImage("svg")); CHECK_FALSE(isVectorImage("")); CHECK_FALSE(isVectorImage("logo.svgz"));
+}
+
 TEST_CASE("prepare com uma imagem em falta lança ImageError") {
   auto gpu = GpuDevice::create(true); LayerPreparer prep(gpu);
   auto scene = std::make_shared<const Scene>(parseScene(sceneWithNodes(R"({"id":"i","kind":"image","file":"falta.png","width":10,"height":10})")));

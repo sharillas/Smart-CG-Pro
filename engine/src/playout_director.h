@@ -50,6 +50,7 @@ class PlayoutDirector {
 
  private:
   PlayoutResult put(Command::Type type, const std::string& sceneId, int layer, const FieldValues& fields);
+  void followOutputSize();
 
   SceneLibrary& library_;
   FrameLoop& loop_;

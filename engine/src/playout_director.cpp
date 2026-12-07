@@ -5,6 +5,8 @@
 #include <exception>
 #include <utility>
 
+#include "svg_decoder.h"
+
 namespace smartcg {
 namespace {
 
@@ -13,7 +15,15 @@ constexpr const char* kBusy = "pedidos demais ao mesmo tempo; repita";
 }  // namespace
 
 PlayoutDirector::PlayoutDirector(GpuDevice& gpu, SceneLibrary& library, FrameLoop& loop)
-    : library_(library), loop_(loop), preparer_(gpu), shadow_(20) {}
+    : library_(library), loop_(loop), preparer_(gpu), shadow_(20) {
+  preparer_.setVectorDecoder(decodeSvg);
+}
+
+// Os SVG desenham-se no tamanho a que vão sair; a resolução da saída pode ter mudado desde o último pedido.
+void PlayoutDirector::followOutputSize() {
+  const EngineStatus status = loop_.status();
+  preparer_.setOutputSize(status.width, status.height);
+}
 
 PlayoutResult PlayoutDirector::put(Command::Type type, const std::string& sceneId, int layer, const FieldValues& fields) {
   std::shared_ptr<const Scene> scene;
@@ -28,6 +38,7 @@ PlayoutResult PlayoutDirector::put(Command::Type type, const std::string& sceneI
   // Prepara tudo antes de mexer no que está no ar. As imagens abrem-se sempre de novo: o ficheiro pode ter mudado.
   std::shared_ptr<const PreparedLayer> prepared;
   try {
+    followOutputSize();
     prepared = preparer_.prepare(scene, fields, library_.dirOf(sceneId), nullptr);
   } catch (const std::exception& e) {
     return {422, "a cena \"" + sceneId + "\" não pode ir para o ar: " + e.what(), layer};
@@ -54,6 +65,7 @@ PlayoutResult PlayoutDirector::update(int layer, const FieldValues& fields) {
   FieldValues merged = shadow_.merged(layer, fields);
   std::shared_ptr<const PreparedLayer> prepared;
   try {
+    followOutputSize();
     prepared = preparer_.prepare(scene, merged, library_.dirOf(scene->id), dynamic_cast<const PreparedLayer*>(current->resources.get()));
   } catch (const std::exception& e) {
     return {422, "a camada " + std::to_string(layer) + " não pôde ser atualizada: " + e.what(), layer};
@@ -80,6 +92,7 @@ PlayoutResult PlayoutDirector::preview(const std::string& sceneId, const FieldVa
   std::shared_ptr<const PreparedLayer> prepared;
   try {
     // As texturas da antevisão anterior servem se for a mesma cena (é o caso de quem está a escrever num campo).
+    followOutputSize();
     prepared = preparer_.prepare(scene, fields, library_.dirOf(sceneId), preview_ && preview_->scene == scene ? preview_.get() : nullptr);
   } catch (const std::exception& e) {
     return {422, "a cena \"" + sceneId + "\" não pode ser mostrada: " + e.what(), 0};
@@ -112,6 +125,7 @@ EditorResult PlayoutDirector::editor(const std::string& sceneId, std::string_vie
     }
     try {
       // O que não mudou desde o rascunho anterior aproveita-se: mover um nó não volta a abrir as imagens.
+      followOutputSize();
       prepared = preparer_.prepare(scene, fields, library_.dirOf(sceneId), editor_.get());
     } catch (const std::exception& e) {
       return {422, e.what()};

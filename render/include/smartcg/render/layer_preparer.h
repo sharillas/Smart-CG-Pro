@@ -7,6 +7,7 @@
 #include <smartcg/render/texture.h>
 
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -24,7 +25,7 @@ struct PreparedLayer : LayerResources {
   };
   std::shared_ptr<const Scene> scene;
   std::vector<Item> items;
-  std::map<std::string, Texture> images;  // por ficheiro
+  std::map<std::string, Texture> images;  // por ficheiro; um vetorial, por ficheiro e tamanho ("logo.svg@400x120")
 
   // De onde vieram as imagens e como estavam os ficheiros: é o que deixa reaproveitá-las noutra versão da cena.
   struct FileStamp {
@@ -42,6 +43,18 @@ class LayerPreparer {
  public:
   explicit LayerPreparer(GpuDevice& gpu);  // lança std::runtime_error
 
+  // Como se abre uma imagem vetorial (um ficheiro .svg): recebe o ficheiro e o tamanho, em píxeis, a que vai
+  // ser mostrada (0 × 0: o tamanho que o ficheiro disser) e devolve os píxeis; lança ImageError.
+  // Sem leitor, uma cena com um SVG é recusada. O render não sabe ler SVG: quem o usa dá-lhe o leitor.
+  using VectorDecoder = std::function<ImagePixels(const std::filesystem::path& file, int width, int height)>;
+  void setVectorDecoder(VectorDecoder decoder) { vectorDecoder_ = std::move(decoder); }
+  // O tamanho da saída. Um vetorial com largura e altura na cena é desenhado já no tamanho a que vai aparecer
+  // na saída, para ficar nítido em qualquer resolução. Sem isto, desenha-se no tamanho que tem na cena.
+  void setOutputSize(int width, int height) {
+    outputWidth_ = width;
+    outputHeight_ = height;
+  }
+
   // `previous` (ou nullptr) é o que a camada tinha: as texturas que não mudam são reaproveitadas.
   // Se a cena for a mesma, um texto igual e todas as imagens. Se for outra versão da cena na mesma pasta (é o
   // caso do editor, que manda a cena inteira a cada alteração), os textos iguais com a mesma letra e as
@@ -53,6 +66,11 @@ class LayerPreparer {
  private:
   GpuDevice& gpu_;
   TextRasterizer text_;
+  VectorDecoder vectorDecoder_;
+  int outputWidth_ = 0, outputHeight_ = 0;
 };
+
+// É um ficheiro vetorial (.svg, sem distinguir maiúsculas)?
+bool isVectorImage(const std::string& file);
 
 }  // namespace smartcg

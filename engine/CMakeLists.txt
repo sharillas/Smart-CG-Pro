@@ -1,4 +1,5 @@
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Network WebSockets)
+# O Qt SVG (e o Qt Gui, de que ele precisa) só para desenhar imagens SVG em píxeis; o motor continua sem janelas.
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network Svg WebSockets)
 
 # Tudo menos o main, para os testes poderem usar as classes diretamente.
 add_library(smartcg_engine_lib STATIC
@@ -14,9 +15,10 @@ add_library(smartcg_engine_lib STATIC
   src/playout_director.cpp
   src/rundown_service.cpp
   src/scene_library.cpp
+  src/svg_decoder.cpp
 )
 target_include_directories(smartcg_engine_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(smartcg_engine_lib PUBLIC smartcg_outputs Qt6::Core Qt6::Network Qt6::WebSockets)
+target_link_libraries(smartcg_engine_lib PUBLIC smartcg_outputs Qt6::Core Qt6::Gui Qt6::Network Qt6::Svg Qt6::WebSockets)
 # Sem as palavras-chave do Qt (signals, slots, emit): o núcleo tem métodos com esses nomes, como LayerStack::slots().
 target_compile_definitions(smartcg_engine_lib PUBLIC QT_NO_KEYWORDS)
 
@@ -34,8 +36,9 @@ add_executable(smartcg_engine_tests
   tests/playout_director_test.cpp
   tests/rundown_api_test.cpp
   tests/scene_library_test.cpp
+  tests/svg_decoder_test.cpp
 )
 target_link_libraries(smartcg_engine_tests PRIVATE smartcg_engine_lib smartcg_test_support)
-target_compile_definitions(smartcg_engine_tests PRIVATE ENGINE_EXE="$<TARGET_FILE:smartcg-engine>")
+target_compile_definitions(smartcg_engine_tests PRIVATE ENGINE_EXE="$<TARGET_FILE:smartcg-engine>" ENGINE_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
 add_dependencies(smartcg_engine_tests smartcg-engine)
 add_test(NAME engine COMMAND smartcg_engine_tests)
