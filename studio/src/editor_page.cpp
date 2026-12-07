@@ -1091,7 +1091,7 @@ void EditorPage::applyBoxes(const QJsonObject& reply) {
 void EditorPage::play(const QString& segment) {
   if (!document_.isOpen()) return;
   playSegment_ = segment;
-  playClock_.restart();
+  playClock_.start();
   playTimer_.start(40);
   tickPlayback();
 }

@@ -6,6 +6,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QPointer>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTemporaryDir>
@@ -1041,7 +1042,7 @@ class EditorPageTest : public QObject {
     rig.answer = EditorPage::Unsaved::Cancel;  // continuar a editar
     Q_EMIT rig.sceneList()->itemClicked(rig.sceneList()->item(1));
     QCOMPARE(rig.asked, QStringList{QStringLiteral("Oráculo")});
-    rig.settle();
+    QTest::qWait(200);  // se a outra cena tivesse sido pedida, já tinha chegado
     QCOMPARE(rig.document()->id(), QStringLiteral("oraculo"));
     QVERIFY(rig.page.hasUnsavedChanges());
     QCOMPARE(rig.sceneList()->currentRow(), 0);  // a lista continua a mostrar a cena aberta
@@ -1077,7 +1078,7 @@ class EditorPageTest : public QObject {
     rig.fake.failNextWith(422, R"({"error":"a cena tem erros"})");
     rig.page.openScene(QStringLiteral("marcador"));
     QTRY_COMPARE(failed.size(), 1);
-    rig.settle();
+    QTest::qWait(200);  // se a outra cena tivesse sido pedida, já tinha chegado
     QCOMPARE(rig.document()->id(), QStringLiteral("oraculo"));
     QVERIFY(rig.page.hasUnsavedChanges());
   }
@@ -1196,10 +1197,11 @@ class EditorPageTest : public QObject {
     QCOMPARE(rig.document()->fields()[2].toObject().value(QStringLiteral("title")).toString(), QStringLiteral("Clube"));
     QCOMPARE(rig.document()->fields()[2].toObject().value(QStringLiteral("default")).toString(), QStringLiteral("Sporting"));
     // As linhas não foram refeitas por se escrever nelas: o campo de texto é o mesmo.
-    QLineEdit* title = rig.find<QLineEdit>("fieldTitle_f2");
+    const QPointer<QLineEdit> title = rig.find<QLineEdit>("fieldTitle_f2");
     rig.type("fieldTitle_f0", QStringLiteral("Nome completo"));
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    QCOMPARE(rig.find<QLineEdit>("fieldTitle_f2"), title);
+    QVERIFY(title);  // continua vivo: quem estivesse a escrever nele não perdia o cursor
+    QCOMPARE(rig.find<QLineEdit>("fieldTitle_f2"), title.data());
 
     rig.document()->select(QStringLiteral("nome"));
     QCOMPARE(rig.find<QComboBox>("fieldCombo")->count(), 4);  // nenhum, e os três campos
