@@ -74,3 +74,10 @@ TEST_CASE("um SVG que não existe, partido ou grande demais é recusado com Imag
   CHECK(contains(refusal("quadrado.svg", 20000, 100), "16384"));
   CHECK(refusal("quadrado.svg").empty());
 }
+
+TEST_CASE("um SVG com milhões de píxeis a mais é recusado em vez de gastar a memória") {
+  // 16000 x 16000 cabe nos 16384 de lado, mas são 256 milhões de píxeis (1 GiB).
+  CHECK(contains(refusal("quadrado.svg", 16000, 16000), "grande demais"));
+  // UHD a 2x ainda passa.
+  CHECK(refusal("quadrado.svg", 7680, 4320).empty());
+}

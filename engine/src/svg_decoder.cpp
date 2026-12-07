@@ -16,6 +16,7 @@ namespace {
 
 constexpr qint64 kMaxFileBytes = 64 * 1024 * 1024;
 constexpr int kMaxSide = 16384;
+constexpr qint64 kMaxPixels = 100'000'000;  // 8K são 33 milhões; 100 milhões são 400 MB de BGRA
 
 }  // namespace
 
@@ -43,6 +44,7 @@ ImagePixels decodeSvg(const std::filesystem::path& file, int width, int height) 
   if (size.width() <= 0 || size.height() <= 0) throw ImageError("o SVG " + name + " não diz que tamanho tem");
   if (size.width() > kMaxSide || size.height() > kMaxSide) throw ImageError("o SVG " + name + " passa de 16384 px de lado");
 
+  if (static_cast<qint64>(size.width()) * size.height() > kMaxPixels) throw ImageError("o SVG " + name + " pedia píxeis demais: é grande demais para desenhar");
   QImage image(size, QImage::Format_ARGB32_Premultiplied);
   if (image.isNull()) throw ImageError("não há memória para desenhar o SVG " + name);
   image.fill(Qt::transparent);
