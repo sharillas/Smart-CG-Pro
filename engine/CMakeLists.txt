@@ -4,10 +4,12 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network Svg WebSockets)
 # Tudo menos o main, para os testes poderem usar as classes diretamente.
 add_library(smartcg_engine_lib STATIC
   src/control_server.cpp
+  src/data_service.cpp
   src/engine_config.cpp
   src/frame_loop.cpp
   src/http_server.cpp
   src/journal_writer.cpp
+  src/links_service.cpp
   src/log.cpp
   src/monitor_feed.cpp
   src/output_factory.cpp
@@ -34,9 +36,12 @@ add_dependencies(smartcg_biblioteca smartcg-engine)
 add_executable(smartcg_engine_tests
   tests/main.cpp
   tests/control_server_test.cpp
+  tests/data_service_test.cpp
   tests/editor_api_test.cpp
   tests/engine_config_test.cpp
   tests/frame_loop_test.cpp
+  tests/links_api_test.cpp
+  tests/links_service_test.cpp
   tests/output_factory_test.cpp
   tests/outputs_manager_test.cpp
   tests/playout_director_test.cpp

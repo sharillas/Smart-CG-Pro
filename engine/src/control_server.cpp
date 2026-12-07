@@ -49,6 +49,8 @@ struct ControlServer::Impl {
   SceneLibrary* library = nullptr;
   PlayoutDirector* director = nullptr;
   RundownService* rundown = nullptr;
+  LinksService* links = nullptr;
+  DataService* data = nullptr;
   PresetLibrary* presets = nullptr;
   std::unique_ptr<SceneStore> sceneStore;  // as cenas do lado de quem as edita
   std::uint64_t rundownRevision = 0;  // a do último alinhamento enviado pelo WebSocket
@@ -98,6 +100,8 @@ struct ControlServer::Impl {
   HttpReply sceneCommand(const HttpRequest& request);
   HttpReply sceneText(const HttpRequest& request);
   HttpReply rundownCommand(const HttpRequest& request, bool projects);
+  HttpReply linksCommand(const HttpRequest& request);
+  HttpReply dataCommand(const HttpRequest& request);
 };
 
 HttpReply ControlServer::Impl::playout(const HttpRequest& request) {
@@ -240,6 +244,39 @@ HttpReply ControlServer::Impl::rundownCommand(const HttpRequest& request, bool p
   }
 }
 
+// POST /api/links: {"command":"reload"} volta a ler ligacoes.json e reabre os leitores. Responde com o estado.
+HttpReply ControlServer::Impl::linksCommand(const HttpRequest& request) {
+  try {
+    const json body = json::parse(request.body);
+    if (!body.is_object() || body.value("command", std::string()) != "reload") return httpError(400, "o único comando é \"reload\"");
+    links->reload();
+    return jsonReply(links->statusJson());
+  } catch (const json::exception&) {
+    return httpError(400, "o pedido não é JSON válido");
+  }
+}
+
+// POST /api/data: {"command":"reload"} volta a ler fontes.json; {"command":"refresh","source":"id"} lê já uma fonte (ou todas).
+HttpReply ControlServer::Impl::dataCommand(const HttpRequest& request) {
+  try {
+    const json body = json::parse(request.body);
+    const std::string command = body.is_object() ? body.value("command", std::string()) : std::string();
+    if (command == "reload") {
+      data->reload();
+    } else if (command == "refresh") {
+      const json source = body.value("source", json(""));
+      if (!source.is_string()) return httpError(400, "\"source\" tem de ser o id de uma fonte");
+      if (!data->refresh(source.get<std::string>())) return httpError(404, "não há nenhuma fonte com esse id");
+    } else {
+      return httpError(400, "os comandos são \"reload\" e \"refresh\"");
+    }
+    rundown->saveSession();
+    return jsonReply(data->statusJson(false));
+  } catch (const json::exception&) {
+    return httpError(400, "o pedido não é JSON válido");
+  }
+}
+
 // POST /api/editor: o palco do editor. {"command":"show","id":…,"scene":{…},"fields":{…},"segment":"in|hold|out","t":0.2}
 // ou {"command":"clear"}. Responde com a caixa de cada nó.
 HttpReply ControlServer::Impl::editor(const HttpRequest& request) {
@@ -366,8 +403,10 @@ bool ControlServer::listen(int port, QString* error) {
 }
 
 void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director, OutputsManager& outputs, RundownService& rundown,
-                           PresetLibrary& presets, const std::filesystem::path& workspace) {
+                           PresetLibrary& presets, const std::filesystem::path& workspace, LinksService& links, DataService& data) {
   Impl* s = impl_.get();
+  s->links = &links;
+  s->data = &data;
   s->outputsManager = &outputs;
   s->loop = &loop;
   s->library = &library;
@@ -393,6 +432,12 @@ void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirect
   s->http.route("GET", "/api/scene", [s](const HttpRequest& request) { return s->sceneText(request); });
   s->http.route("GET", "/api/rundown", [s](const HttpRequest&) { return jsonReply(s->rundown->desk().json(s->rundown->now())); });
   s->http.route("POST", "/api/rundown", [s](const HttpRequest& request) { return s->rundownCommand(request, false); });
+  s->http.route("GET", "/api/links", [s](const HttpRequest&) { return jsonReply(s->links->statusJson()); });
+  s->http.route("POST", "/api/links", [s](const HttpRequest& request) { return s->linksCommand(request); });
+  s->http.route("GET", "/api/data", [s](const HttpRequest& request) {
+    return jsonReply(s->data->statusJson(httpQueryValue(request.query, "values") == "1"));
+  });
+  s->http.route("POST", "/api/data", [s](const HttpRequest& request) { return s->dataCommand(request); });
   s->http.route("GET", "/api/projects", [s](const HttpRequest&) { return jsonReply(s->rundown->desk().projectsJson()); });
   s->http.route("POST", "/api/projects", [s](const HttpRequest& request) { return s->rundownCommand(request, true); });
   s->http.route("POST", "/api/playout", [s](const HttpRequest& request) { return s->playout(request); });

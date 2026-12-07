@@ -21,12 +21,15 @@
 #include <sstream>
 
 #include "control_server.h"
+#include "data_service.h"
 #include "engine_config.h"
 #include "frame_loop.h"
 #include "journal_writer.h"
+#include "links_service.h"
 #include "log.h"
 #include "output_factory.h"
 #include "outputs_manager.h"
+#include "rundown_service.h"
 #include "scene_library.h"
 
 using namespace smartcg;
@@ -153,12 +156,34 @@ int main(int argc, char** argv) {
     loop.start();
     // O alinhamento aberto da última vez volta, na mesma posição, e as camadas repostas ficam ligadas aos seus itens.
     RundownService rundown(loop, library, director, config.workspace);
+    // As fontes de dados leem-se antes de o alinhamento abrir, para o que volta ao ar já levar os valores.
+    DataService data(config.workspace);
+    rundown.desk().setData(&data.store());
+    data.start();
     rundown.start(restored);
+    data.setOnChange([&] {
+      rundown.desk().dataChanged(rundown.now());
+      rundown.saveSession();
+    });
+    // Os disparos de fora (OSC, RossTalk, tally) cumprem-se como um pedido a /api/rundown. Só abrem o que ligacoes.json pedir.
+    LinksService links(config.workspace, [&](const std::string& action) -> std::string {
+      try {
+        rundown.desk().command(action, rundown.now());
+        rundown.saveSession();
+        return {};
+      } catch (const RundownError& e) {
+        return e.what();
+      } catch (const std::exception& e) {
+        logLine(std::string("erro inesperado num disparo: ") + e.what());
+        return "o motor não conseguiu cumprir o pedido";
+      }
+    });
+    links.start();
     // Os presets: os que se instalam com o programa e os da pasta presets\ da pasta de trabalho.
     const std::filesystem::path libraryDir =
         !config.library.empty() ? config.library : std::filesystem::path(QCoreApplication::applicationDirPath().toStdWString()) / L"biblioteca";
     PresetLibrary presets(libraryDir, config.workspace / "presets");
-    server.attach(loop, library, director, outputs, rundown, presets, config.workspace);
+    server.attach(loop, library, director, outputs, rundown, presets, config.workspace, links, data);
     JournalWriter journal(loop, config.workspace / "estado" / "no-ar.json");
 
     // Vigia o render: gráfica perdida ou frames parados fecham o motor, para a guarda o relançar.

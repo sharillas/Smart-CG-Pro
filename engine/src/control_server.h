@@ -8,7 +8,9 @@
 #include <filesystem>
 #include <memory>
 
+#include "data_service.h"
 #include "frame_loop.h"
+#include "links_service.h"
 #include "outputs_manager.h"
 #include "playout_director.h"
 #include "rundown_service.h"
@@ -27,7 +29,7 @@ class ControlServer {
 
   // Liga os pedidos ao motor. Chamar uma vez, depois de listen.
   void attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director, OutputsManager& outputs, RundownService& rundown,
-              PresetLibrary& presets, const std::filesystem::path& workspace);
+              PresetLibrary& presets, const std::filesystem::path& workspace, LinksService& links, DataService& data);
 
  private:
   struct Impl;
