@@ -108,6 +108,8 @@ Na primeira vez, o Studio cria a pasta de trabalho em `Documentos\Smart CG Pro` 
 
 Em **Editor**, "Nova" (por cima do palco) abre os presets, com miniaturas e categorias, ou uma cena em branco ([`docs/PRESETS.md`](docs/PRESETS.md)); "Cenas" abre a lista das que existem com a resolução da saída. Os botões "+ Texto", "+ Retângulo", "+ Elipse" e "+ Imagem" juntam elementos; no palco, clicar escolhe, arrastar move e as pegas mudam o tamanho. As setas movem 1 px (10 com Shift) e Delete apaga.
 
+![Janela Nova cena, com os presets](docs/imagens/studio-presets.png)
+
 | Painel | O que se acerta |
 |---|---|
 | Propriedades | Posição, tamanho, cor, cantos e opacidade; num texto, o tipo de letra, o tamanho, o peso, o alinhamento, a largura máxima e o campo a que está ligado |
