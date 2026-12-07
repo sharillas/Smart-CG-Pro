@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versão 0.5.0" src="https://img.shields.io/badge/vers%C3%A3o-0.5.0-3FC1F2">
+  <img alt="Versão 0.6.0" src="https://img.shields.io/badge/vers%C3%A3o-0.6.0-3FC1F2">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-3DA639">
   <img alt="Windows 10 e 11, 64 bits" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20(64%20bits)-0078D4">
   <img alt="Último commit" src="https://img.shields.io/github/last-commit/sharillas/Smart-CG-Pro?label=%C3%BAltimo%20commit&color=4A453F">
@@ -51,12 +51,15 @@ Cada saída mostra a cor (fill) ou o recorte (key) do mesmo programa, para o mis
 - **Saída SDI com Fill & Key** por placas Blackmagic DeckLink, com o keyer da placa: fill e key saem do mesmo frame, sempre alinhados. Em 1080p, 1080i (com campos reais) e 720p. *Escrita e testada com uma placa simulada; por validar com uma placa verdadeira: ver [`docs/VALIDACAO-DECKLINK.md`](docs/VALIDACAO-DECKLINK.md).*
 - **Grafismos pesados sem soluços**: as imagens e os textos preparam-se fora do fio de render, por isso uma cena com imagens grandes entra sem a saída perder frames.
 - **API local** (REST e WebSocket) para o Studio, o Companion ou qualquer outro programa: ver [`docs/API.md`](docs/API.md).
+- **Ligações de fora**: OSC, RossTalk e tally TSL UMD 3.1 comandam o alinhamento sem o Studio. Tudo desligado até o pedires, e só na própria máquina: ver [`docs/LIGACOES.md`](docs/LIGACOES.md).
+- **Fontes de dados**: ficheiros CSV e JSON e endereços http(s), incluindo uma folha do Google publicada como CSV. Escreve `{{placar.casa}}` num campo e o que está no ar acompanha a folha, sem repetir a animação: ver [`docs/FONTES.md`](docs/FONTES.md).
+- **Módulo do Companion** próprio, para os botões do Stream Deck, em [`ferramentas/companion-module-smartcg/`](ferramentas/companion-module-smartcg).
 - **Guarda** que relança o motor se ele cair, com os grafismos de volta ao ar sem animação de entrada e o alinhamento na mesma posição.
 - **Instalador** com tudo o que o programa precisa.
 
 - **Do Illustrator**: um script exporta o documento aberto para uma cena, com as camadas em SVG e as camadas `#nome` em campos de texto: ver [`docs/ILLUSTRATOR.md`](docs/ILLUSTRATOR.md).
 
-A seguir vêm as fontes de dados, o módulo do Companion, OSC e RossTalk. As saídas SDI por placas AJA ficam para quando houver uma placa para as validar.
+A seguir vêm o vídeo e o áudio, a cor e o UHD. As saídas SDI por placas AJA ficam para quando houver uma placa para as validar.
 
 ## Saída SDI
 
@@ -168,7 +171,7 @@ A API só escuta em `127.0.0.1`.
 
 ## Instalar
 
-O instalador (`SmartCGPro-0.5.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
+O instalador (`SmartCGPro-0.6.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
 
 Precisa do Windows 10 (22H2) ou 11, de 64 bits, e de uma placa gráfica com Direct3D 11.
 
@@ -203,6 +206,7 @@ ctest --test-dir build-core
 | `guard/` | A guarda |
 | `studio/` | O Studio |
 | `exemplos/` | Cenas de exemplo |
+| `ferramentas/companion-module-smartcg/` | Módulo do Bitfocus Companion (Node), para o Stream Deck |
 | `tests/e2e/` | Testes de ponta a ponta |
 | `installer/` | Instalador (Inno Setup) |
 | `docs/` | Requisitos, desenho do motor, API, formato das cenas e decisões |
@@ -217,12 +221,12 @@ ctest --test-dir build-core
 | 3 | Saída SDI com AJA | Adiada: faz-se quando houver uma placa AJA para a validar |
 | 4 | Janela de operação completa (alinhamento, antevisão e programa) | Feito |
 | 5 | Editor de cenas, com PNG e SVG, e ligação ao Illustrator | Feito (0.5.0); o script do Illustrator por validar num Illustrator |
-| 6 | Fontes de dados, Companion, OSC, RossTalk e tally | |
+| 6 | Fontes de dados, Companion, OSC, RossTalk e tally | Feito (0.6.0); o módulo do Companion por validar num Companion real |
 | 7 | Vídeo e áudio | |
 | 8 | Cor e UHD | |
 | 9 | Integrações: MOS, antevisão sobre uma entrada SDI, Bluefish | |
 
-O desenho está em [`docs/DESENHO-MOTOR-NATIVO.md`](docs/DESENHO-MOTOR-NATIVO.md) e, para a saída SDI, em [`docs/DESENHO-FASE-2-SDI-DECKLINK.md`](docs/DESENHO-FASE-2-SDI-DECKLINK.md). Os requisitos estão em [`docs/REQUISITOS.md`](docs/REQUISITOS.md). O que se decidiu pelo caminho, com as limitações conhecidas, está em [`docs/DECISOES-FASES-0-1.md`](docs/DECISOES-FASES-0-1.md), [`docs/DECISOES-FASE-2.md`](docs/DECISOES-FASE-2.md), [`docs/DECISOES-FASE-4.md`](docs/DECISOES-FASE-4.md) e [`docs/DECISOES-FASE-5.md`](docs/DECISOES-FASE-5.md). O desenho da janela de operação está em [`docs/DESENHO-FASE-4-OPERAR.md`](docs/DESENHO-FASE-4-OPERAR.md), e a lista para a ensaiar em [`docs/VALIDACAO-OPERAR.md`](docs/VALIDACAO-OPERAR.md). O do editor está em [`docs/DESENHO-FASE-5-EDITOR.md`](docs/DESENHO-FASE-5-EDITOR.md), com a lista em [`docs/VALIDACAO-EDITOR.md`](docs/VALIDACAO-EDITOR.md).
+O desenho está em [`docs/DESENHO-MOTOR-NATIVO.md`](docs/DESENHO-MOTOR-NATIVO.md) e, para a saída SDI, em [`docs/DESENHO-FASE-2-SDI-DECKLINK.md`](docs/DESENHO-FASE-2-SDI-DECKLINK.md). Os requisitos estão em [`docs/REQUISITOS.md`](docs/REQUISITOS.md). O que se decidiu pelo caminho, com as limitações conhecidas, está em [`docs/DECISOES-FASES-0-1.md`](docs/DECISOES-FASES-0-1.md), [`docs/DECISOES-FASE-2.md`](docs/DECISOES-FASE-2.md), [`docs/DECISOES-FASE-4.md`](docs/DECISOES-FASE-4.md) e [`docs/DECISOES-FASE-5.md`](docs/DECISOES-FASE-5.md). O desenho da janela de operação está em [`docs/DESENHO-FASE-4-OPERAR.md`](docs/DESENHO-FASE-4-OPERAR.md), e a lista para a ensaiar em [`docs/VALIDACAO-OPERAR.md`](docs/VALIDACAO-OPERAR.md). O do editor está em [`docs/DESENHO-FASE-5-EDITOR.md`](docs/DESENHO-FASE-5-EDITOR.md), com a lista em [`docs/VALIDACAO-EDITOR.md`](docs/VALIDACAO-EDITOR.md). As ligações de fora (OSC, RossTalk, tally) estão em [`docs/LIGACOES.md`](docs/LIGACOES.md), as fontes de dados em [`docs/FONTES.md`](docs/FONTES.md) e o desenho da fase 6 em [`docs/DESENHO-FASE-6.md`](docs/DESENHO-FASE-6.md).
 
 ## Licença
 

@@ -32,6 +32,10 @@ O motor (`smartcg-engine.exe`) é comandado por HTTP e publica o estado por WebS
 | POST | `/api/rundown` | Preparar e operar o alinhamento |
 | GET | `/api/projects` | Projetos e alinhamentos |
 | POST | `/api/projects` | Criar, abrir, mudar o nome e apagar |
+| GET | `/api/links` | O estado dos leitores OSC, RossTalk e tally |
+| POST | `/api/links` | Reler `ligacoes.json` |
+| GET | `/api/data` | O estado das fontes de dados |
+| POST | `/api/data` | Reler `fontes.json` ou ler já uma fonte |
 | POST | `/api/shutdown` | Fechar o motor |
 
 ## Camadas
@@ -43,7 +47,7 @@ Há 20 camadas. A 1 fica atrás e a 20 à frente. Cada camada tem um grafismo de
 ```json
 {
   "name": "Smart CG Pro",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "resolution": { "width": 1920, "height": 1080 },
   "maxLayers": 20,
   "fps": 50.0,
@@ -284,7 +288,7 @@ Cada item tem:
 
 ### POST /api/rundown
 
-Um comando por pedido. A resposta é `{"ok":true}`; `add`, `duplicate` e `restore-removed` devolvem também `"item"`.
+Um comando por pedido. Os campos de texto de um item aceitam modelos `{{fonte.caminho}}` (ver [`FONTES.md`](FONTES.md)). A resposta é `{"ok":true}`; `add`, `duplicate` e `restore-removed` devolvem também `"item"`.
 
 | `command` | Outros campos | O que faz |
 |---|---|---|
@@ -300,6 +304,8 @@ Um comando por pedido. A resposta é `{"ok":true}`; `add`, `duplicate` e `restor
 | `out` | opcional `item` | Sem `item`: tira do ar o último que entrou, se ainda lá estiver. Com `item`: tira esse |
 | `toggle` | `item` | Se o item não está no ar, entra; se está, sai. É o que as teclas F fazem |
 | `update` | `item` | Leva para o ar o texto atual de um item que está no ar, sem repetir a animação |
+| `key` | `key` (`F1` a `F12`) | O que a tecla F faz: põe no ar o item que a tem, ou tira-o se já lá está. 404 se nenhum item a tem; 400 se não for uma tecla F |
+| `clear` | | Limpa tudo o que está no ar. O alinhamento fica como estava |
 
 | Código | Quando |
 |---|---|
@@ -310,6 +316,51 @@ Um comando por pedido. A resposta é `{"ok":true}`; `add`, `duplicate` e `restor
 | 500 | Não foi possível gravar no disco. O alinhamento fica como estava |
 
 Cada alteração fica gravada no ficheiro do alinhamento antes de o motor responder.
+
+### GET /api/links e POST /api/links
+
+O estado dos leitores de rede (ver [`LIGACOES.md`](LIGACOES.md)):
+
+```json
+{
+  "osc":      { "enabled": true, "port": 5702, "bind": "127.0.0.1", "listening": true, "error": "", "received": 12, "rejected": 0, "ignored": 1 },
+  "rosstalk": { "enabled": false, "port": 7788, "bind": "127.0.0.1", "listening": false, "error": "", "received": 0, "rejected": 0, "ignored": 0, "connections": 0 },
+  "tally":    { "enabled": false, "port": 4003, "bind": "127.0.0.1", "listening": false, "error": "", "received": 0, "rejected": 0, "ignored": 0 },
+  "bindings": 4,
+  "problems": [],
+  "events": [ { "time": "2026-12-07T18:00:00", "via": "osc", "what": "/smartcg/take", "result": "ok" } ]
+}
+```
+
+- `received` são os disparos percebidos, `rejected` os pacotes ou linhas que não se perceberam e `ignored` os
+  percebidos que nenhuma ligação responde.
+- `events` são os últimos 30 disparos que fizeram alguma coisa, o mais recente primeiro. `result` é `ok` ou o motivo
+  de a ação ter falhado.
+- `problems` são os erros de `ligacoes.json` (ligações saltadas, portas inválidas).
+
+`POST /api/links` com `{"command":"reload"}` volta a ler o ficheiro, fecha e reabre os leitores, e responde com o
+estado. Um ficheiro que não se lê deixa tudo como estava (e diz porquê em `problems`).
+
+### GET /api/data e POST /api/data
+
+O estado das fontes de dados (ver [`FONTES.md`](FONTES.md)):
+
+```json
+{
+  "revision": 7,
+  "sources": [
+    { "id": "placar", "kind": "file", "location": "C:/Evento/placar.csv", "format": "csv", "interval": 2,
+      "state": "ok", "error": "", "entries": 9, "updated": "2026-12-07T18:00:00" }
+  ],
+  "problems": []
+}
+```
+
+`state` é `loading` (ainda não leu), `ok` ou `error` (o último valor bom mantém-se). Com `?values=1`, cada fonte traz
+`values` (caminho → texto, até 500) e `truncated`.
+
+`POST /api/data`: `{"command":"reload"}` volta a ler `fontes.json`; `{"command":"refresh"}` lê já todas as fontes e
+`{"command":"refresh","source":"placar"}` só essa (404 se não existir).
 
 ### GET /api/projects
 
@@ -424,7 +475,7 @@ Sem corpo. O motor responde `{"ok":true}` e fecha com o código 0. A guarda não
 Em `ws://127.0.0.1:5701`. O motor envia o estado sempre que ele muda e, pelo menos, de 500 em 500 ms:
 
 ```json
-{ "event": "state", "name": "Smart CG Pro", "version": "0.5.0", "layers": [], "outputs": [] }
+{ "event": "state", "name": "Smart CG Pro", "version": "0.6.0", "layers": [], "outputs": [] }
 ```
 
 A mensagem tem os mesmos campos de `/api/state`, mais `event`. O motor não lê mensagens do cliente.

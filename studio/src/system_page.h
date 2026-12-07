@@ -14,7 +14,7 @@ class SystemPage : public QWidget {
 
   // O que GET /api/links e GET /api/data dizem: o estado dos leitores de rede e das fontes de dados.
   void showLinks(const QJsonObject& links);
-  void showData(const QJsonObject& data);
+  void showData(const QJsonObject& report);
 
  private:
   void showState(const QJsonObject& state);

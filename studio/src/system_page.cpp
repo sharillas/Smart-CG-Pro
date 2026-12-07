@@ -163,11 +163,11 @@ void SystemPage::showProblems() {
   problemsName_->setVisible(!all.isEmpty());
 }
 
-void SystemPage::showData(const QJsonObject& data) {
+void SystemPage::showData(const QJsonObject& report) {
   dataProblems_.clear();
-  for (const QJsonValue& problem : data.value(key("problems")).toArray()) dataProblems_.append(problem.toString());
+  for (const QJsonValue& problem : report.value(key("problems")).toArray()) dataProblems_.append(problem.toString());
   showProblems();
-  const QJsonArray sources = data.value(key("sources")).toArray();
+  const QJsonArray sources = report.value(key("sources")).toArray();
   if (sources.isEmpty()) {
     data_->setText(QStringLiteral("nenhuma fonte configurada"));
     return;
