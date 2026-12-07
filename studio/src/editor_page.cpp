@@ -91,7 +91,7 @@ EditorPage::EditorPage(EngineClient* client, const QString& workspace, QWidget* 
     box.exec();
     return box.clickedButton() == saveIt ? Unsaved::Save : box.clickedButton() == discard ? Unsaved::Discard : Unsaved::Cancel;
   };
-  askImageFile = [this] { return QFileDialog::getOpenFileName(this, QStringLiteral("Escolher uma imagem"), QString(), QStringLiteral("Imagens (*.png *.jpg *.jpeg *.bmp *.tif *.tiff)")); };
+  askImageFile = [this] { return QFileDialog::getOpenFileName(this, QStringLiteral("Escolher uma imagem"), QString(), QStringLiteral("Imagens (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.svg)")); };
 
   auto* root = new QHBoxLayout(this);
   root->setContentsMargins(20, 16, 20, 16);
