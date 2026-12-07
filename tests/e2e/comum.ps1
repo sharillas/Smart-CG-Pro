@@ -6,6 +6,15 @@
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
+# Confirma que o programa encontra as DLL do Qt (ao lado dele ou no PATH) antes de o lançar. Sem isto o
+# Windows abre um pop-up "Erro do sistema" por cada DLL em falta, em vez de uma mensagem que se perceba.
+function Assert-Qt {
+  param([string]$Exe)
+  $folders = @((Split-Path -Parent (Resolve-Path $Exe)).ToString()) + ($env:PATH -split ";" | Where-Object { $_ })
+  foreach ($folder in $folders) { if (Test-Path (Join-Path $folder "Qt6Core.dll")) { return } }
+  throw "as DLL do Qt não estão ao lado de $Exe nem no PATH: corre os testes com scripts\test.bat (ou chama scripts\env.bat antes)"
+}
+
 # Um pedido à API do motor. Devolve os bytes da resposta; lança se o motor não responder ou responder com erro.
 function Invoke-Api {
   param([int]$Port, [string]$Method, [string]$Path, [string]$Body = "")

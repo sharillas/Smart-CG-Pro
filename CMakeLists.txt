@@ -48,6 +48,11 @@ if(NOT SMARTCG_CORE_ONLY)
     -Engine $<TARGET_FILE:smartcg-engine> -Exemplos ${CMAKE_SOURCE_DIR}/exemplos)
   add_test(NAME e2e_svg COMMAND ${_powershell} ${CMAKE_SOURCE_DIR}/tests/e2e/svg.ps1
     -Engine $<TARGET_FILE:smartcg-engine> -Exemplos ${CMAKE_SOURCE_DIR}/exemplos)
+  # A pasta bin do Qt (Qt6_DIR é .../lib/cmake/Qt6).
+  get_filename_component(SMARTCG_QT_BIN "${Qt6_DIR}/../../../bin" ABSOLUTE)
+  # O ctest corre-os a partir de qualquer consola: o Qt vai no PATH do teste, para o motor nunca arrancar sem DLL.
+  set_tests_properties(e2e_oraculo e2e_restauro e2e_alinhamento e2e_editor e2e_svg PROPERTIES
+    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${SMARTCG_QT_BIN}")
   find_program(NODE_EXECUTABLE node)
   if(NODE_EXECUTABLE)
     add_test(NAME illustrator_script COMMAND ${NODE_EXECUTABLE} --test
@@ -55,6 +60,8 @@ if(NOT SMARTCG_CORE_ONLY)
       ${CMAKE_SOURCE_DIR}/ferramentas/illustrator/testes/es3.test.js)
     add_test(NAME e2e_illustrator COMMAND ${_powershell} ${CMAKE_SOURCE_DIR}/tests/e2e/illustrator.ps1
       -Engine $<TARGET_FILE:smartcg-engine> -Exemplos ${CMAKE_SOURCE_DIR}/exemplos -Node ${NODE_EXECUTABLE})
+    set_tests_properties(e2e_illustrator PROPERTIES
+      ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${SMARTCG_QT_BIN}")
   else()
     message(STATUS "node não encontrado: os testes do script do Illustrator ficam de fora")
   endif()

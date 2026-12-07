@@ -5,6 +5,7 @@ param(
   [string]$Exemplos = "$PSScriptRoot\..\..\exemplos"
 )
 . "$PSScriptRoot\comum.ps1"
+Assert-Qt $Engine
 Add-Type -AssemblyName System.Drawing
 
 $workspace = New-Workspace -Exemplos $Exemplos

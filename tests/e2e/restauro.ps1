@@ -6,6 +6,7 @@ param(
   [string]$Exemplos = "$PSScriptRoot\..\..\exemplos"
 )
 . "$PSScriptRoot\comum.ps1"
+Assert-Qt $Engine
 
 $workspace = New-Workspace -Exemplos $Exemplos
 $port = Get-FreePort
