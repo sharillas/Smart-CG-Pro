@@ -4,6 +4,7 @@ configure_file(include/smartcg/core/version.h.in
 add_library(smartcg_core STATIC
   src/command_line.cpp
   src/commands.cpp
+  src/data.cpp
   src/easing.cpp
   src/fields.cpp
   src/http.cpp
@@ -52,6 +53,7 @@ add_executable(smartcg_core_tests
   tests/command_line_test.cpp
   tests/fields_test.cpp
   tests/commands_test.cpp
+  tests/data_test.cpp
   tests/http_test.cpp
   tests/journal_test.cpp
   tests/layers_test.cpp
