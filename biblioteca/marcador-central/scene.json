@@ -1,0 +1,225 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "marcador-central",
+  "name": "Marcador central",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Equipa da casa",
+      "type": "text",
+      "default": "CASA"
+    },
+    {
+      "id": "f1",
+      "title": "Golos da casa",
+      "type": "text",
+      "default": "0"
+    },
+    {
+      "id": "f2",
+      "title": "Golos do visitante",
+      "type": "text",
+      "default": "0"
+    },
+    {
+      "id": "f3",
+      "title": "Equipa visitante",
+      "type": "text",
+      "default": "VISITANTE"
+    },
+    {
+      "id": "f4",
+      "title": "Tempo",
+      "type": "text",
+      "default": "1.ª parte"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Pílula",
+      "x": 560,
+      "y": 50,
+      "width": 800,
+      "height": 90,
+      "fill": "#0E1117",
+      "radius": 45,
+      "opacity": 0.95
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Equipa da casa",
+      "x": 820,
+      "y": 70,
+      "text": "CASA",
+      "fontFamily": "Segoe UI",
+      "fontSize": 36,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "align": "right",
+      "maxWidth": 240
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Golos da casa",
+      "x": 900,
+      "y": 62,
+      "text": "0",
+      "fontFamily": "Segoe UI",
+      "fontSize": 54,
+      "fontWeight": 800,
+      "color": "#FFD23F",
+      "field": "f1",
+      "align": "center",
+      "maxWidth": 70
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Separador",
+      "x": 960,
+      "y": 62,
+      "text": ":",
+      "fontFamily": "Segoe UI",
+      "fontSize": 48,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "align": "center"
+    },
+    {
+      "id": "n4",
+      "kind": "text",
+      "name": "Golos do visitante",
+      "x": 1020,
+      "y": 62,
+      "text": "0",
+      "fontFamily": "Segoe UI",
+      "fontSize": 54,
+      "fontWeight": 800,
+      "color": "#FFD23F",
+      "field": "f2",
+      "align": "center",
+      "maxWidth": 70
+    },
+    {
+      "id": "n5",
+      "kind": "text",
+      "name": "Equipa visitante",
+      "x": 1100,
+      "y": 70,
+      "text": "VISITANTE",
+      "fontFamily": "Segoe UI",
+      "fontSize": 36,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f3",
+      "maxWidth": 240
+    },
+    {
+      "id": "n6",
+      "kind": "rect",
+      "name": "Etiqueta do tempo",
+      "x": 860,
+      "y": 138,
+      "width": 200,
+      "height": 40,
+      "fill": "#FFD23F",
+      "radius": 10
+    },
+    {
+      "id": "n7",
+      "kind": "text",
+      "name": "Tempo",
+      "x": 960,
+      "y": 142,
+      "text": "1.ª parte",
+      "fontFamily": "Segoe UI",
+      "fontSize": 26,
+      "fontWeight": 800,
+      "color": "#0E1117",
+      "field": "f4",
+      "align": "center",
+      "maxWidth": 180
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": -80
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": -80,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

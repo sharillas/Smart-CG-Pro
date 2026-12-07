@@ -1,0 +1,311 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "lista-de-4",
+  "name": "Lista de quatro",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Título",
+      "type": "text",
+      "default": "CLASSIFICAÇÃO"
+    },
+    {
+      "id": "f1",
+      "title": "Linha 1 · nome",
+      "type": "text",
+      "default": "Equipa A"
+    },
+    {
+      "id": "f2",
+      "title": "Linha 1 · valor",
+      "type": "text",
+      "default": "42"
+    },
+    {
+      "id": "f3",
+      "title": "Linha 2 · nome",
+      "type": "text",
+      "default": "Equipa B"
+    },
+    {
+      "id": "f4",
+      "title": "Linha 2 · valor",
+      "type": "text",
+      "default": "40"
+    },
+    {
+      "id": "f5",
+      "title": "Linha 3 · nome",
+      "type": "text",
+      "default": "Equipa C"
+    },
+    {
+      "id": "f6",
+      "title": "Linha 3 · valor",
+      "type": "text",
+      "default": "38"
+    },
+    {
+      "id": "f7",
+      "title": "Linha 4 · nome",
+      "type": "text",
+      "default": "Equipa D"
+    },
+    {
+      "id": "f8",
+      "title": "Linha 4 · valor",
+      "type": "text",
+      "default": "33"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Quadro",
+      "x": 1300,
+      "y": 240,
+      "width": 520,
+      "height": 400,
+      "fill": "#101626",
+      "radius": 14,
+      "opacity": 0.95
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Título",
+      "x": 1330,
+      "y": 256,
+      "text": "CLASSIFICAÇÃO",
+      "fontFamily": "Segoe UI",
+      "fontSize": 30,
+      "fontWeight": 800,
+      "color": "#F2B705",
+      "field": "f0",
+      "maxWidth": 460
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Nome 1",
+      "x": 1330,
+      "y": 316,
+      "text": "Equipa A",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 600,
+      "color": "#FFFFFF",
+      "field": "f1",
+      "maxWidth": 340
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Valor 1",
+      "x": 1790,
+      "y": 316,
+      "text": "42",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 800,
+      "color": "#3FC1F2",
+      "field": "f2",
+      "align": "right",
+      "maxWidth": 100
+    },
+    {
+      "id": "n4",
+      "kind": "rect",
+      "name": "Divisória 1",
+      "x": 1330,
+      "y": 372,
+      "width": 460,
+      "height": 2,
+      "fill": "#2A3F5F"
+    },
+    {
+      "id": "n5",
+      "kind": "text",
+      "name": "Nome 2",
+      "x": 1330,
+      "y": 386,
+      "text": "Equipa B",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 600,
+      "color": "#FFFFFF",
+      "field": "f3",
+      "maxWidth": 340
+    },
+    {
+      "id": "n6",
+      "kind": "text",
+      "name": "Valor 2",
+      "x": 1790,
+      "y": 386,
+      "text": "40",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 800,
+      "color": "#3FC1F2",
+      "field": "f4",
+      "align": "right",
+      "maxWidth": 100
+    },
+    {
+      "id": "n7",
+      "kind": "rect",
+      "name": "Divisória 2",
+      "x": 1330,
+      "y": 442,
+      "width": 460,
+      "height": 2,
+      "fill": "#2A3F5F"
+    },
+    {
+      "id": "n8",
+      "kind": "text",
+      "name": "Nome 3",
+      "x": 1330,
+      "y": 456,
+      "text": "Equipa C",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 600,
+      "color": "#FFFFFF",
+      "field": "f5",
+      "maxWidth": 340
+    },
+    {
+      "id": "n9",
+      "kind": "text",
+      "name": "Valor 3",
+      "x": 1790,
+      "y": 456,
+      "text": "38",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 800,
+      "color": "#3FC1F2",
+      "field": "f6",
+      "align": "right",
+      "maxWidth": 100
+    },
+    {
+      "id": "n10",
+      "kind": "rect",
+      "name": "Divisória 3",
+      "x": 1330,
+      "y": 512,
+      "width": 460,
+      "height": 2,
+      "fill": "#2A3F5F"
+    },
+    {
+      "id": "n11",
+      "kind": "text",
+      "name": "Nome 4",
+      "x": 1330,
+      "y": 526,
+      "text": "Equipa D",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 600,
+      "color": "#FFFFFF",
+      "field": "f7",
+      "maxWidth": 340
+    },
+    {
+      "id": "n12",
+      "kind": "text",
+      "name": "Valor 4",
+      "x": 1790,
+      "y": 526,
+      "text": "33",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 800,
+      "color": "#3FC1F2",
+      "field": "f8",
+      "align": "right",
+      "maxWidth": 100
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -240
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": -240,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

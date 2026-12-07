@@ -1,0 +1,118 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "titulo-central",
+  "name": "Título central",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Título",
+      "type": "text",
+      "default": "Gala de Entrega de Prémios"
+    },
+    {
+      "id": "f1",
+      "title": "Subtítulo",
+      "type": "text",
+      "default": "Teatro Nacional · 7 de dezembro"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Fundo",
+      "x": 360,
+      "y": 440,
+      "width": 1200,
+      "height": 220,
+      "fill": "#000000",
+      "opacity": 0.55
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Título",
+      "x": 960,
+      "y": 458,
+      "text": "Gala de Entrega de Prémios",
+      "fontFamily": "Segoe UI",
+      "fontSize": 84,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "align": "center",
+      "maxWidth": 1120
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Subtítulo",
+      "x": 960,
+      "y": 566,
+      "text": "Teatro Nacional · 7 de dezembro",
+      "fontFamily": "Segoe UI",
+      "fontSize": 40,
+      "fontWeight": 400,
+      "color": "#E0E0E0",
+      "field": "f1",
+      "align": "center",
+      "maxWidth": 1120
+    },
+    {
+      "id": "n3",
+      "kind": "rect",
+      "name": "Traço",
+      "x": 880,
+      "y": 640,
+      "width": 160,
+      "height": 6,
+      "fill": "#3FC1F2"
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

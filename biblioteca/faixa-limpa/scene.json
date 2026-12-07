@@ -1,0 +1,117 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "faixa-limpa",
+  "name": "Faixa limpa",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Nome",
+      "type": "text",
+      "default": "Ricardo Santos"
+    },
+    {
+      "id": "f1",
+      "title": "Cargo",
+      "type": "text",
+      "default": "Repórter no local"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Faixa",
+      "x": 120,
+      "y": 850,
+      "width": 1000,
+      "height": 130,
+      "fill": "#FFFFFF",
+      "radius": 8,
+      "opacity": 0.94
+    },
+    {
+      "id": "n1",
+      "kind": "rect",
+      "name": "Sublinhado",
+      "x": 120,
+      "y": 972,
+      "width": 1000,
+      "height": 8,
+      "fill": "#E4572E"
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Nome",
+      "x": 160,
+      "y": 858,
+      "text": "Ricardo Santos",
+      "fontFamily": "Segoe UI",
+      "fontSize": 54,
+      "fontWeight": 700,
+      "color": "#1B1B1F",
+      "field": "f0",
+      "maxWidth": 920
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Cargo",
+      "x": 162,
+      "y": 922,
+      "text": "Repórter no local",
+      "fontFamily": "Segoe UI",
+      "fontSize": 32,
+      "fontWeight": 400,
+      "color": "#55565C",
+      "field": "f1",
+      "maxWidth": 920
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

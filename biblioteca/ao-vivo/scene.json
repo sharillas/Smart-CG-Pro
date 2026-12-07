@@ -1,0 +1,96 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "ao-vivo",
+  "name": "AO VIVO",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Texto",
+      "type": "text",
+      "default": "AO VIVO"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Selo",
+      "x": 1560,
+      "y": 60,
+      "width": 300,
+      "height": 70,
+      "fill": "#D7263D",
+      "radius": 8
+    },
+    {
+      "id": "n1",
+      "kind": "ellipse",
+      "name": "Ponto",
+      "x": 1580,
+      "y": 83,
+      "width": 24,
+      "height": 24,
+      "fill": "#FFFFFF"
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Texto",
+      "x": 1620,
+      "y": 76,
+      "text": "AO VIVO",
+      "fontFamily": "Segoe UI",
+      "fontSize": 36,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "maxWidth": 220
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,220 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "marcador-inferior",
+  "name": "Marcador inferior",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Equipa da casa",
+      "type": "text",
+      "default": "CASA"
+    },
+    {
+      "id": "f1",
+      "title": "Golos da casa",
+      "type": "text",
+      "default": "0"
+    },
+    {
+      "id": "f2",
+      "title": "Tempo",
+      "type": "text",
+      "default": "00:00"
+    },
+    {
+      "id": "f3",
+      "title": "Golos do visitante",
+      "type": "text",
+      "default": "0"
+    },
+    {
+      "id": "f4",
+      "title": "Equipa visitante",
+      "type": "text",
+      "default": "VISITANTE"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Barra",
+      "x": 360,
+      "y": 900,
+      "width": 1200,
+      "height": 100,
+      "fill": "#14213D",
+      "radius": 14
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Equipa da casa",
+      "x": 400,
+      "y": 922,
+      "text": "CASA",
+      "fontFamily": "Segoe UI",
+      "fontSize": 46,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "maxWidth": 360
+    },
+    {
+      "id": "n2",
+      "kind": "rect",
+      "name": "Caixa golos casa",
+      "x": 780,
+      "y": 900,
+      "width": 110,
+      "height": 100,
+      "fill": "#FCA311"
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Golos da casa",
+      "x": 835,
+      "y": 913,
+      "text": "0",
+      "fontFamily": "Segoe UI",
+      "fontSize": 62,
+      "fontWeight": 800,
+      "color": "#14213D",
+      "field": "f1",
+      "align": "center",
+      "maxWidth": 90
+    },
+    {
+      "id": "n4",
+      "kind": "text",
+      "name": "Tempo",
+      "x": 960,
+      "y": 925,
+      "text": "00:00",
+      "fontFamily": "Segoe UI",
+      "fontSize": 40,
+      "fontWeight": 700,
+      "color": "#FCA311",
+      "field": "f2",
+      "align": "center",
+      "maxWidth": 130
+    },
+    {
+      "id": "n5",
+      "kind": "rect",
+      "name": "Caixa golos visitante",
+      "x": 1030,
+      "y": 900,
+      "width": 110,
+      "height": 100,
+      "fill": "#FCA311"
+    },
+    {
+      "id": "n6",
+      "kind": "text",
+      "name": "Golos do visitante",
+      "x": 1085,
+      "y": 913,
+      "text": "0",
+      "fontFamily": "Segoe UI",
+      "fontSize": 62,
+      "fontWeight": 800,
+      "color": "#14213D",
+      "field": "f3",
+      "align": "center",
+      "maxWidth": 90
+    },
+    {
+      "id": "n7",
+      "kind": "text",
+      "name": "Equipa visitante",
+      "x": 1520,
+      "y": 922,
+      "text": "VISITANTE",
+      "fontFamily": "Segoe UI",
+      "fontSize": 46,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f4",
+      "align": "right",
+      "maxWidth": 360
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 80
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 80,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

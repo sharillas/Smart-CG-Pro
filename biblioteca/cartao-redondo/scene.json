@@ -1,0 +1,167 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "cartao-redondo",
+  "name": "Cartão redondo",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Iniciais",
+      "type": "text",
+      "default": "JM"
+    },
+    {
+      "id": "f1",
+      "title": "Nome",
+      "type": "text",
+      "default": "João Martins"
+    },
+    {
+      "id": "f2",
+      "title": "Cargo",
+      "type": "text",
+      "default": "Treinador principal"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Cartão",
+      "x": 100,
+      "y": 790,
+      "width": 980,
+      "height": 200,
+      "fill": "#1F1B2E",
+      "radius": 40
+    },
+    {
+      "id": "n1",
+      "kind": "ellipse",
+      "name": "Círculo",
+      "x": 130,
+      "y": 820,
+      "width": 140,
+      "height": 140,
+      "fill": "#7C5CFF"
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Iniciais",
+      "x": 200,
+      "y": 856,
+      "text": "JM",
+      "fontFamily": "Segoe UI",
+      "fontSize": 64,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "align": "center",
+      "maxWidth": 110
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Nome",
+      "x": 310,
+      "y": 818,
+      "text": "João Martins",
+      "fontFamily": "Segoe UI",
+      "fontSize": 58,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f1",
+      "maxWidth": 740
+    },
+    {
+      "id": "n4",
+      "kind": "text",
+      "name": "Cargo",
+      "x": 312,
+      "y": 896,
+      "text": "Treinador principal",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 400,
+      "color": "#BDB6D6",
+      "field": "f2",
+      "maxWidth": 740
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 80
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 80,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

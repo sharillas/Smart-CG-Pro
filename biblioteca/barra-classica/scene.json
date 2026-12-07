@@ -1,0 +1,146 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "barra-classica",
+  "name": "Barra clássica",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Nome",
+      "type": "text",
+      "default": "Maria Antónia Lopes"
+    },
+    {
+      "id": "f1",
+      "title": "Cargo",
+      "type": "text",
+      "default": "Diretora de Produção"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Barra",
+      "x": 120,
+      "y": 820,
+      "width": 1100,
+      "height": 170,
+      "fill": "#12355B",
+      "radius": 18
+    },
+    {
+      "id": "n1",
+      "kind": "rect",
+      "name": "Risca",
+      "x": 120,
+      "y": 820,
+      "width": 16,
+      "height": 170,
+      "fill": "#3FC1F2"
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Nome",
+      "x": 170,
+      "y": 832,
+      "text": "Maria Antónia Lopes",
+      "fontFamily": "Segoe UI",
+      "fontSize": 64,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "maxWidth": 1000
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Cargo",
+      "x": 172,
+      "y": 918,
+      "text": "Diretora de Produção",
+      "fontFamily": "Segoe UI",
+      "fontSize": 36,
+      "fontWeight": 400,
+      "color": "#CFE3F5",
+      "field": "f1",
+      "maxWidth": 1000
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 80
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 80,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

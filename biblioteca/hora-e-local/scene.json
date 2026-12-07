@@ -1,0 +1,109 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "hora-e-local",
+  "name": "Hora e local",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Local",
+      "type": "text",
+      "default": "LISBOA"
+    },
+    {
+      "id": "f1",
+      "title": "Hora",
+      "type": "text",
+      "default": "21:30"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Cartão",
+      "x": 1560,
+      "y": 60,
+      "width": 300,
+      "height": 110,
+      "fill": "#101626",
+      "radius": 10,
+      "opacity": 0.92
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Local",
+      "x": 1710,
+      "y": 72,
+      "text": "LISBOA",
+      "fontFamily": "Segoe UI",
+      "fontSize": 28,
+      "fontWeight": 600,
+      "color": "#9AA3B5",
+      "field": "f0",
+      "align": "center",
+      "maxWidth": 260
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Hora",
+      "x": 1710,
+      "y": 104,
+      "text": "21:30",
+      "fontFamily": "Segoe UI",
+      "fontSize": 52,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "field": "f1",
+      "align": "center",
+      "maxWidth": 260
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

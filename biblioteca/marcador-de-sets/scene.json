@@ -1,0 +1,272 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "marcador-de-sets",
+  "name": "Marcador de sets",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Jogador 1",
+      "type": "text",
+      "default": "JOGADOR 1"
+    },
+    {
+      "id": "f1",
+      "title": "Jogador 2",
+      "type": "text",
+      "default": "JOGADOR 2"
+    },
+    {
+      "id": "f2",
+      "title": "Set 1 · jogador 1",
+      "type": "text",
+      "default": "0"
+    },
+    {
+      "id": "f3",
+      "title": "Set 1 · jogador 2",
+      "type": "text",
+      "default": "0"
+    },
+    {
+      "id": "f4",
+      "title": "Set 2 · jogador 1",
+      "type": "text",
+      "default": "0"
+    },
+    {
+      "id": "f5",
+      "title": "Set 2 · jogador 2",
+      "type": "text",
+      "default": "0"
+    },
+    {
+      "id": "f6",
+      "title": "Set 3 · jogador 1",
+      "type": "text",
+      "default": "0"
+    },
+    {
+      "id": "f7",
+      "title": "Set 3 · jogador 2",
+      "type": "text",
+      "default": "0"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Fundo",
+      "x": 80,
+      "y": 60,
+      "width": 620,
+      "height": 150,
+      "fill": "#0C1B2E",
+      "radius": 12
+    },
+    {
+      "id": "n1",
+      "kind": "rect",
+      "name": "Divisória",
+      "x": 80,
+      "y": 134,
+      "width": 620,
+      "height": 2,
+      "fill": "#2A3F5F"
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Jogador 1",
+      "x": 110,
+      "y": 76,
+      "text": "JOGADOR 1",
+      "fontFamily": "Segoe UI",
+      "fontSize": 40,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "maxWidth": 300
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Jogador 2",
+      "x": 110,
+      "y": 144,
+      "text": "JOGADOR 2",
+      "fontFamily": "Segoe UI",
+      "fontSize": 40,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f1",
+      "maxWidth": 300
+    },
+    {
+      "id": "n4",
+      "kind": "text",
+      "name": "Set 1 jogador 1",
+      "x": 430,
+      "y": 76,
+      "text": "0",
+      "fontFamily": "Segoe UI",
+      "fontSize": 44,
+      "fontWeight": 700,
+      "color": "#3FC1F2",
+      "field": "f2",
+      "align": "center",
+      "maxWidth": 60
+    },
+    {
+      "id": "n5",
+      "kind": "text",
+      "name": "Set 1 jogador 2",
+      "x": 430,
+      "y": 144,
+      "text": "0",
+      "fontFamily": "Segoe UI",
+      "fontSize": 44,
+      "fontWeight": 700,
+      "color": "#3FC1F2",
+      "field": "f3",
+      "align": "center",
+      "maxWidth": 60
+    },
+    {
+      "id": "n6",
+      "kind": "text",
+      "name": "Set 2 jogador 1",
+      "x": 510,
+      "y": 76,
+      "text": "0",
+      "fontFamily": "Segoe UI",
+      "fontSize": 44,
+      "fontWeight": 700,
+      "color": "#3FC1F2",
+      "field": "f4",
+      "align": "center",
+      "maxWidth": 60
+    },
+    {
+      "id": "n7",
+      "kind": "text",
+      "name": "Set 2 jogador 2",
+      "x": 510,
+      "y": 144,
+      "text": "0",
+      "fontFamily": "Segoe UI",
+      "fontSize": 44,
+      "fontWeight": 700,
+      "color": "#3FC1F2",
+      "field": "f5",
+      "align": "center",
+      "maxWidth": 60
+    },
+    {
+      "id": "n8",
+      "kind": "text",
+      "name": "Set 3 jogador 1",
+      "x": 590,
+      "y": 76,
+      "text": "0",
+      "fontFamily": "Segoe UI",
+      "fontSize": 44,
+      "fontWeight": 700,
+      "color": "#3FC1F2",
+      "field": "f6",
+      "align": "center",
+      "maxWidth": 60
+    },
+    {
+      "id": "n9",
+      "kind": "text",
+      "name": "Set 3 jogador 2",
+      "x": 590,
+      "y": 144,
+      "text": "0",
+      "fontFamily": "Segoe UI",
+      "fontSize": 44,
+      "fontWeight": 700,
+      "color": "#3FC1F2",
+      "field": "f7",
+      "align": "center",
+      "maxWidth": 60
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -240
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": -240,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

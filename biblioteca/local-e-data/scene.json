@@ -1,0 +1,147 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "local-e-data",
+  "name": "Local e data",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Local",
+      "type": "text",
+      "default": "Nome do local, Cidade"
+    },
+    {
+      "id": "f1",
+      "title": "Data",
+      "type": "text",
+      "default": "Sábado, 7 de dezembro · 20:30"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Fundo",
+      "x": 120,
+      "y": 900,
+      "width": 640,
+      "height": 100,
+      "fill": "#14181F",
+      "radius": 6,
+      "opacity": 0.9
+    },
+    {
+      "id": "n1",
+      "kind": "rect",
+      "name": "Risca",
+      "x": 120,
+      "y": 900,
+      "width": 8,
+      "height": 100,
+      "fill": "#F2B705"
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Local",
+      "x": 150,
+      "y": 908,
+      "text": "Nome do local, Cidade",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "maxWidth": 580
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Data",
+      "x": 150,
+      "y": 952,
+      "text": "Sábado, 7 de dezembro · 20:30",
+      "fontFamily": "Segoe UI",
+      "fontSize": 26,
+      "fontWeight": 400,
+      "color": "#F2B705",
+      "field": "f1",
+      "maxWidth": 580
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -240
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": -240,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

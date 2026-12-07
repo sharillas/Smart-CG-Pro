@@ -1,0 +1,148 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "citacao",
+  "name": "Citação",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Frase",
+      "type": "text",
+      "default": "Aqui vai a frase que quer pôr em destaque."
+    },
+    {
+      "id": "f1",
+      "title": "Autor",
+      "type": "text",
+      "default": "— Nome do autor"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Cartão",
+      "x": 360,
+      "y": 720,
+      "width": 1200,
+      "height": 260,
+      "fill": "#F4EFE6",
+      "radius": 20
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Aspas",
+      "x": 392,
+      "y": 690,
+      "text": "“",
+      "fontFamily": "Segoe UI",
+      "fontSize": 180,
+      "fontWeight": 800,
+      "color": "#E4572E"
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Frase",
+      "x": 480,
+      "y": 770,
+      "text": "Aqui vai a frase que quer pôr em destaque.",
+      "fontFamily": "Segoe UI",
+      "fontSize": 44,
+      "fontWeight": 600,
+      "color": "#222222",
+      "field": "f0",
+      "maxWidth": 1010
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Autor",
+      "x": 482,
+      "y": 884,
+      "text": "— Nome do autor",
+      "fontFamily": "Segoe UI",
+      "fontSize": 32,
+      "fontWeight": 400,
+      "color": "#6B6B6B",
+      "field": "f1",
+      "maxWidth": 1010
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 80
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 80,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

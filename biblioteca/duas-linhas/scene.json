@@ -1,0 +1,116 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "duas-linhas",
+  "name": "Duas linhas",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Nome",
+      "type": "text",
+      "default": "Teresa Almeida"
+    },
+    {
+      "id": "f1",
+      "title": "Cargo",
+      "type": "text",
+      "default": "Presidente da Câmara Municipal"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Fundo",
+      "x": 120,
+      "y": 800,
+      "width": 1000,
+      "height": 220,
+      "fill": "#000000",
+      "opacity": 0.35
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Nome",
+      "x": 160,
+      "y": 830,
+      "text": "Teresa Almeida",
+      "fontFamily": "Segoe UI",
+      "fontSize": 70,
+      "fontWeight": 600,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "maxWidth": 920
+    },
+    {
+      "id": "n2",
+      "kind": "rect",
+      "name": "Linha",
+      "x": 160,
+      "y": 948,
+      "width": 600,
+      "height": 4,
+      "fill": "#FFFFFF"
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Cargo",
+      "x": 160,
+      "y": 960,
+      "text": "Presidente da Câmara Municipal",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 400,
+      "color": "#E8E8E8",
+      "field": "f1",
+      "maxWidth": 920
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "banda-larga",
+  "name": "Banda larga",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Nome",
+      "type": "text",
+      "default": "Dra. Helena Faria"
+    },
+    {
+      "id": "f1",
+      "title": "Cargo",
+      "type": "text",
+      "default": "Investigadora principal"
+    },
+    {
+      "id": "f2",
+      "title": "Local",
+      "type": "text",
+      "default": "Lisboa"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Banda",
+      "x": 0,
+      "y": 840,
+      "width": 1920,
+      "height": 180,
+      "fill": "#0B0F1A",
+      "opacity": 0.92
+    },
+    {
+      "id": "n1",
+      "kind": "rect",
+      "name": "Risca",
+      "x": 0,
+      "y": 840,
+      "width": 1920,
+      "height": 6,
+      "fill": "#F2B705"
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Nome",
+      "x": 140,
+      "y": 862,
+      "text": "Dra. Helena Faria",
+      "fontFamily": "Segoe UI",
+      "fontSize": 62,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "maxWidth": 1100
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Cargo",
+      "x": 142,
+      "y": 948,
+      "text": "Investigadora principal",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 400,
+      "color": "#F2B705",
+      "field": "f1",
+      "maxWidth": 1100
+    },
+    {
+      "id": "n4",
+      "kind": "text",
+      "name": "Local",
+      "x": 1780,
+      "y": 950,
+      "text": "Lisboa",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 400,
+      "color": "#9AA3B5",
+      "field": "f2",
+      "align": "right",
+      "maxWidth": 400
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 80
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 80,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

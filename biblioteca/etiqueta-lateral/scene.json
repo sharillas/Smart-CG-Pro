@@ -1,0 +1,166 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "etiqueta-lateral",
+  "name": "Etiqueta lateral",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Etiqueta",
+      "type": "text",
+      "default": "ENTREVISTA"
+    },
+    {
+      "id": "f1",
+      "title": "Nome",
+      "type": "text",
+      "default": "Pedro Carvalho"
+    },
+    {
+      "id": "f2",
+      "title": "Cargo",
+      "type": "text",
+      "default": "Selecionador nacional"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Etiqueta",
+      "x": 120,
+      "y": 850,
+      "width": 260,
+      "height": 130,
+      "fill": "#E4572E"
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Rótulo",
+      "x": 250,
+      "y": 890,
+      "text": "ENTREVISTA",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "align": "center",
+      "maxWidth": 230
+    },
+    {
+      "id": "n2",
+      "kind": "rect",
+      "name": "Bloco do nome",
+      "x": 380,
+      "y": 850,
+      "width": 840,
+      "height": 130,
+      "fill": "#14181F"
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Nome",
+      "x": 420,
+      "y": 860,
+      "text": "Pedro Carvalho",
+      "fontFamily": "Segoe UI",
+      "fontSize": 54,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f1",
+      "maxWidth": 760
+    },
+    {
+      "id": "n4",
+      "kind": "text",
+      "name": "Cargo",
+      "x": 422,
+      "y": 926,
+      "text": "Selecionador nacional",
+      "fontFamily": "Segoe UI",
+      "fontSize": 32,
+      "fontWeight": 400,
+      "color": "#A9B1C0",
+      "field": "f2",
+      "maxWidth": 760
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -240
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "*",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": -240,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

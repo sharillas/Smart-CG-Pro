@@ -1,0 +1,117 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "ultima-hora",
+  "name": "Última hora",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Rótulo",
+      "type": "text",
+      "default": "ÚLTIMA HORA"
+    },
+    {
+      "id": "f1",
+      "title": "Notícia",
+      "type": "text",
+      "default": "Governo anuncia novas medidas para a próxima semana"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Rótulo",
+      "x": 120,
+      "y": 880,
+      "width": 280,
+      "height": 90,
+      "fill": "#D7263D"
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Rótulo do aviso",
+      "x": 260,
+      "y": 908,
+      "text": "ÚLTIMA HORA",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "align": "center",
+      "maxWidth": 250
+    },
+    {
+      "id": "n2",
+      "kind": "rect",
+      "name": "Barra",
+      "x": 400,
+      "y": 880,
+      "width": 1400,
+      "height": 90,
+      "fill": "#FFFFFF",
+      "opacity": 0.96
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Notícia",
+      "x": 430,
+      "y": 905,
+      "text": "Governo anuncia novas medidas para a próxima semana",
+      "fontFamily": "Segoe UI",
+      "fontSize": 40,
+      "fontWeight": 700,
+      "color": "#14181F",
+      "field": "f1",
+      "maxWidth": 1340
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.4,
+      "tracks": [
+        {
+          "node": "*",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
