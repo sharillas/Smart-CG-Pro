@@ -106,10 +106,10 @@ def oraculos():
     yield c
 
     c = Cena("faixa-limpa", "Faixa limpa", ORACULOS, "Faixa branca com sublinhado laranja; revela-se da esquerda.", 20)
-    c.rect("Faixa", 120, 850, 1000, 130, "#FFFFFF", 8, 0.94)
-    c.rect("Sublinhado", 120, 972, 1000, 8, "#E4572E")
-    c.texto("Nome", 160, 858, "Ricardo Santos", 54, 700, "#1B1B1F", "Nome", largura=920)
-    c.texto("Cargo", 162, 922, "Repórter no local", 32, 400, "#55565C", "Cargo", largura=920)
+    c.rect("Faixa", 120, 836, 1000, 154, "#FFFFFF", 8, 0.94)
+    c.rect("Sublinhado", 120, 982, 1000, 8, "#E4572E")
+    c.texto("Nome", 160, 850, "Ricardo Santos", 54, 700, "#1B1B1F", "Nome", largura=920)
+    c.texto("Cargo", 162, 926, "Repórter no local", 32, 400, "#55565C", "Cargo", largura=920)
     c.animar("revelar")
     yield c
 
@@ -251,7 +251,7 @@ def titulos():
     yield c
 
     c = Cena("lista-de-4", "Lista de quatro", TITULOS, "Quadro à direita com um título e quatro linhas de nome e valor.", 80)
-    c.rect("Quadro", 1300, 240, 520, 400, "#101626", 14, 0.95)
+    c.rect("Quadro", 1300, 240, 520, 350, "#101626", 14, 0.95)
     c.texto("Título", 1330, 256, "CLASSIFICAÇÃO", 30, 800, "#F2B705", "Título", None, 460)
     nomes = (("Equipa A", "42"), ("Equipa B", "40"), ("Equipa C", "38"), ("Equipa D", "33"))
     for i, (nome, valor) in enumerate(nomes):
