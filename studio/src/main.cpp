@@ -1,16 +1,19 @@
 // smartcg: o Studio do Smart CG Pro, a janela do operador.
 //
-//   smartcg.exe [--workspace <pasta>] [--port <n>] [--screenshot <ficheiro.png> [--page operar|editor|saidas|sistema] [--scene <id>]]
+//   smartcg.exe [--workspace <pasta>] [--port <n>] [--screenshot <ficheiro.png> [--page operar|editor|saidas|sistema|presets] [--scene <id>]]
 
 #include <QApplication>
 #include <QElapsedTimer>
 #include <QIcon>
 #include <QJsonArray>
+#include <QJsonObject>
+#include <QListWidget>
 
 #include "editor_page.h"
 #include "engine_client.h"
 #include "engine_launcher.h"
 #include "main_window.h"
+#include "preset_dialog.h"
 #include "theme.h"
 
 namespace {
@@ -77,7 +80,28 @@ int main(int argc, char** argv) {
       if (!nodes.isEmpty()) window.editor()->document()->select(nodes.last().toObject().value(QStringLiteral("id")).toString());
     }
     waitFor([] { return false; }, 1200);  // tempo para as listas e o monitor de Programa chegarem
-    const bool saved = window.grab().save(screenshot, "PNG");
+    bool saved = false;
+    if (option(args, QStringLiteral("--page")) == QLatin1String("presets")) {
+      // A janela "Nova cena" do Editor, com os presets do motor e os oráculos escolhidos.
+      QJsonArray presets;
+      bool received = false;
+      client.requestPresets([&](const QJsonObject& reply) {
+        presets = reply.value(QStringLiteral("presets")).toArray();
+        received = true;
+      });
+      waitFor([&] { return received; }, 5000);
+      PresetDialog dialog(presets);
+      dialog.setAttribute(Qt::WA_ShowWithoutActivating);
+      dialog.show();
+      if (auto* categories = dialog.findChild<QListWidget*>(QStringLiteral("categoryList")))
+        for (int row = 0; row < categories->count(); row++)
+          if (categories->item(row)->text() == QLatin1String("Oráculos")) categories->setCurrentRow(row);
+      if (auto* list = dialog.findChild<QListWidget*>(QStringLiteral("presetList"))) list->setCurrentRow(0);
+      waitFor([] { return false; }, 600);
+      saved = received && dialog.grab().save(screenshot, "PNG");
+    } else {
+      saved = window.grab().save(screenshot, "PNG");
+    }
     if (launcher.launched()) {
       client.shutdown();
       waitFor([&] { return !client.connected(); }, 2000);
