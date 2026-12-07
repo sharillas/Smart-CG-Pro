@@ -37,7 +37,7 @@
       "kind": "text",
       "name": "Aspas",
       "x": 392,
-      "y": 690,
+      "y": 700,
       "text": "“",
       "fontFamily": "Segoe UI",
       "fontSize": 180,
@@ -48,21 +48,21 @@
       "id": "n2",
       "kind": "text",
       "name": "Frase",
-      "x": 480,
-      "y": 770,
+      "x": 510,
+      "y": 775,
       "text": "Aqui vai a frase que quer pôr em destaque.",
       "fontFamily": "Segoe UI",
       "fontSize": 44,
       "fontWeight": 600,
       "color": "#222222",
       "field": "f0",
-      "maxWidth": 1010
+      "maxWidth": 980
     },
     {
       "id": "n3",
       "kind": "text",
       "name": "Autor",
-      "x": 482,
+      "x": 512,
       "y": 884,
       "text": "— Nome do autor",
       "fontFamily": "Segoe UI",
@@ -70,7 +70,7 @@
       "fontWeight": 400,
       "color": "#6B6B6B",
       "field": "f1",
-      "maxWidth": 1010
+      "maxWidth": 980
     }
   ],
   "segments": {

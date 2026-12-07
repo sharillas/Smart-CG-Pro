@@ -229,9 +229,9 @@ def titulos():
 
     c = Cena("citacao", "Citação", TITULOS, "Cartão claro com aspas grandes, a frase numa só linha e o autor.", 50)
     c.rect("Cartão", 360, 720, 1200, 260, "#F4EFE6", 20)
-    c.texto("Aspas", 392, 690, "“", 180, 800, "#E4572E")
-    c.texto("Frase", 480, 770, "Aqui vai a frase que quer pôr em destaque.", 44, 600, "#222222", "Frase", None, 1010)
-    c.texto("Autor", 482, 884, "— Nome do autor", 32, 400, "#6B6B6B", "Autor", None, 1010)
+    c.texto("Aspas", 392, 700, "“", 180, 800, "#E4572E")
+    c.texto("Frase", 510, 775, "Aqui vai a frase que quer pôr em destaque.", 44, 600, "#222222", "Frase", None, 980)
+    c.texto("Autor", 512, 884, "— Nome do autor", 32, 400, "#6B6B6B", "Autor", None, 980)
     c.animar("subir")
     yield c
 
