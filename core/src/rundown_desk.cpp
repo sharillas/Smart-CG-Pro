@@ -299,6 +299,18 @@ std::string RundownDesk::command(std::string_view bodyText, double now) {
     bool leaving = false;
     if (onAir(item.id, &leaving) && !leaving) out(item.id);
     else take(item, /*advance=*/false, now);
+  } else if (name == "key") {
+    const std::string key = text(body, "key");
+    if (key.empty() || !validKey(key)) fail(400, "a tecla tem de ser de F1 a F12");
+    const auto holder = std::find_if(rundown_.items.begin(), rundown_.items.end(), [&](const RundownItem& i) { return i.key == key; });
+    if (holder == rundown_.items.end()) fail(404, "nenhum item tem a tecla " + key);
+    const RundownItem item = *holder;
+    bool leaving = false;
+    if (onAir(item.id, &leaving) && !leaving) out(item.id);
+    else take(item, /*advance=*/false, now);
+  } else if (name == "clear") {
+    check(port_.clearAll());
+    clearedOutside();
   } else if (name == "update") {
     const RundownItem item = existing(text(body, "item"));
     if (!onAir(item.id)) fail(409, "esse item não está no ar");

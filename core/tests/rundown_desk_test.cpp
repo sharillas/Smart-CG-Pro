@@ -20,7 +20,7 @@ struct FakePort : PlayoutPort {
       {"marcador", {.exists = true, .name = "Marcador", .defaultLayer = 12, .fields = {{"f0", "0"}}}},
       {"partida", {.exists = true, .name = "Partida", .error = "falta a imagem logo.png", .defaultLayer = 5}},
   };
-  Result playResult{}, previewResult{};
+  Result playResult{}, previewResult{}, clearResult{};
   FieldValues lastFields;
 
   Result play(const std::string& scene, int layer, const FieldValues& fields) override {
@@ -37,6 +37,10 @@ struct FakePort : PlayoutPort {
   Result stop(int layer) override {
     calls.push_back("stop " + std::to_string(layer));
     return {};
+  }
+  Result clearAll() override {
+    calls.push_back("clearAll");
+    return clearResult;
   }
   Result preview(const std::string& scene, const FieldValues& fields) override {
     calls.push_back("preview " + scene + (fields.count("f0") ? " " + fields.at("f0") : ""));
@@ -491,4 +495,47 @@ TEST_CASE("projetos: criar, abrir, mudar o nome e apagar") {
   for (const char* body : {"", "{}", R"({"command":"inventado"})", R"({"command":"create"})", R"({"command":"open","project":"gala"})"}) {
     try { t.desk.projectsCommand(body, t.now); FAIL("devia ter sido recusado"); } catch (const RundownError& e) { CHECK(e.status() == 400); }
   }
+}
+
+TEST_CASE("a tecla F põe no ar o item que a tem e volta a tirá-lo, como no teclado do Studio") {
+  Table t;
+  t.three();
+  t.cmd({{"command", "edit"}, {"item", "i2"}, {"key", "F3"}});
+  t.port.calls.clear();
+  t.cmd({{"command", "key"}, {"key", "F3"}});
+  CHECK(t.port.count("play oraculo 10") == 1);
+  CHECK(t.statusOf("i2") == "onair");
+  t.cmd({{"command", "key"}, {"key", "F3"}});
+  CHECK(t.port.count("stop 10") == 1);
+  CHECK(t.statusOf("i2") == "leaving");
+}
+
+TEST_CASE("uma tecla sem item é 404 e uma tecla que não existe é 400") {
+  Table t;
+  t.three();
+  CHECK(t.status({{"command", "key"}, {"key", "F5"}}) == 404);
+  CHECK(t.status({{"command", "key"}, {"key", "F13"}}) == 400);
+  CHECK(t.status({{"command", "key"}, {"key", ""}}) == 400);
+  CHECK(t.status({{"command", "key"}}) == 400);
+}
+
+TEST_CASE("limpar tira tudo do ar de uma vez e os itens deixam de estar no ar") {
+  Table t;
+  t.three();
+  t.cmd({{"command", "take"}});
+  CHECK(t.statusOf("i1") == "onair");
+  t.port.calls.clear();
+  t.cmd({{"command", "clear"}});
+  CHECK(t.port.count("clearAll") == 1);
+  CHECK(t.state()["onAir"].empty());
+  CHECK(t.statusOf("i1").empty());
+}
+
+TEST_CASE("se o motor recusa limpar, o erro chega e o que estava no ar continua a constar") {
+  Table t;
+  t.three();
+  t.cmd({{"command", "take"}});
+  t.port.clearResult = {503, "o render não responde"};
+  CHECK(t.status({{"command", "clear"}}) == 503);
+  CHECK(t.statusOf("i1") == "onair");
 }

@@ -34,6 +34,7 @@ struct PlayoutPort {
   virtual Result play(const std::string& scene, int layer, const FieldValues& fields) = 0;
   virtual Result update(int layer, const FieldValues& fields) = 0;
   virtual Result stop(int layer) = 0;
+  virtual Result clearAll() = 0;  // tira tudo do ar, de imediato
   virtual Result preview(const std::string& scene, const FieldValues& fields) = 0;  // cena vazia: antevisão vazia
   virtual SceneFacts sceneFacts(const std::string& scene) = 0;
 };

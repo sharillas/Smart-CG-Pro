@@ -18,6 +18,7 @@ class RundownService::Port : public PlayoutPort {
   Result play(const std::string& scene, int layer, const FieldValues& fields) override { return from(director_.play(scene, layer, fields)); }
   Result update(int layer, const FieldValues& fields) override { return from(director_.update(layer, fields)); }
   Result stop(int layer) override { return from(director_.stop(layer)); }
+  Result clearAll() override { return from(director_.clearAll()); }
   Result preview(const std::string& scene, const FieldValues& fields) override { return from(director_.preview(scene, fields)); }
 
   SceneFacts sceneFacts(const std::string& scene) override {
