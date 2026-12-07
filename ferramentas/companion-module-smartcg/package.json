@@ -1,0 +1,22 @@
+{
+  "name": "companion-module-smartcg",
+  "version": "0.6.0",
+  "description": "Módulo do Bitfocus Companion para o Smart CG Pro",
+  "main": "src/main.js",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/model.test.js test/api.test.js test/actions.test.js test/modulo.test.js",
+    "package": "companion-module-build"
+  },
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": "^22.20 || ^26.5"
+  },
+  "dependencies": {
+    "@companion-module/base": "~2.2.2"
+  },
+  "devDependencies": {
+    "@companion-module/tools": "^3.2.1"
+  }
+}

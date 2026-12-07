@@ -58,6 +58,10 @@ if(NOT SMARTCG_CORE_ONLY)
     add_test(NAME illustrator_script COMMAND ${NODE_EXECUTABLE} --test
       ${CMAKE_SOURCE_DIR}/ferramentas/illustrator/testes/exportar.test.js
       ${CMAKE_SOURCE_DIR}/ferramentas/illustrator/testes/es3.test.js)
+    # O módulo do Companion: as ações, os feedbacks e o cliente da API, contra um motor de brincar (precisa do Node 22).
+    set(_companion ${CMAKE_SOURCE_DIR}/ferramentas/companion-module-smartcg)
+    add_test(NAME companion_module COMMAND ${NODE_EXECUTABLE} --test --test-timeout=15000
+      ${_companion}/test/model.test.js ${_companion}/test/api.test.js ${_companion}/test/actions.test.js ${_companion}/test/modulo.test.js)
     add_test(NAME e2e_illustrator COMMAND ${_powershell} ${CMAKE_SOURCE_DIR}/tests/e2e/illustrator.ps1
       -Engine $<TARGET_FILE:smartcg-engine> -Exemplos ${CMAKE_SOURCE_DIR}/exemplos -Node ${NODE_EXECUTABLE})
     set_tests_properties(e2e_illustrator PROPERTIES

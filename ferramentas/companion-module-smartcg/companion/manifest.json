@@ -1,0 +1,27 @@
+{
+	"$schema": "../node_modules/@companion-module/base/assets/manifest.schema.json",
+	"type": "connection",
+	"id": "smartcg",
+	"name": "smartcg",
+	"shortname": "Smart CG Pro",
+	"description": "Controla o alinhamento do Smart CG Pro: pôr no ar, tirar, avançar a antevisão e as teclas F",
+	"version": "0.6.0",
+	"license": "MIT",
+	"repository": "git+https://github.com/sharillas/Smart-CG-Pro.git",
+	"bugs": "https://github.com/sharillas/Smart-CG-Pro/issues",
+	"maintainers": [
+		{
+			"name": "sharillas"
+		}
+	],
+	"runtime": {
+		"type": "node22",
+		"api": "nodejs-ipc",
+		"apiVersion": "0.0.0",
+		"entrypoint": "../src/main.js"
+	},
+	"legacyIds": [],
+	"manufacturer": "Smart CG Pro",
+	"products": ["Smart CG Pro"],
+	"keywords": ["character generator", "graphics", "lower thirds", "CG"]
+}
