@@ -139,7 +139,9 @@ void RundownDesk::start(std::string_view sessionText, std::span<const JournalEnt
         if (!item) continue;
         for (const JournalEntry& back : restored) {
           if (back.layer != layer || back.scene != item->scene) continue;
-          onAir_[layer] = {.item = item->id, .scene = item->scene, .fields = back.fields, .takenAt = now,
+          // Os modelos do item: os dados que mudem a seguir continuam a chegar ao ar. (Um texto editado e ainda não
+          // atualizado antes da falha também vai com o primeiro update dos dados.)
+          onAir_[layer] = {.item = item->id, .scene = item->scene, .fields = back.fields, .templates = item->fields, .takenAt = now,
                            .endsAt = item->duration > 0 ? now + item->duration : 0};
         }
       }
@@ -166,9 +168,18 @@ std::string RundownDesk::idAfter(const std::string& item) const {
   return rundown_.items[static_cast<std::size_t>(index) + 1].id;
 }
 
+FieldValues RundownDesk::expanded(const FieldValues& fields) const {
+  if (!data_) return fields;
+  FieldValues out = fields;
+  for (auto& [id, value] : out)
+    if (DataStore::hasTemplate(value)) value = data_->expand(value);
+  return out;
+}
+
 void RundownDesk::take(const RundownItem& item, bool advance, double now) {
-  check(port_.play(item.scene, item.layer, item.fields));
-  onAir_[item.layer] = {.item = item.id, .scene = item.scene, .fields = item.fields, .takenAt = now,
+  const FieldValues sent = expanded(item.fields);
+  check(port_.play(item.scene, item.layer, sent));
+  onAir_[item.layer] = {.item = item.id, .scene = item.scene, .fields = sent, .templates = item.fields, .takenAt = now,
                         .endsAt = item.duration > 0 ? now + item.duration : 0};
   lastTaken_ = item.id;
   if (advance) cursor_ = idAfter(item.id);
@@ -186,7 +197,7 @@ void RundownDesk::out(const std::string& item) {
 void RundownDesk::refreshPreview() {
   const RundownItem* item = findItem(rundown_, cursor_);
   const std::string scene = item ? item->scene : std::string();
-  const FieldValues fields = item ? item->fields : FieldValues{};
+  const FieldValues fields = item ? expanded(item->fields) : FieldValues{};
   if (previewSent_ && scene == previewScene_ && fields == previewFields_) return;
   const PlayoutPort::Result result = port_.preview(scene, fields);
   previewSent_ = true;
@@ -314,10 +325,12 @@ std::string RundownDesk::command(std::string_view bodyText, double now) {
   } else if (name == "update") {
     const RundownItem item = existing(text(body, "item"));
     if (!onAir(item.id)) fail(409, "esse item não está no ar");
+    const FieldValues sent = expanded(item.fields);
     for (auto& [layer, entry] : onAir_) {
       if (entry.item != item.id) continue;
-      check(port_.update(layer, item.fields));
-      entry.fields = item.fields;
+      check(port_.update(layer, sent));
+      entry.fields = sent;
+      entry.templates = item.fields;
     }
   } else {
     fail(400, "não conheço o comando \"" + name + "\"");
@@ -407,6 +420,20 @@ void RundownDesk::tick(std::span<const LayerInfo> layers, double now) {
   if (changed) revision_++;
 }
 
+void RundownDesk::dataChanged(double) {
+  bool changed = false;
+  for (auto& [layer, entry] : onAir_) {
+    if (entry.leaving) continue;
+    const FieldValues wanted = expanded(entry.templates);
+    if (wanted == entry.fields) continue;
+    if (port_.update(layer, wanted).status != 200) continue;  // fica como estava: tenta-se de novo na vez seguinte
+    entry.fields = wanted;
+    changed = true;
+  }
+  refreshPreview();
+  if (changed) revision_++;
+}
+
 void RundownDesk::playedOutside(int layer) {
   if (onAir_.erase(layer) > 0) revision_++;
 }
@@ -440,8 +467,11 @@ std::string RundownDesk::json(double now) const {
     for (const auto& [field, value] : scene.fields) order.push_back(field);
     bool leaving = false, dirty = false;
     const bool air = onAir(item.id, &leaving);
-    for (const auto& [layer, entry] : onAir_)
-      if (entry.item == item.id && !entry.leaving && entry.fields != item.fields) dirty = true;
+    if (air) {
+      const FieldValues wanted = expanded(item.fields);
+      for (const auto& [layer, entry] : onAir_)
+        if (entry.item == item.id && !entry.leaving && entry.fields != wanted) dirty = true;
+    }
     items.push_back({{"id", item.id},
                      {"scene", item.scene},
                      {"sceneName", scene.exists && !scene.name.empty() ? scene.name : item.scene},

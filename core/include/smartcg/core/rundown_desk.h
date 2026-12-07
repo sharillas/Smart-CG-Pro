@@ -1,5 +1,6 @@
 #pragma once
 
+#include <smartcg/core/data.h>
 #include <smartcg/core/journal.h>
 #include <smartcg/core/project_store.h>
 #include <smartcg/core/protocol.h>
@@ -50,6 +51,13 @@ class RundownDesk {
  public:
   RundownDesk(ProjectStore& store, PlayoutPort& port, int maxLayers);
 
+  // As fontes de dados, para trocar os modelos {{fonte.caminho}} dos campos por valores ao pôr no ar, na antevisão
+  // e no Atualizar. Chamar antes de start(). Sem fontes (ou nulo) o texto vai tal como está.
+  void setData(const DataStore* data) { data_ = data; }
+  // Os dados mudaram (a revisão do DataStore subiu): o que está no ar com modelos recebe um update, sem repetir
+  // a animação, e só se o texto ficou diferente; a antevisão refaz-se. Um update recusado repete-se da próxima vez.
+  void dataChanged(double now);
+
   // Abre o alinhamento que a sessão gravada diz; se já não existir, o primeiro que houver; sem nenhum, cria o
   // projeto "Evento". `restored` são as camadas que o motor repôs do diário: voltam a ficar ligadas aos itens
   // que lá estavam, e os que saem sozinhos recomeçam a contagem.
@@ -79,7 +87,8 @@ class RundownDesk {
  private:
   struct OnAir {
     std::string item{}, scene{};
-    FieldValues fields{};  // os campos que foram para o ar
+    FieldValues fields{};     // os campos que foram para o ar, já com os modelos trocados pelos valores
+    FieldValues templates{};  // os campos do item tal como estavam: com os modelos, para os refazer
     double takenAt = 0;
     double endsAt = 0;     // 0: fica até ser tirado
     bool leaving = false;
@@ -94,10 +103,12 @@ class RundownDesk {
   void out(const std::string& item);
   bool onAir(const std::string& item, bool* leaving = nullptr) const;
   void refreshPreview();
+  FieldValues expanded(const FieldValues& fields) const;  // os modelos trocados pelos valores
   std::string idAfter(const std::string& item) const;
 
   ProjectStore& store_;
   PlayoutPort& port_;
+  const DataStore* data_ = nullptr;
   int maxLayers_;
 
   std::string project_{}, projectName_{}, rundownId_{};

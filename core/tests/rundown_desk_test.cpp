@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
+#include <smartcg/core/data.h>
 #include <smartcg/core/rundown_desk.h>
 
 #include <fstream>
@@ -20,7 +21,7 @@ struct FakePort : PlayoutPort {
       {"marcador", {.exists = true, .name = "Marcador", .defaultLayer = 12, .fields = {{"f0", "0"}}}},
       {"partida", {.exists = true, .name = "Partida", .error = "falta a imagem logo.png", .defaultLayer = 5}},
   };
-  Result playResult{}, previewResult{}, clearResult{};
+  Result playResult{}, previewResult{}, clearResult{}, updateResult{};
   FieldValues lastFields;
 
   Result play(const std::string& scene, int layer, const FieldValues& fields) override {
@@ -32,7 +33,7 @@ struct FakePort : PlayoutPort {
   Result update(int layer, const FieldValues& fields) override {
     calls.push_back("update " + std::to_string(layer));
     lastFields = fields;
-    return {};
+    return updateResult;
   }
   Result stop(int layer) override {
     calls.push_back("stop " + std::to_string(layer));
@@ -60,10 +61,14 @@ struct Table {
   TempDir w;
   ProjectStore store{w.dir};
   FakePort port;
+  DataStore data;
   RundownDesk desk{store, port, 20};
   double now = 100;
 
-  Table() { desk.start("", {}, now); }
+  Table() {
+    desk.setData(&data);
+    desk.start("", {}, now);
+  }
   json cmd(const json& body) { return json::parse(desk.command(body.dump(), now)); }
   json projects(const json& body) { return json::parse(desk.projectsCommand(body.dump(), now)); }
   int status(const json& body) {
@@ -538,4 +543,127 @@ TEST_CASE("se o motor recusa limpar, o erro chega e o que estava no ar continua 
   t.port.clearResult = {503, "o render não responde"};
   CHECK(t.status({{"command", "clear"}}) == 503);
   CHECK(t.statusOf("i1") == "onair");
+}
+
+// --- Fontes de dados -------------------------------------------------------------------------------------
+
+namespace {
+// Um oráculo cujo primeiro campo vem do placar, no ar na camada 10.
+void onAirFromData(Table& t) {
+  t.data.setTable("placar", parseCsv("casa\nBenfica\n"));
+  t.add("oraculo", "{{placar.casa}}");
+  t.cmd({{"command", "cursor"}, {"item", "i1"}});
+  t.cmd({{"command", "take"}});
+}
+}  // namespace
+
+TEST_CASE("fontes: ao pôr no ar o modelo troca-se pelo valor, e o item guarda o modelo") {
+  Table t;
+  onAirFromData(t);
+  CHECK(t.port.lastFields.at("f0") == "Benfica");
+  CHECK(t.state()["items"][0]["fields"]["f0"] == "{{placar.casa}}");
+  CHECK(t.statusOf("i1") == "onair");
+}
+
+TEST_CASE("fontes: quando a fonte muda, o que está no ar atualiza-se sem repetir a animação") {
+  Table t;
+  onAirFromData(t);
+  t.port.calls.clear();
+  t.data.setTable("placar", parseCsv("casa\nSporting\n"));
+  t.desk.dataChanged(t.now);
+  CHECK(t.port.count("update 10") == 1);
+  CHECK(t.port.count("play") == 0);
+  CHECK(t.port.lastFields.at("f0") == "Sporting");
+  t.desk.dataChanged(t.now);                       // nada mudou desde então
+  CHECK(t.port.count("update") == 1);
+}
+
+TEST_CASE("fontes: um item sem modelos não leva updates quando os dados mudam") {
+  Table t;
+  t.data.setTable("placar", parseCsv("casa\nBenfica\n"));
+  t.add("oraculo", "Ana");
+  t.cmd({{"command", "cursor"}, {"item", "i1"}});
+  t.cmd({{"command", "take"}});
+  t.port.calls.clear();
+  t.data.setTable("placar", parseCsv("casa\nSporting\n"));
+  t.desk.dataChanged(t.now);
+  CHECK(t.port.count("update") == 0);
+}
+
+TEST_CASE("fontes: editar o texto de um item no ar não vai para o ar com os dados, só com Atualizar") {
+  Table t;
+  onAirFromData(t);
+  t.cmd({{"command", "edit"}, {"item", "i1"}, {"fields", {{"f0", "{{placar.casa}} (editado)"}}}});
+  CHECK(t.state()["items"][0]["dirty"] == true);
+  t.port.calls.clear();
+  t.data.setTable("placar", parseCsv("casa\nSporting\n"));
+  t.desk.dataChanged(t.now);
+  CHECK(t.port.lastFields.at("f0") == "Sporting");     // o modelo que está no ar, não o editado
+  CHECK(t.state()["items"][0]["dirty"] == true);
+  t.cmd({{"command", "update"}, {"item", "i1"}});
+  CHECK(t.port.lastFields.at("f0") == "Sporting (editado)");
+  CHECK(t.state()["items"][0]["dirty"] == false);
+}
+
+TEST_CASE("fontes: um item com modelos e dados iguais aos do ar não aparece como alterado") {
+  Table t;
+  onAirFromData(t);
+  CHECK(t.state()["items"][0]["dirty"] == false);
+  t.data.setTable("placar", parseCsv("casa\nSporting\n"));
+  t.desk.dataChanged(t.now);
+  CHECK(t.state()["items"][0]["dirty"] == false);
+}
+
+TEST_CASE("fontes: um update recusado repete-se na vez seguinte") {
+  Table t;
+  onAirFromData(t);
+  t.port.calls.clear();
+  t.port.updateResult = {503, "ocupado"};
+  t.data.setTable("placar", parseCsv("casa\nSporting\n"));
+  t.desk.dataChanged(t.now);
+  CHECK(t.port.count("update") == 1);
+  t.port.updateResult = {};
+  t.desk.dataChanged(t.now);
+  CHECK(t.port.count("update") == 2);
+  CHECK(t.port.lastFields.at("f0") == "Sporting");
+}
+
+TEST_CASE("fontes: um item que está a sair não recebe updates") {
+  Table t;
+  onAirFromData(t);
+  t.cmd({{"command", "out"}});
+  t.port.calls.clear();
+  t.data.setTable("placar", parseCsv("casa\nSporting\n"));
+  t.desk.dataChanged(t.now);
+  CHECK(t.port.count("update") == 0);
+}
+
+TEST_CASE("fontes: a antevisão mostra o valor e refaz-se quando a fonte muda") {
+  Table t;
+  t.data.setTable("placar", parseCsv("casa\nBenfica\n"));
+  t.add("oraculo", "{{placar.casa}}");
+  t.cmd({{"command", "cursor"}, {"item", "i1"}});
+  CHECK(t.port.count("preview oraculo Benfica") >= 1);
+  t.port.calls.clear();
+  t.data.setTable("placar", parseCsv("casa\nSporting\n"));
+  t.desk.dataChanged(t.now);
+  CHECK(t.port.count("preview oraculo Sporting") == 1);
+}
+
+TEST_CASE("fontes: uma referência que não existe dá texto vazio em vez de deixar o modelo à vista") {
+  Table t;
+  t.add("oraculo", "[{{nada.x}}]");
+  t.cmd({{"command", "cursor"}, {"item", "i1"}});
+  t.cmd({{"command", "take"}});
+  CHECK(t.port.lastFields.at("f0") == "[]");
+}
+
+TEST_CASE("fontes: sem fontes configuradas o texto vai tal como está") {
+  TempDir w; ProjectStore store{w.dir}; FakePort port;
+  RundownDesk desk{store, port, 20};     // sem setData
+  desk.start("", {}, 100);
+  const std::string id = json::parse(desk.command(R"({"command":"add","scene":"oraculo"})", 100))["item"];
+  desk.command(json({{"command", "edit"}, {"item", id}, {"fields", {{"f0", "{{a.b}}"}}}}).dump(), 100);
+  desk.command(json({{"command", "take"}, {"item", id}}).dump(), 100);
+  CHECK(port.lastFields.at("f0") == "{{a.b}}");
 }
