@@ -20,12 +20,17 @@ function Get-FreeUdpPort {
   return $found
 }
 
+# O Windows entrega portas seguidas: a que o motor usa para a API (e a seguinte) tem de ficar de fora.
 function Get-FreeTcpPort {
-  $listener = New-Object System.Net.Sockets.TcpListener ([System.Net.IPAddress]::Loopback, 0)
-  $listener.Start()
-  $found = $listener.LocalEndpoint.Port
-  $listener.Stop()
-  return $found
+  param([int[]]$Avoid)
+  for ($attempt = 0; $attempt -lt 50; $attempt++) {
+    $listener = New-Object System.Net.Sockets.TcpListener ([System.Net.IPAddress]::Loopback, 0)
+    $listener.Start()
+    $found = $listener.LocalEndpoint.Port
+    $listener.Stop()
+    if ($Avoid -notcontains $found) { return $found }
+  }
+  throw "não encontrei uma porta TCP livre"
 }
 
 # Uma mensagem OSC sem argumentos: o endereço e a lista de tipos vazia, cada um acabado em zeros até múltiplo de 4.
@@ -79,7 +84,7 @@ function Get-Field {
 try {
   $oscPort = Get-FreeUdpPort
   $tallyPort = Get-FreeUdpPort
-  $rossPort = Get-FreeTcpPort
+  $rossPort = Get-FreeTcpPort -Avoid @($port, ($port + 1), ($port + 2))
   $csv = Join-Path $workspace "placar.csv"
   [IO.File]::WriteAllText($csv, "casa,fora`nBenfica,Porto`n")
   $fontes = @{ sources = @(@{ id = "placar"; kind = "file"; location = ($csv -replace '\\', '/'); interval = 1 }) }
