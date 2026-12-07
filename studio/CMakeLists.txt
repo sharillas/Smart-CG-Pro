@@ -52,3 +52,9 @@ add_executable(smartcg_studio_editor_tests tests/editor_test.cpp tests/fake_engi
 target_include_directories(smartcg_studio_editor_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
 target_link_libraries(smartcg_studio_editor_tests PRIVATE smartcg_studio_lib Qt6::Test)
 add_test(NAME studio_editor COMMAND smartcg_studio_editor_tests -platform offscreen)
+
+# A janela: a faixa de ícones da navegação e o estado do motor.
+add_executable(smartcg_studio_window_tests tests/main_window_test.cpp tests/fake_engine.h ${CMAKE_SOURCE_DIR}/engine/src/http_server.cpp)
+target_include_directories(smartcg_studio_window_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
+target_link_libraries(smartcg_studio_window_tests PRIVATE smartcg_studio_lib Qt6::Test)
+add_test(NAME studio_janela COMMAND smartcg_studio_window_tests -platform offscreen)

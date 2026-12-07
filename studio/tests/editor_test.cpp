@@ -799,11 +799,32 @@ struct EditorRig {
 class EditorPageTest : public QObject {
   Q_OBJECT
  private Q_SLOTS:
+  void aListaDeCenasAbreNumPainelEDeixaOPalcoAOcuparAEsquerda() {
+    EditorRig rig;
+    QPushButton* scenes = rig.button("scenesButton");
+    QVERIFY(scenes);
+    // A lista já não é uma coluna da página: vive num painel que abre por baixo do botão e fecha ao escolher.
+    QVERIFY(rig.sceneList()->window() != &rig.page);
+    QVERIFY(!rig.sceneList()->isVisible());
+    QVERIFY(rig.stage()->mapTo(&rig.page, QPoint(0, 0)).x() < 60);  // o palco começa logo à esquerda
+    scenes->click();
+    QTRY_VERIFY(rig.sceneList()->isVisible());
+    Q_EMIT rig.sceneList()->itemClicked(rig.sceneList()->item(1));
+    QTRY_COMPARE(rig.document()->id(), QStringLiteral("marcador"));
+    QTRY_VERIFY(!rig.sceneList()->isVisible());
+    // Nova, Duplicar e Apagar ficam na barra por cima do palco, não numa coluna.
+    for (const char* name : {"newSceneButton", "duplicateSceneButton", "deleteSceneButton"}) {
+      QPushButton* button = rig.button(name);
+      QVERIFY2(button && button->isVisible(), name);
+      QVERIFY2(button->mapTo(&rig.page, QPoint(0, 0)).y() < 80, name);
+    }
+  }
+
   void mostraAsCenasEAbrirUmaSegueParaOPalco() {
     EditorRig rig;
     QCOMPARE(rig.sceneList()->item(0)->text(), QStringLiteral("Oráculo"));
     QCOMPARE(rig.sceneList()->item(1)->text(), QStringLiteral("Marcador"));
-    QCOMPARE(rig.stage()->message(), QStringLiteral("Escolha uma cena à esquerda, ou crie uma nova."));
+    QCOMPARE(rig.stage()->message(), QStringLiteral("Escolha uma cena em «Cenas», ou crie uma nova."));
     QVERIFY(!rig.button("saveButton")->isEnabled());
     QVERIFY(!rig.button("addTextButton")->isEnabled());
     QVERIFY(!rig.button("deleteSceneButton")->isEnabled());
@@ -1130,7 +1151,7 @@ class EditorPageTest : public QObject {
     // O palco fica vazio, no motor e no Studio.
     QTRY_VERIFY(!rig.fake.posts(rig.kEditor).isEmpty());
     QCOMPARE(rig.fake.posts(rig.kEditor).last().value(QStringLiteral("command")).toString(), QStringLiteral("clear"));
-    QCOMPARE(rig.stage()->message(), QStringLiteral("Escolha uma cena à esquerda, ou crie uma nova."));
+    QCOMPARE(rig.stage()->message(), QStringLiteral("Escolha uma cena em «Cenas», ou crie uma nova."));
     QCOMPARE(rig.layers()->count(), 0);
     QVERIFY(!rig.button("saveButton")->isEnabled());
   }
