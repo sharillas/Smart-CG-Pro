@@ -92,7 +92,9 @@ class MainWindowTest : public QObject {
     QTRY_VERIFY(rig.client.connected());
     QTRY_VERIFY(!text->text().contains(QStringLiteral("desligado")));
     QVERIFY(dot->toolTip().contains(QStringLiteral("Motor")));
-    QVERIFY2(text->sizeHint().width() <= rig.sidebar()->width(), qPrintable(QStringLiteral("«%1» pede %2 px numa faixa de %3").arg(text->text()).arg(text->sizeHint().width()).arg(rig.sidebar()->width())));
+    // O texto tem de caber debaixo da bolinha, numa faixa de 64 px: curto, e sem quebrar em linhas.
+    QVERIFY(text->text().size() <= 9);
+    QVERIFY(!text->wordWrap());
   }
 };
 

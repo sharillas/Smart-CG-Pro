@@ -105,7 +105,7 @@ Na primeira vez, o Studio cria a pasta de trabalho em `Documentos\Smart CG Pro` 
 
 ### Desenhar uma cena
 
-Em **Editor**, "Nova cena" cria uma cena vazia com a resolução da saída. Os botões "+ Texto", "+ Retângulo", "+ Elipse" e "+ Imagem" juntam elementos; no palco, clicar escolhe, arrastar move e as pegas mudam o tamanho. As setas movem 1 px (10 com Shift) e Delete apaga.
+Em **Editor**, "Nova" (por cima do palco) cria uma cena vazia; "Cenas" abre a lista das que existem com a resolução da saída. Os botões "+ Texto", "+ Retângulo", "+ Elipse" e "+ Imagem" juntam elementos; no palco, clicar escolhe, arrastar move e as pegas mudam o tamanho. As setas movem 1 px (10 com Shift) e Delete apaga.
 
 | Painel | O que se acerta |
 |---|---|
@@ -132,6 +132,7 @@ Um texto **ligado a um campo** mostra o que o operador escrever nesse campo. Com
 | ↑ ↓ | Muda o item da Antevisão |
 | Enter | Vai para o primeiro campo do item; num campo, passa ao seguinte |
 | Ctrl+Enter | Leva para o ar o texto corrigido de um item que está no ar, sem repetir a animação |
+| Ctrl+1 a Ctrl+4 | Mudar de página: Operar, Editor, Saídas, Sistema (os ícones da faixa à esquerda) |
 | Ctrl+F | Pesquisar no alinhamento |
 | Ctrl+N, Ctrl+D | Adicionar e duplicar |
 | Delete, Ctrl+Z | Remover e repor o último removido |

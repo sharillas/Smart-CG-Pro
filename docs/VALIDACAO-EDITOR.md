@@ -11,13 +11,13 @@ Anota o que te atrapalhar, mesmo que funcione.
 
 1. Instala a versão 0.5.0 e abre o Studio.
 2. Em **Saídas**, põe o segundo monitor em Fill e carrega em "Aplicar saídas".
-3. Vai a **Editor**. À esquerda deve estar o "Oráculo de exemplo".
+3. Vai a **Editor** (o segundo ícone da faixa da esquerda, ou Ctrl+2). Carrega em **Cenas** por cima do palco: o "Oráculo de exemplo" deve estar na lista.
 
 ## 1. Abrir e mexer
 
 | Passo | O que deve acontecer |
 |---|---|
-| Clicar em "Oráculo de exemplo" | O palco mostra o oráculo, igual ao que sai no monitor quando está no ar |
+| Em **Cenas**, clicar em "Oráculo de exemplo" | O palco mostra o oráculo, igual ao que sai no monitor quando está no ar |
 | Clicar na barra, no palco | Fica com uma moldura e oito pegas; as propriedades mostram a posição, o tamanho e a cor |
 | Arrastá-la | Anda com o rato. Ctrl+Z devolve-a ao sítio de uma vez |
 | Puxar uma pega | A barra muda de tamanho |
@@ -32,7 +32,7 @@ Anota o que te atrapalhar, mesmo que funcione.
 
 | Passo | O que deve acontecer |
 |---|---|
-| "Nova cena", nome "Marcador" | Palco vazio, com a resolução da saída |
+| "Nova", nome "Marcador" | Palco vazio, com a resolução da saída |
 | "+ Retângulo", arrastar e acertar o tamanho | Aparece ao centro, já escolhido |
 | "+ Texto"; em Propriedades escrever "0 – 0" | O texto aparece por cima |
 | Em "Cena e campos", "Juntar campo", título "Resultado" | Aparece o campo |
@@ -67,10 +67,10 @@ lhe falta.
 | Em **Operar**, "Adicionar item" → Marcador | O painel Item tem o campo "Resultado" |
 | Escrever "2 – 1" e Espaço | Entra no monitor, com a animação escolhida |
 | Voltar ao **Editor**, mudar a cor do retângulo, sem gravar | O palco muda; o monitor não |
-| Ir a Operar e voltar | O botão da barra lateral diz "Editor •"; a cena continua aberta com a alteração |
+| Ir a Operar e voltar | O ícone do Editor na faixa da esquerda ganha uma bolinha laranja; a cena continua aberta com a alteração |
 | Gravar | O que está no ar não muda. Tirar e voltar a pôr: entra com a cor nova |
 | Mudar outra coisa e clicar noutra cena | Pergunta: Gravar, Não gravar ou Continuar a editar |
-| "Duplicar cena", depois "Apagar cena" na cópia | A cópia abre-se; apagada, vai para `lixo\` |
+| "Duplicar", depois "Apagar" na cópia (botões por cima do palco) | A cópia abre-se; apagada, vai para `lixo\` |
 
 ## 6. SVG
 
