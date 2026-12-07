@@ -89,7 +89,7 @@ class MainWindowTest : public QObject {
     QTRY_VERIFY(rig.client.connected());
     QTRY_VERIFY(!text->text().contains(QStringLiteral("desligado")));
     QVERIFY(dot->toolTip().contains(QStringLiteral("Motor")));
-    QVERIFY(text->sizeHint().width() <= rig.sidebar()->width());
+    QVERIFY2(text->sizeHint().width() <= rig.sidebar()->width(), qPrintable(QStringLiteral("«%1» pede %2 px numa faixa de %3").arg(text->text()).arg(text->sizeHint().width()).arg(rig.sidebar()->width())));
   }
 };
 
