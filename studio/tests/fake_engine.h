@@ -38,6 +38,7 @@ class FakeEngine {
         if (!sceneTexts_.contains(id)) return smartcg::HttpReply{404, "application/json", R"({"error":"essa cena não existe"})"};
         return smartcg::HttpReply{200, "application/json", sceneTexts_.value(id)};
       }
+      if (lastPath_ == QLatin1String("/api/presets")) return smartcg::HttpReply{200, "application/json", presetsBody_};
       if (lastPath_ == QLatin1String("/api/editor")) return smartcg::HttpReply{200, "application/json", editorReply_};
       if (lastPath_ == QLatin1String("/api/rundown")) return smartcg::HttpReply{200, "application/json", request.method == "GET" ? rundownBody_ : rundownReply_};
       if (lastPath_ == QLatin1String("/api/projects")) return smartcg::HttpReply{200, "application/json", request.method == "GET" ? projectsBody_ : projectsReply_};
@@ -83,6 +84,7 @@ class FakeEngine {
   void setScenes(const QByteArray& json) { scenesBody_ = json; }
   void setRundown(const QByteArray& json) { rundownBody_ = json; }
   // O editor: o que GET /api/scene?id=… devolve para cada cena, e as respostas a POST /api/scenes e /api/editor.
+  void setPresets(const QByteArray& json) { presetsBody_ = json; }
   void setSceneText(const QString& id, const QByteArray& json) { sceneTexts_.insert(id, json); }
   void setScenesReply(const QByteArray& json) { scenesReply_ = json; }
   void setEditorReply(const QByteArray& json) { editorReply_ = json; }
@@ -130,6 +132,7 @@ class FakeEngine {
   QByteArray scenesReply_ = R"({"ok":true,"id":"nova"})";
   QByteArray editorReply_ = R"({"ok":true,"width":1920,"height":1080,"nodes":[]})";
   QMap<QString, QByteArray> sceneTexts_;
+  QByteArray presetsBody_ = R"({"presets":[]})";
   QByteArray rundownBody_ = R"({"items":[],"cursor":"","lastTaken":"","onAir":[],"canUndo":false,"previewError":""})";
   QByteArray rundownReply_ = R"({"ok":true,"item":"i9"})";
   QByteArray projectsBody_ = R"({"projects":[],"open":{"project":"","rundown":""}})";

@@ -701,7 +701,9 @@ struct EditorRig {
   // As respostas às caixas de diálogo, e o que foi perguntado.
   QStringList asked, notices;
   EditorPage::Unsaved answer = EditorPage::Unsaved::Cancel;
-  QString nameToGive;
+  QString nameToGive, presetToGive;
+  QJsonArray presetsOffered;
+  int chooseCalls = 0;  // quantas vezes se perguntou: a lista de presets chega ao Editor por um pedido à parte
   bool confirmAnswer = true;
 
   EditorRig() : client(fake.port()), page(&client, dir.path()) {
@@ -709,7 +711,11 @@ struct EditorRig {
     fake.setSceneText(QStringLiteral("oraculo"), sceneText(QStringLiteral("oraculo"), QStringLiteral("Oráculo")));
     fake.setSceneText(QStringLiteral("marcador"), sceneText(QStringLiteral("marcador"), QStringLiteral("Marcador")));
     fake.setEditorReply(kBoxes);
-    page.askName = [this](const QString&, const QString&, const QString&) { return nameToGive; };
+    page.chooseNewScene = [this](const QJsonArray& presets) {
+      presetsOffered = presets;
+      chooseCalls++;
+      return EditorPage::NewScene{presetToGive, nameToGive};
+    };
     page.confirm = [this](const QString& question) {
       asked.append(question);
       return confirmAnswer;
@@ -1108,6 +1114,7 @@ class EditorPageTest : public QObject {
     EditorRig rig;
     rig.nameToGive = QString();  // cancelou a pergunta
     rig.button("newSceneButton")->click();
+    QTRY_COMPARE(rig.chooseCalls, 1);
     rig.settle();
     QVERIFY(rig.sceneCommands().isEmpty());
 
@@ -1123,6 +1130,33 @@ class EditorPageTest : public QObject {
     QCOMPARE(rig.fake.posts(rig.kScenes).first().value(QStringLiteral("name")).toString(), QStringLiteral("Rodapé"));
     QCOMPARE(rig.layers()->count(), 0);
     QCOMPARE(rig.find<QLabel>("editorTitle")->text(), QStringLiteral("Rodapé"));
+  }
+
+  void novaCenaAPartirDeUmPresetEnviaOPresetEOMotorDevolveACena() {
+    EditorRig rig;
+    rig.fake.setPresets(R"({"presets":[{"id":"biblioteca/barra","name":"Barra","category":"Oráculos","description":"x","width":1920,"height":1080,"user":false,"fields":[],"scene":{}}]})");
+    rig.presetToGive = QStringLiteral("biblioteca/barra");
+    rig.nameToGive = QStringLiteral("Oráculo do Jogo");
+    rig.fake.setScenesReply(R"({"ok":true,"id":"oraculo-do-jogo"})");
+    rig.fake.setSceneText(QStringLiteral("oraculo-do-jogo"), sceneText(QStringLiteral("oraculo-do-jogo"), QStringLiteral("Oráculo do Jogo")));
+    rig.button("newSceneButton")->click();
+    QTRY_COMPARE(rig.document()->id(), QStringLiteral("oraculo-do-jogo"));
+    QCOMPARE(rig.presetsOffered.size(), 1);  // o Editor pediu a lista ao motor e deu-a a quem escolhe
+    const QJsonObject body = rig.fake.posts(rig.kScenes).first();
+    QCOMPARE(body.value(QStringLiteral("command")).toString(), QStringLiteral("create"));
+    QCOMPARE(body.value(QStringLiteral("preset")).toString(), QStringLiteral("biblioteca/barra"));
+    QCOMPARE(body.value(QStringLiteral("name")).toString(), QStringLiteral("Oráculo do Jogo"));
+  }
+
+  void novaCenaEmBrancoNaoLevaPreset() {
+    EditorRig rig;
+    rig.presetToGive = QString();
+    rig.nameToGive = QStringLiteral("Rodapé");
+    rig.fake.setScenesReply(R"({"ok":true,"id":"rodape"})");
+    rig.fake.setSceneText(QStringLiteral("rodape"), sceneText(QStringLiteral("rodape"), QStringLiteral("Rodapé")));
+    rig.button("newSceneButton")->click();
+    QTRY_COMPARE(rig.document()->id(), QStringLiteral("rodape"));
+    QVERIFY(!rig.fake.posts(rig.kScenes).first().contains(QStringLiteral("preset")));
   }
 
   void duplicarEApagarACenaAberta() {

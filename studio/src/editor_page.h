@@ -39,10 +39,15 @@ class EditorPage : public QWidget {
   explicit EditorPage(EngineClient* client, const QString& workspace, QWidget* parent = nullptr);
   ~EditorPage() override;
 
-  // Como se pede um nome, se confirma um apagar, se pergunta o que fazer às alterações por gravar e se escolhe
-  // uma imagem. Por omissão são caixas de diálogo; os testes trocam-nas.
+  // Como se escolhe a cena nova (um preset, ou em branco, e o nome), se confirma um apagar, se pergunta o que
+  // fazer às alterações por gravar e se escolhe uma imagem. Por omissão são caixas de diálogo; os testes
+  // trocam-nas. Um nome vazio em NewScene quer dizer que se desistiu.
   enum class Unsaved { Save, Discard, Cancel };
-  std::function<QString(const QString& title, const QString& label, const QString& initial)> askName;
+  struct NewScene {
+    QString presetId;  // "" = cena em branco
+    QString name;
+  };
+  std::function<NewScene(const QJsonArray& presets)> chooseNewScene;
   std::function<bool(const QString& question)> confirm;
   std::function<Unsaved(const QString& sceneName)> askUnsaved;
   std::function<QString()> askImageFile;

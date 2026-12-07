@@ -18,6 +18,7 @@ class EngineClientTest : public QObject {
   void playSemCamadaDeixaAEscolhaAoMotor();
   void osOutrosComandosVaoParaOSitioCerto();
   void cenasEEcrasChegamComoListas();
+  void osPresetsChegamDoMotor();
   void motorCaladoDaUmaMensagemClara();
   void placasSdiESaidasPedidasChegam();
   void aplicarSaidasTemMaisTempoDoQueOsOutrosPedidos();
@@ -74,6 +75,16 @@ void EngineClientTest::cenasEEcrasChegamComoListas() {
   QTRY_COMPARE_WITH_TIMEOUT(scenes.count(), 1, 2000); QTRY_COMPARE_WITH_TIMEOUT(displays.count(), 1, 2000);
   QCOMPARE(scenes[0][0].toJsonArray()[0].toObject()["name"].toString(), QString("Oráculo"));
   QCOMPARE(displays[0][0].toJsonArray()[0].toObject()["index"].toInt(), 1);
+}
+
+void EngineClientTest::osPresetsChegamDoMotor() {
+  FakeEngine fake; EngineClient client(fake.port());
+  fake.setPresets(R"({"presets":[{"id":"biblioteca/barra","name":"Barra"}]})");
+  QJsonObject reply;
+  client.requestPresets([&](const QJsonObject& r) { reply = r; });
+  QTRY_VERIFY_WITH_TIMEOUT(!reply.isEmpty(), 2000);
+  QCOMPARE(reply["presets"].toArray()[0].toObject()["id"].toString(), QString("biblioteca/barra"));
+  QCOMPARE(fake.lastPath(), QString("/api/presets"));
 }
 
 void EngineClientTest::motorCaladoDaUmaMensagemClara() {

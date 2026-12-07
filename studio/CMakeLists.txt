@@ -16,6 +16,8 @@ add_library(smartcg_studio_lib STATIC
   src/monitor_view.cpp src/monitor_view.h
   src/operate_page.cpp src/operate_page.h
   src/outputs_page.cpp src/outputs_page.h
+  src/preset_dialog.cpp src/preset_dialog.h
+  src/preset_preview.cpp src/preset_preview.h
   src/projects_dialog.cpp src/projects_dialog.h
   src/rundown_model.cpp src/rundown_model.h
   src/scene_document.cpp src/scene_document.h
@@ -53,6 +55,12 @@ add_executable(smartcg_studio_editor_tests tests/editor_test.cpp tests/fake_engi
 target_include_directories(smartcg_studio_editor_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
 target_link_libraries(smartcg_studio_editor_tests PRIVATE smartcg_studio_lib Qt6::Test)
 add_test(NAME studio_editor COMMAND smartcg_studio_editor_tests -platform offscreen)
+
+# Os presets: as miniaturas desenhadas a partir da cena e o diálogo "Nova cena".
+add_executable(smartcg_studio_preset_tests tests/preset_test.cpp)
+target_link_libraries(smartcg_studio_preset_tests PRIVATE smartcg_studio_lib Qt6::Test)
+target_compile_definitions(smartcg_studio_preset_tests PRIVATE SMARTCG_BIBLIOTECA="${CMAKE_SOURCE_DIR}/biblioteca")
+add_test(NAME studio_presets COMMAND smartcg_studio_preset_tests -platform offscreen)
 
 # A janela: a faixa de ícones da navegação e o estado do motor.
 add_executable(smartcg_studio_window_tests tests/main_window_test.cpp tests/fake_engine.h ${CMAKE_SOURCE_DIR}/engine/src/http_server.cpp)

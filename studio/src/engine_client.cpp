@@ -188,6 +188,12 @@ void EngineClient::requestScene(const QString& id, Reply onDone) {
   });
 }
 
+void EngineClient::requestPresets(Reply onDone) {
+  watch(send(QStringLiteral("/api/presets"), nullptr), [onDone = std::move(onDone)](const QByteArray& body) {
+    if (onDone) onDone(QJsonDocument::fromJson(body).object());
+  });
+}
+
 void EngineClient::sceneCommand(const QJsonObject& body, Reply onDone) {
   queue_.append({QStringLiteral("/api/scenes"), body, std::move(onDone)});
   sendNext();

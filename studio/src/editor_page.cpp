@@ -8,7 +8,6 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QHBoxLayout>
-#include <QInputDialog>
 #include <QMessageBox>
 #include <QPointer>
 #include <QRegularExpression>
@@ -20,6 +19,7 @@
 #include <memory>
 
 #include "animation_presets.h"
+#include "preset_dialog.h"
 #include "widgets.h"
 
 namespace {
@@ -70,10 +70,10 @@ void selectData(QComboBox* combo, const QVariant& data) {
 }  // namespace
 
 EditorPage::EditorPage(EngineClient* client, const QString& workspace, QWidget* parent) : QWidget(parent), client_(client), workspace_(workspace) {
-  askName = [this](const QString& title, const QString& label, const QString& initial) {
-    bool ok = false;
-    const QString name = QInputDialog::getText(this, title, label, QLineEdit::Normal, initial, &ok);
-    return ok ? name.trimmed() : QString();
+  chooseNewScene = [this](const QJsonArray& presets) {
+    PresetDialog dialog(presets, this);
+    if (dialog.exec() != QDialog::Accepted) return NewScene{};
+    return NewScene{dialog.presetId(), dialog.sceneName()};
   };
   confirm = [this](const QString& question) {
     QMessageBox box(QMessageBox::Question, QStringLiteral("Apagar"), question, QMessageBox::NoButton, this);
@@ -160,7 +160,7 @@ void EditorPage::buildScenes() {
   scenesButton_ = new QPushButton(QStringLiteral("Cenas  ▾"));
   scenesButton_->setObjectName(QStringLiteral("scenesButton"));
   scenesButton_->setToolTip(QStringLiteral("Escolher a cena a editar"));
-  newButton_ = smallButton(QStringLiteral("Nova"), QStringLiteral("newSceneButton"), QStringLiteral("Criar uma cena nova"));
+  newButton_ = smallButton(QStringLiteral("Nova"), QStringLiteral("newSceneButton"), QStringLiteral("Criar uma cena nova, em branco ou a partir de um preset"));
   duplicateSceneButton_ = smallButton(QStringLiteral("Duplicar"), QStringLiteral("duplicateSceneButton"), QStringLiteral("Duplicar a cena aberta"));
   deleteSceneButton_ = smallButton(QStringLiteral("Apagar"), QStringLiteral("deleteSceneButton"), QStringLiteral("Apagar a cena aberta (vai para a pasta lixo)"));
   deleteSceneButton_->setProperty("danger", true);
@@ -667,14 +667,19 @@ void EditorPage::commitFocusedEdit() {
 }
 
 void EditorPage::newScene() {
-  const QString name = askName(QStringLiteral("Nova cena"), QStringLiteral("Nome da cena (por exemplo, Oráculo):"), QString());
-  if (name.isEmpty()) return;
-  leaveScene([this, name] {
-    client_->sceneCommand(QJsonObject{{"command", "create"}, {"name", name}}, guarded([this](const QJsonObject& reply) {
-      client_->requestScenes();
-      loadScene(reply.value(QStringLiteral("id")).toString());
-    }));
-  });
+  // A lista de presets vem do motor; quem escolhe vê as miniaturas e dá o nome à cena.
+  client_->requestPresets(guarded([this](const QJsonObject& reply) {
+    const NewScene choice = chooseNewScene(reply.value(QStringLiteral("presets")).toArray());
+    if (choice.name.isEmpty()) return;
+    leaveScene([this, choice] {
+      QJsonObject body{{"command", "create"}, {"name", choice.name}};
+      if (!choice.presetId.isEmpty()) body.insert(QStringLiteral("preset"), choice.presetId);
+      client_->sceneCommand(body, guarded([this](const QJsonObject& created) {
+        client_->requestScenes();
+        loadScene(created.value(QStringLiteral("id")).toString());
+      }));
+    });
+  }));
 }
 
 void EditorPage::duplicateScene() {

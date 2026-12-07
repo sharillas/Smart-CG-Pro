@@ -40,6 +40,8 @@ class EngineClient : public QObject {
   // O editor de cenas.
   // Lê uma cena tal como está gravada (GET /api/scene). Uma cena que não exista sai por requestFailed.
   void requestScene(const QString& id, Reply onDone);
+  // Os presets que se podem escolher para uma cena nova (GET /api/presets).
+  void requestPresets(Reply onDone);
   // Criar, gravar, duplicar e apagar cenas (POST /api/scenes): vai na mesma fila dos outros pedidos.
   void sceneCommand(const QJsonObject& body, Reply onDone = {});
   // Mostra um rascunho no palco (POST /api/editor). Só segue um pedido de cada vez: se chegarem vários
