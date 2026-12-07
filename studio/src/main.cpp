@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
       dialog.show();
       if (auto* categories = dialog.findChild<QListWidget*>(QStringLiteral("categoryList")))
         for (int row = 0; row < categories->count(); row++)
-          if (categories->item(row)->text() == QLatin1String("Oráculos")) categories->setCurrentRow(row);
+          if (categories->item(row)->text() == QStringLiteral("Oráculos")) categories->setCurrentRow(row);
       if (auto* list = dialog.findChild<QListWidget*>(QStringLiteral("presetList"))) list->setCurrentRow(0);
       waitFor([] { return false; }, 600);
       saved = received && dialog.grab().save(screenshot, "PNG");

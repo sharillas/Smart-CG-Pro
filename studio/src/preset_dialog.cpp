@@ -14,7 +14,7 @@
 namespace {
 
 constexpr int kRoleId = Qt::UserRole, kRoleIndex = Qt::UserRole + 1;  // índice em presets_; -1 = cena em branco
-const QSize kThumbnail(256, 144);
+const QSize kThumbnail(240, 135);
 
 QIcon blankIcon() {
   QImage image(kThumbnail, QImage::Format_ARGB32_Premultiplied);
@@ -34,7 +34,7 @@ QIcon blankIcon() {
 
 PresetDialog::PresetDialog(const QJsonArray& presets, QWidget* parent) : QDialog(parent), presets_(presets) {
   setWindowTitle(QStringLiteral("Nova cena"));
-  resize(1000, 640);
+  resize(1100, 700);
 
   QStringList categoryNames;
   for (const auto& entry : presets_) {
@@ -61,7 +61,7 @@ PresetDialog::PresetDialog(const QJsonArray& presets, QWidget* parent) : QDialog
   list_->setObjectName(QStringLiteral("presetList"));
   list_->setViewMode(QListView::IconMode);
   list_->setIconSize(kThumbnail);
-  list_->setGridSize(QSize(kThumbnail.width() + 28, kThumbnail.height() + 56));
+  list_->setGridSize(QSize(kThumbnail.width() + 28, kThumbnail.height() + 48));
   list_->setResizeMode(QListView::Adjust);
   list_->setMovement(QListView::Static);
   list_->setWordWrap(true);
