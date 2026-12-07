@@ -1,0 +1,76 @@
+# Presets
+
+Um preset é uma cena já desenhada, pronta a servir de ponto de partida. Em **Editor**, "Nova" abre uma janela com as
+categorias à esquerda, as miniaturas ao centro e, em baixo, a descrição, os campos e o nome da cena. Escolhe-se um
+preset (ou "Cena em branco"), dá-se o nome e carrega-se em "Criar cena": a cena fica na pasta `cenas\` como qualquer
+outra, para mudar as cores, o texto, os tamanhos e as animações no Editor. O preset original não muda.
+
+## A biblioteca que vem com o programa
+
+São desenhos originais deste projeto, feitos só com formas e texto (sem imagens nem tipos de letra que o Windows não
+traga: usam "Segoe UI"). Estão em `biblioteca\`, ao lado do programa, e geram-se com
+[`ferramentas/presets/gerar_biblioteca.py`](../ferramentas/presets/gerar_biblioteca.py). Todos têm 1920×1080 e entram
+com a animação de que o género precisa; no Editor muda-se.
+
+### Marcadores
+
+| Preset | O que é | Campos |
+|---|---|---|
+| Marcador clássico | Canto superior esquerdo: equipas, golos e tempo de jogo. | Equipa da casa, Golos da casa, Golos do visitante, Equipa visitante, Tempo |
+| Marcador central | Pílula ao centro, em cima, com o tempo numa etiqueta por baixo. | Equipa da casa, Golos da casa, Golos do visitante, Equipa visitante, Tempo |
+| Marcador inferior | Barra larga em baixo, com os golos em blocos amarelos e o tempo ao meio. | Equipa da casa, Golos da casa, Tempo, Golos do visitante, Equipa visitante |
+| Marcador de sets | Duas linhas com três sets: ténis, voleibol, padel. | Jogador 1, Jogador 2, Set 1 · jogador 1, Set 1 · jogador 2, Set 2 · jogador 1, Set 2 · jogador 2, Set 3 · jogador 1, Set 3 · jogador 2 |
+
+### Oráculos
+
+| Preset | O que é | Campos |
+|---|---|---|
+| Barra clássica | Barra azul com uma risca ciano, o nome e o cargo. | Nome, Cargo |
+| Faixa limpa | Faixa branca com sublinhado laranja; revela-se da esquerda. | Nome, Cargo |
+| Duas linhas | Só texto sobre um fundo escuro suave, com uma linha entre o nome e o cargo. | Nome, Cargo |
+| Cartão redondo | Cartão de cantos redondos com um círculo para as iniciais. | Iniciais, Nome, Cargo |
+| Banda larga | Banda escura a toda a largura, com o local à direita. | Nome, Cargo, Local |
+| Etiqueta lateral | Um bloco de cor com uma etiqueta (ENTREVISTA, DIRETO…) ao lado do nome. | Etiqueta, Nome, Cargo |
+
+### Títulos e avisos
+
+| Preset | O que é | Campos |
+|---|---|---|
+| Título central | Título grande ao centro, com subtítulo e um traço de cor. | Título, Subtítulo |
+| AO VIVO | Selo vermelho no canto superior direito, com um ponto. | Texto |
+| Hora e local | Pequeno cartão no canto superior direito com a cidade e a hora. | Local, Hora |
+| Última hora | Rótulo vermelho e uma barra branca com a notícia, numa só linha. | Rótulo, Notícia |
+| Citação | Cartão claro com aspas grandes, a frase numa só linha e o autor. | Frase, Autor |
+| Patrocinador | Cartão branco no canto inferior direito: «Oferecido por…». | Rótulo, Patrocinador |
+| Local e data | Legenda no canto inferior esquerdo com o local e a data. | Local, Data |
+| Lista de quatro | Quadro à direita com um título e quatro linhas de nome e valor. | Título, Linha 1 · nome, Linha 1 · valor, Linha 2 · nome, Linha 2 · valor, Linha 3 · nome, Linha 3 · valor, Linha 4 · nome, Linha 4 · valor |
+
+Os textos de exemplo são genéricos (CASA, VISITANTE, "Nome do local"): trocam-se pelos campos, no Operar.
+
+## Porque não há presets do vMix, do SPX-GC ou do Loopic
+
+Os títulos do vMix e os modelos do Loopic são conteúdo de terceiros, com direitos próprios, e os modelos do SPX-GC são
+páginas HTML, que este projeto não usa. Por isso a biblioteca não os copia nem os converte: desenham-se de raiz,
+nos mesmos géneros (oráculos, marcadores, avisos). O que é teu, e que podes usar, entra pela pasta dos presets do
+utilizador, descrita a seguir.
+
+## Os teus presets
+
+O motor lê também a pasta `presets\` da pasta de trabalho (`Documentos\Smart CG Pro\presets`). Cada preset é uma pasta
+com o mesmo conteúdo de uma cena: um `scene.json` ([formato](CENAS.md)) e, se tiver imagens, uma pasta `assets\`.
+
+Para fazer um preset a partir de uma cena tua:
+
+1. Copia a pasta da cena, de `cenas\<nome>\`, para `presets\`.
+2. Se quiseres, junta um `preset.json` ao lado do `scene.json`:
+
+```json
+{ "category": "Os meus oráculos", "description": "A barra do meu canal, com o logótipo.", "order": 10 }
+```
+
+`category` agrupa-o na janela (sem ele, fica em "Os meus presets"); `description` aparece por baixo das miniaturas;
+`order` ordena dentro da categoria (por omissão 1000; depois, por nome). O preset aparece na janela "Nova" da próxima
+vez que a abrires: não é preciso reiniciar. Uma pasta que o motor não consiga ler é ignorada, sem estragar as outras.
+
+Os presets de quem usa `preset` na API (`POST /api/scenes`) têm o id `meus/<pasta>`; os da biblioteca, `biblioteca/<pasta>`.
+A miniatura é uma aproximação desenhada pelo Studio: o motor é que desenha a cena a valer, e as imagens não aparecem nela.

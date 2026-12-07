@@ -42,6 +42,7 @@ Cada saída mostra a cor (fill) ou o recorte (key) do mesmo programa, para o mis
 ## O que já faz
 
 - **Janela de operação**: um alinhamento de itens preparados, Antevisão e Programa lado a lado, e o teclado a comandar tudo (Espaço põe no ar, F1 a F12 para o que entra e sai fora da ordem).
+- **Biblioteca de presets**: 18 oráculos, marcadores e avisos já desenhados, para escolher em "Nova" e adaptar; os teus presets ficam numa pasta à parte ([`docs/PRESETS.md`](docs/PRESETS.md)).
 - **Editor de cenas**: desenhar um oráculo ou um marcador no Studio, com texto, formas e imagens, campos para o operador e animações de entrada e de saída. O palco é desenhado pelo motor: o que se vê no editor é o que sai.
 - **20 camadas**, cada uma com entrada, permanência e saída animadas.
 - **Cenas em JSON**: retângulos, elipses, imagens (PNG, JPG, BMP, TIFF e SVG) e texto que se aperta para caber, com campos que o operador preenche: ver [`docs/CENAS.md`](docs/CENAS.md).
@@ -105,7 +106,7 @@ Na primeira vez, o Studio cria a pasta de trabalho em `Documentos\Smart CG Pro` 
 
 ### Desenhar uma cena
 
-Em **Editor**, "Nova" (por cima do palco) cria uma cena vazia; "Cenas" abre a lista das que existem com a resolução da saída. Os botões "+ Texto", "+ Retângulo", "+ Elipse" e "+ Imagem" juntam elementos; no palco, clicar escolhe, arrastar move e as pegas mudam o tamanho. As setas movem 1 px (10 com Shift) e Delete apaga.
+Em **Editor**, "Nova" (por cima do palco) abre os presets, com miniaturas e categorias, ou uma cena em branco ([`docs/PRESETS.md`](docs/PRESETS.md)); "Cenas" abre a lista das que existem com a resolução da saída. Os botões "+ Texto", "+ Retângulo", "+ Elipse" e "+ Imagem" juntam elementos; no palco, clicar escolhe, arrastar move e as pegas mudam o tamanho. As setas movem 1 px (10 com Shift) e Delete apaga.
 
 | Painel | O que se acerta |
 |---|---|

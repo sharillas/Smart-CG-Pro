@@ -17,6 +17,7 @@ O motor (`smartcg-engine.exe`) é comandado por HTTP e publica o estado por WebS
 | GET | `/api/scenes` | Cenas disponíveis e os seus campos |
 | POST | `/api/scenes` | Criar, gravar, mudar o nome, duplicar e apagar cenas |
 | GET | `/api/scene` | Uma cena tal como está gravada |
+| GET | `/api/presets` | Os presets para criar uma cena |
 | POST | `/api/editor` | Mostrar uma cena em rascunho no palco do editor |
 | GET | `/api/editor.png` | Imagem do palco do editor |
 | POST | `/api/playout` | Pôr no ar, tirar do ar ou atualizar campos |
@@ -365,6 +366,7 @@ O editor do Studio usa estas rotas; outro programa que gere cenas pode usá-las 
 | `command` | Outros campos | Faz |
 |---|---|---|
 | `create` | `name`; `width` e `height` (por omissão, os da saída) | Cria uma cena vazia. Responde com o `id`, derivado do nome |
+| `create` | `preset` (o id de um preset); `name` (opcional: sem ele fica o do preset) | Cria uma cena a partir de um preset, com as suas imagens. `width` e `height` não contam: vale o tamanho do preset. 404 se o preset não existe |
 | `save` | `id`, `scene` (a cena inteira, em JSON) | Valida e grava. O ficheiro fica escrito por inteiro ou não muda |
 | `rename` | `id`, `name` | Muda o nome que se vê; o `id` e a pasta não mudam |
 | `duplicate` | `id` | Copia a cena e as suas imagens. Responde com o `id` da cópia |
@@ -373,6 +375,19 @@ O editor do Studio usa estas rotas; outro programa que gere cenas pode usá-las 
 Uma cena com erros é recusada com 422 e o motivo (`a cena tem erros: nodes[1].field: o campo "f9" não existe`). Uma cena que não existe dá 404.
 
 Gravar não mexe no que já está no ar: a cena nova vale para o que entrar a seguir. A Antevisão de quem opera é refeita se o item escolhido for dessa cena.
+
+### GET /api/presets
+
+Os presets que se podem escolher para uma cena nova: os da biblioteca que se instala com o programa (`biblioteca\`, ao lado do motor; ou a pasta de `--library`) e os da pasta `presets\` da pasta de trabalho. Ver [`PRESETS.md`](PRESETS.md).
+
+```json
+{ "presets": [ { "id": "biblioteca/barra-classica", "name": "Barra clássica", "category": "Oráculos",
+                 "description": "Barra azul com uma risca ciano, o nome e o cargo.", "width": 1920, "height": 1080, "user": false,
+                 "fields": [ { "id": "f0", "title": "Nome", "type": "text", "default": "Maria Antónia Lopes" } ],
+                 "scene": { "format": "smartcg.scene", "…": "…" } } ] }
+```
+
+Vêm por categoria (por ordem alfabética), depois pela ordem do preset e pelo nome; os do utilizador (`"user": true`, id `meus/<pasta>`) no fim. `scene` é o `scene.json` inteiro, para quem queira desenhar uma miniatura. Uma pasta sem `scene.json`, ou com uma cena que o motor não lê, não aparece.
 
 ### GET /api/scene?id=…
 
@@ -428,13 +443,14 @@ Tem os mesmos campos de `GET /api/rundown`, mais `event`.
 smartcg-engine.exe --workspace <pasta> [--port 5700] [--width 1920] [--height 1080]
                    [--output display:<índice>:<conteúdo>]... [--output null:<fps>]
                    [--output sdi:<placa>:<formato>[:external|internal]]
-                   [--warp] [--no-restore] [--version] [--list-sdi]
+                   [--library <pasta>] [--warp] [--no-restore] [--version] [--list-sdi]
 ```
 
 | Opção | Faz |
 |---|---|
 | `--workspace` | Pasta de trabalho, com `cenas\`, `projetos\`, `estado\`, `registos\` e `definicoes.json`. Obrigatória |
 | `--output` | Uma saída. Pode repetir-se. Sem nenhuma, usam-se as gravadas em `definicoes.json` |
+| `--library` | A pasta dos presets que se instalam com o programa. Por omissão, `biblioteca\` ao lado do motor |
 | `--warp` | Render por software, para testes em máquinas sem placa gráfica |
 | `--list-sdi` | Escreve as placas SDI que se podem usar (ou porque não há nenhuma) e sai |
 | `--no-restore` | Não repõe o que estava no ar quando o motor fechou |

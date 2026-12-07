@@ -32,7 +32,7 @@ Anota o que te atrapalhar, mesmo que funcione.
 
 | Passo | O que deve acontecer |
 |---|---|
-| "Nova", nome "Marcador" | Palco vazio, com a resolução da saída |
+| "Nova", "Cena em branco", nome "Marcador" | Palco vazio, com a resolução da saída |
 | "+ Retângulo", arrastar e acertar o tamanho | Aparece ao centro, já escolhido |
 | "+ Texto"; em Propriedades escrever "0 – 0" | O texto aparece por cima |
 | Em "Cena e campos", "Juntar campo", título "Resultado" | Aparece o campo |
@@ -96,7 +96,20 @@ lhe falta.
 Se as posições estiverem fora (principalmente de cima para baixo), anota o
 sistema de coordenadas do documento (Ficheiro › Preferências › Unidades) e guarda o `.ai`.
 
-## 8. O que não deve acontecer
+## 8. Presets
+
+| Passo | O que deve acontecer |
+|---|---|
+| "Nova" | Abre uma janela com "Todos" e as categorias à esquerda, e miniaturas de 18 presets; a primeira é "Cena em branco" |
+| Escolher "Oráculos" | Ficam só os oráculos; a descrição e os campos aparecem por baixo |
+| Escolher "Barra clássica" | O nome da cena sugerido é "Barra clássica"; mudá-lo e escolher outro preset não o perde |
+| "Criar cena" | A cena abre no palco, com a barra, a risca e os textos; "Cenas" já a lista |
+| Em Operar, pôr essa cena no ar com Nome e Cargo | Sai com a entrada de baixo; o resultado condiz com a miniatura (os tipos de letra podem variar um pouco) |
+| Experimentar um marcador e a "Lista de quatro" | Os campos têm títulos que se percebem; um nome comprido aperta-se em vez de sair da caixa |
+| Copiar uma pasta de `cenas\` para `presets\` e abrir "Nova" | O preset aparece em "Os meus presets", sem reiniciar |
+| Duplo clique num preset | Cria a cena logo, com o nome sugerido |
+
+## 9. O que não deve acontecer
 
 - O palco mostrar uma coisa e o monitor outra, para a mesma cena gravada.
 - Editar mexer no Programa ou na Antevisão de Operar.
