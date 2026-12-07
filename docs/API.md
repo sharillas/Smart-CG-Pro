@@ -15,6 +15,10 @@ O motor (`smartcg-engine.exe`) é comandado por HTTP e publica o estado por WebS
 |---|---|---|
 | GET | `/api/state` | Estado do motor |
 | GET | `/api/scenes` | Cenas disponíveis e os seus campos |
+| POST | `/api/scenes` | Criar, gravar, mudar o nome, duplicar e apagar cenas |
+| GET | `/api/scene` | Uma cena tal como está gravada |
+| POST | `/api/editor` | Mostrar uma cena em rascunho no palco do editor |
+| GET | `/api/editor.png` | Imagem do palco do editor |
 | POST | `/api/playout` | Pôr no ar, tirar do ar ou atualizar campos |
 | POST | `/api/clear` | Limpar todas as camadas de imediato |
 | GET | `/api/displays` | Ecrãs ligados à máquina |
@@ -38,7 +42,7 @@ Há 20 camadas. A 1 fica atrás e a 20 à frente. Cada camada tem um grafismo de
 ```json
 {
   "name": "Smart CG Pro",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "resolution": { "width": 1920, "height": 1080 },
   "maxLayers": 20,
   "fps": 50.0,
@@ -84,6 +88,8 @@ Os contadores e a referência atualizam-se várias vezes por segundo. Com uma pl
       "id": "oraculo-de-exemplo",
       "name": "Oráculo de exemplo",
       "defaultLayer": 10,
+      "width": 1920,
+      "height": 1080,
       "fields": [
         { "id": "f0", "title": "Nome", "type": "text", "default": "Maria Antónia Lopes" },
         { "id": "f1", "title": "Cargo", "type": "text", "default": "Diretora de Produção" }
@@ -93,7 +99,7 @@ Os contadores e a referência atualizam-se várias vezes por segundo. Com uma pl
 }
 ```
 
-As cenas são as pastas de `cenas\` na pasta de trabalho. Cada uma tem um `scene.json`.
+As cenas são as pastas de `cenas\` na pasta de trabalho. Cada uma tem um `scene.json`: o formato está em [`CENAS.md`](CENAS.md).
 
 ## POST /api/playout
 
@@ -348,7 +354,51 @@ A antevisão sobre xadrez, em PNG, tal como `/api/program.png`. A antevisão mos
 "monitors": { "name": "Local\\SmartCGPro.monitores.4321.0", "width": 960, "height": 540 }
 ```
 
-É o nome de uma zona de memória partilhada onde o motor deixa o Programa (imagem 0, até 25 vezes por segundo) e a Antevisão (imagem 1, quando muda), reduzidos, em BGRA premultiplied com alfa. É por aí que o Studio mostra os dois monitores sem ocupar a API. O formato está em `core/include/smartcg/core/monitor_frame.h`. Só serve programas na mesma máquina e na mesma sessão do Windows; os outros usam as rotas PNG. `name` vem vazio se a zona não pôde ser criada.
+É o nome de uma zona de memória partilhada onde o motor deixa o Programa (imagem 0, até 25 vezes por segundo), a Antevisão (imagem 1, quando muda) e o palco do editor (imagem 2, quando muda), reduzidos, em BGRA premultiplied com alfa. É por aí que o Studio mostra os monitores e o palco sem ocupar a API. O formato está em `core/include/smartcg/core/monitor_frame.h`. Só serve programas na mesma máquina e na mesma sessão do Windows; os outros usam as rotas PNG. `name` vem vazio se a zona não pôde ser criada.
+
+## O editor de cenas
+
+O editor do Studio usa estas rotas; outro programa que gere cenas pode usá-las também.
+
+### POST /api/scenes
+
+| `command` | Outros campos | Faz |
+|---|---|---|
+| `create` | `name`; `width` e `height` (por omissão, os da saída) | Cria uma cena vazia. Responde com o `id`, derivado do nome |
+| `save` | `id`, `scene` (a cena inteira, em JSON) | Valida e grava. O ficheiro fica escrito por inteiro ou não muda |
+| `rename` | `id`, `name` | Muda o nome que se vê; o `id` e a pasta não mudam |
+| `duplicate` | `id` | Copia a cena e as suas imagens. Responde com o `id` da cópia |
+| `delete` | `id` | Move a cena para a pasta `lixo\` da pasta de trabalho |
+
+Uma cena com erros é recusada com 422 e o motivo (`a cena tem erros: nodes[1].field: o campo "f9" não existe`). Uma cena que não existe dá 404.
+
+Gravar não mexe no que já está no ar: a cena nova vale para o que entrar a seguir. A Antevisão de quem opera é refeita se o item escolhido for dessa cena.
+
+### GET /api/scene?id=…
+
+O `scene.json` tal como está gravado, com o que o editor lá guardou para si.
+
+### POST /api/editor
+
+```json
+{ "command": "show", "id": "oraculo", "scene": { "format": "smartcg.scene", "…": "…" },
+  "fields": { "f0": "Maria" }, "segment": "hold", "t": 0 }
+```
+
+Desenha a cena dada no **palco**, uma composição à parte que nunca chega às saídas nem à Antevisão. A cena não precisa de estar gravada assim: é o rascunho de quem está a editar. `id` diz em que pasta estão as imagens. `segment` é `in`, `hold` (por omissão) ou `out`, e `t` o instante dentro dele, em segundos: é assim que o editor passa uma animação. `fields` dá os textos dos campos; um texto ligado a um campo sem valor mostra o seu próprio `text`.
+
+Responde com o tamanho da cena e a caixa de cada elemento, em píxeis da cena, tal como foi desenhado (um texto tem o tamanho que o tipo de letra lhe dá):
+
+```json
+{ "ok": true, "width": 1920, "height": 1080,
+  "nodes": [ { "id": "barra", "x": 120, "y": 820, "width": 1100, "height": 170 } ] }
+```
+
+Uma cena com erros, ou com uma imagem em falta, dá 422 com o motivo e o palco fica como estava. `{"command":"clear"}` esvazia o palco.
+
+### GET /api/editor.png
+
+O palco sobre xadrez, em PNG, tal como `/api/program.png`.
 
 ## POST /api/shutdown
 
@@ -359,7 +409,7 @@ Sem corpo. O motor responde `{"ok":true}` e fecha com o código 0. A guarda não
 Em `ws://127.0.0.1:5701`. O motor envia o estado sempre que ele muda e, pelo menos, de 500 em 500 ms:
 
 ```json
-{ "event": "state", "name": "Smart CG Pro", "version": "0.3.0", "layers": [], "outputs": [] }
+{ "event": "state", "name": "Smart CG Pro", "version": "0.4.0", "layers": [], "outputs": [] }
 ```
 
 A mensagem tem os mesmos campos de `/api/state`, mais `event`. O motor não lê mensagens do cliente.

@@ -444,10 +444,15 @@ QWidget* EditorPage::buildProperties() {
   layout->addStretch();
 
   connect(nameEdit_, &QLineEdit::editingFinished, this, [this] { setSelectedValue(QStringLiteral("name"), nameEdit_->text().trimmed().isEmpty() ? QJsonValue() : QJsonValue(nameEdit_->text().trimmed())); });
-  connect(textEdit_, &QLineEdit::editingFinished, this, [this] { setSelectedValue(QStringLiteral("text"), textEdit_->text()); });
+  connect(textEdit_, &QLineEdit::editingFinished, this, [this] {
+    if (filling_) return;
+    // Num texto ligado a um campo, o que se escreve aqui é o texto com que o campo começa.
+    const QString bound = document_.node(document_.selected()).value(QStringLiteral("field")).toString();
+    if (bound.isEmpty()) setSelectedValue(QStringLiteral("text"), textEdit_->text());
+    else document_.setFieldValue(bound, QStringLiteral("default"), textEdit_->text());
+  });
   connect(fieldCombo_, &QComboBox::activated, this, [this](int index) {
-    const QString field = fieldCombo_->itemData(index).toString();
-    setSelectedValue(QStringLiteral("field"), field.isEmpty() ? QJsonValue() : QJsonValue(field));
+    if (!filling_) document_.setNodeField(document_.selected(), fieldCombo_->itemData(index).toString());
   });
   connect(xSpin_, &QDoubleSpinBox::valueChanged, this, [this](double value) { setSelectedValue(QStringLiteral("x"), value); });
   connect(ySpin_, &QDoubleSpinBox::valueChanged, this, [this](double value) { setSelectedValue(QStringLiteral("y"), value); });
@@ -803,7 +808,9 @@ void EditorPage::refreshProperties() {
   if (rect) setNumber(radiusSpin_, node.value(QStringLiteral("radius")).toDouble());
   if (image) fileLabel_->setText(QFileInfo(node.value(QStringLiteral("file")).toString()).fileName());
   if (text) {
-    setText(textEdit_, node.value(QStringLiteral("text")).toString());
+    const QString bound = node.value(QStringLiteral("field")).toString();
+    setText(textEdit_, bound.isEmpty() ? node.value(QStringLiteral("text")).toString() : document_.field(bound).value(QStringLiteral("default")).toString());
+    textEdit_->setToolTip(bound.isEmpty() ? QString() : QStringLiteral("O texto com que o campo começa num item novo"));
     // Os campos da cena, mais "nenhum".
     QStringList shown;
     for (int i = 0; i < fieldCombo_->count(); i++) shown.append(fieldCombo_->itemData(i).toString() + QLatin1Char('=') + fieldCombo_->itemText(i));
@@ -1044,10 +1051,13 @@ void EditorPage::pickColor(QLineEdit* edit, const QString& key) {
 
 void EditorPage::sendStage() {
   if (!document_.isOpen() || !client_->connected()) return;
+  // O palco mostra a cena como um item novo a traz: cada campo com o texto com que começa.
+  QJsonObject fields;
+  for (const auto& entry : document_.fields()) fields.insert(entry.toObject().value(QStringLiteral("id")).toString(), entry.toObject().value(QStringLiteral("default")).toString());
   const QJsonObject body{{"command", "show"},
                          {"id", document_.id()},
                          {"scene", document_.scene()},
-                         {"fields", QJsonObject()},
+                         {"fields", fields},
                          {"segment", playSegment_.isEmpty() ? QStringLiteral("hold") : playSegment_},
                          {"t", playTime_}};
   const QString id = document_.id();

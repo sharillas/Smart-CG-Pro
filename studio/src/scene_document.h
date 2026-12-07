@@ -53,9 +53,15 @@ class SceneDocument : public QObject {
 
   // Campos: o que o operador preenche.
   QJsonArray fields() const { return scene_.value(QStringLiteral("fields")).toArray(); }
+  QJsonObject field(const QString& id) const;
   QString addField(const QString& title);
+  // Mudar o texto por omissão ("default") de um campo muda também o texto dos elementos ligados a ele: o que
+  // se vê no palco é o que um item novo traz.
   void setFieldValue(const QString& id, const QString& key, const QJsonValue& value);
   void removeField(const QString& id);  // os textos que o usavam ficam sem campo
+  // Liga um texto a um campo (vazio: desliga). O texto passa a ser o do campo; se o campo ainda não tiver
+  // texto por omissão, fica com o que o elemento tinha.
+  void setNodeField(const QString& nodeId, const QString& fieldId);
 
   // Animação: a escolha da lista para um nó ("*" é a cena inteira), na entrada ("in") ou na saída ("out").
   void setAnimation(const QString& node, const QString& segment, const QJsonObject& choice);

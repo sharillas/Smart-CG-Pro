@@ -1,7 +1,8 @@
 # Desenho da fase 5: o editor de cenas
 
 Estado: **decidido sem aprovação prévia**, a pedido ("faça tudo por si"). As
-decisões que eram tuas estão no fim, para confirmares quando o usares.
+decisões que eram tuas estão no fim, para confirmares quando o usares. O que
+ficou diferente ao construir está em [`DECISOES-FASE-5.md`](DECISOES-FASE-5.md).
 Assenta em [`DESENHO-MOTOR-NATIVO.md`](DESENHO-MOTOR-NATIVO.md).
 
 ## Para que serve

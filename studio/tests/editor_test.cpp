@@ -444,6 +444,43 @@ class SceneDocumentTest : public QObject {
     QCOMPARE(document.addField(QStringLiteral("Outro")), QStringLiteral("f0"));
   }
 
+  void oTextoPorOmissaoDeUmCampoEOTextoDosElementosLigadosAEle() {
+    SceneDocument document;
+    document.load(QStringLiteral("oraculo"), plainScene());
+    document.setFieldValue(QStringLiteral("f0"), QStringLiteral("default"), QStringLiteral("Bruno"));
+    QCOMPARE(document.node(QStringLiteral("nome")).value(QStringLiteral("text")).toString(), QStringLiteral("Bruno"));
+    QCOMPARE(document.node(QStringLiteral("cargo")).value(QStringLiteral("text")).toString(), QStringLiteral("Chefe"));  // é de outro campo
+    document.undo();  // um só passo repõe os dois
+    QCOMPARE(document.field(QStringLiteral("f0")).value(QStringLiteral("default")).toString(), QStringLiteral("Ana"));
+    QCOMPARE(document.node(QStringLiteral("nome")).value(QStringLiteral("text")).toString(), QStringLiteral("Ana"));
+    // Mudar o título não mexe em texto nenhum.
+    document.setFieldValue(QStringLiteral("f0"), QStringLiteral("title"), QStringLiteral("Nome completo"));
+    QCOMPARE(document.node(QStringLiteral("nome")).value(QStringLiteral("text")).toString(), QStringLiteral("Ana"));
+  }
+
+  void ligarUmTextoAUmCampo() {
+    SceneDocument document;
+    document.load(QStringLiteral("oraculo"), plainScene());
+    const QString text = document.addNode(QStringLiteral("text"), QJsonObject{{"text", "Golo!"}});
+    // Um campo que já tem texto dá-o ao elemento.
+    document.setNodeField(text, QStringLiteral("f1"));
+    QCOMPARE(document.node(text).value(QStringLiteral("field")).toString(), QStringLiteral("f1"));
+    QCOMPARE(document.node(text).value(QStringLiteral("text")).toString(), QStringLiteral("Chefe"));
+    // Um campo ainda sem texto fica com o do elemento.
+    const QString empty = document.addField(QStringLiteral("Marcador"));
+    document.setNodeValue(text, QStringLiteral("text"), QStringLiteral("2 – 1"));
+    document.setNodeField(text, empty);
+    QCOMPARE(document.field(empty).value(QStringLiteral("default")).toString(), QStringLiteral("2 – 1"));
+    QCOMPARE(document.node(text).value(QStringLiteral("text")).toString(), QStringLiteral("2 – 1"));
+    // Desligar deixa o texto como está; um campo que não existe não se liga.
+    document.setNodeField(text, QString());
+    QVERIFY(!document.node(text).contains(QStringLiteral("field")));
+    QCOMPARE(document.node(text).value(QStringLiteral("text")).toString(), QStringLiteral("2 – 1"));
+    document.setNodeField(text, QStringLiteral("fantasma"));
+    QVERIFY(!document.node(text).contains(QStringLiteral("field")));
+    QCOMPARE(refusal(document.scene()), QString());
+  }
+
   void abrirACenaDeExemploMostraAAnimacaoSemFicarPorGravar() {
     SceneDocument document;
     document.load(QStringLiteral("oraculo-de-exemplo"), exampleScene());
@@ -777,6 +814,9 @@ class EditorPageTest : public QObject {
     QCOMPARE(show.value(QStringLiteral("id")).toString(), QStringLiteral("oraculo"));
     QCOMPARE(show.value(QStringLiteral("segment")).toString(), QStringLiteral("hold"));
     QCOMPARE(show.value(QStringLiteral("scene")).toObject().value(QStringLiteral("nodes")).toArray().size(), 3);
+    // O palco mostra a cena como um item novo a traz: os campos com o texto com que começam.
+    QCOMPARE(show.value(QStringLiteral("fields")).toObject().value(QStringLiteral("f0")).toString(), QStringLiteral("Ana"));
+    QCOMPARE(show.value(QStringLiteral("fields")).toObject().value(QStringLiteral("f1")).toString(), QStringLiteral("Chefe"));
     QCOMPARE(rig.sceneList()->currentRow(), 0);
     QCOMPARE(rig.find<QLabel>("editorTitle")->text(), QStringLiteral("Oráculo"));
     QCOMPARE(rig.stage()->message(), QString());
@@ -855,6 +895,9 @@ class EditorPageTest : public QObject {
     rig.find<QSpinBox>("opacitySpin")->setValue(50);
     const QJsonObject node = rig.node("nome");
     QCOMPARE(node.value(QStringLiteral("text")).toString(), QStringLiteral("Bruno"));
+    // O nome está ligado ao campo f0: o que se escreveu é o texto com que o campo começa, e é o que vai para o palco.
+    QCOMPARE(rig.document()->field(QStringLiteral("f0")).value(QStringLiteral("default")).toString(), QStringLiteral("Bruno"));
+    QTRY_COMPARE(rig.shows().last().value(QStringLiteral("fields")).toObject().value(QStringLiteral("f0")).toString(), QStringLiteral("Bruno"));
     QCOMPARE(node.value(QStringLiteral("name")).toString(), QStringLiteral("Nome grande"));
     QCOMPARE(node.value(QStringLiteral("color")).toString(), QStringLiteral("#FFCC00"));
     QCOMPARE(node.value(QStringLiteral("fontWeight")).toInt(), 700);
@@ -1162,9 +1205,19 @@ class EditorPageTest : public QObject {
     QCOMPARE(rig.find<QComboBox>("fieldCombo")->count(), 4);  // nenhum, e os três campos
     rig.choose("fieldCombo", QStringLiteral("f2"));
     QCOMPARE(rig.node("nome").value(QStringLiteral("field")).toString(), QStringLiteral("f2"));
+    QCOMPARE(rig.node("nome").value(QStringLiteral("text")).toString(), QStringLiteral("Sporting"));  // o texto passa a ser o do campo
+    QCOMPARE(rig.find<QLineEdit>("textEdit")->text(), QStringLiteral("Sporting"));
     QCOMPARE(rig.layers()->item(1)->text(), QStringLiteral("T   Clube"));
+    // Mudar o texto do campo na lista de campos muda o texto do elemento ligado.
+    rig.type("fieldDefault_f2", QStringLiteral("Benfica"));
+    QCOMPARE(rig.node("nome").value(QStringLiteral("text")).toString(), QStringLiteral("Benfica"));
+    QCOMPARE(rig.find<QLineEdit>("textEdit")->text(), QStringLiteral("Benfica"));
     rig.choose("fieldCombo", QString());
     QVERIFY(!rig.node("nome").contains(QStringLiteral("field")));
+    // Sem campo, o texto é só do elemento.
+    rig.type("textEdit", QStringLiteral("Texto fixo"));
+    QCOMPARE(rig.node("nome").value(QStringLiteral("text")).toString(), QStringLiteral("Texto fixo"));
+    QCOMPARE(rig.document()->field(QStringLiteral("f2")).value(QStringLiteral("default")).toString(), QStringLiteral("Benfica"));
     rig.choose("fieldCombo", QStringLiteral("f2"));
 
     rig.button("fieldDelete_f2")->click();

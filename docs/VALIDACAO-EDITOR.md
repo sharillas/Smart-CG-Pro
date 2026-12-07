@@ -1,0 +1,83 @@
+# Ensaiar o editor de cenas
+
+O editor foi testado por programas: os testes clicam, arrastam e escrevem, e
+conferem a cena que daí sai; um guião cria uma cena pela API, grava-a e
+põe-na no ar. O que nenhum teste confirma é se **dá jeito a quem desenha**.
+Esta lista é esse ensaio. Demora uns vinte minutos.
+
+Anota o que te atrapalhar, mesmo que funcione.
+
+## Antes de começar
+
+1. Instala a versão 0.4.0 e abre o Studio.
+2. Em **Saídas**, põe o segundo monitor em Fill e carrega em "Aplicar saídas".
+3. Vai a **Editor**. À esquerda deve estar o "Oráculo de exemplo".
+
+## 1. Abrir e mexer
+
+| Passo | O que deve acontecer |
+|---|---|
+| Clicar em "Oráculo de exemplo" | O palco mostra o oráculo, igual ao que sai no monitor quando está no ar |
+| Clicar na barra, no palco | Fica com uma moldura e oito pegas; as propriedades mostram a posição, o tamanho e a cor |
+| Arrastá-la | Anda com o rato. Ctrl+Z devolve-a ao sítio de uma vez |
+| Puxar uma pega | A barra muda de tamanho |
+| Clicar no nome | Fica escolhido o texto (sem pegas); as propriedades passam a ser as de um texto |
+| Setas, e Shift+setas | O texto anda 1 px, e 10 px |
+| Mudar a cor da barra em "Escolher…" | O palco acompanha |
+| "Margens" | Aparecem as duas margens de segurança |
+
+**Anota:** se a imagem do palco acompanha o rato sem atraso que incomode.
+
+## 2. Uma cena nova
+
+| Passo | O que deve acontecer |
+|---|---|
+| "Nova cena", nome "Marcador" | Palco vazio, com a resolução da saída |
+| "+ Retângulo", arrastar e acertar o tamanho | Aparece ao centro, já escolhido |
+| "+ Texto"; em Propriedades escrever "0 – 0" | O texto aparece por cima |
+| Em "Cena e campos", "Juntar campo", título "Resultado" | Aparece o campo |
+| Escolher o texto; em Propriedades, Campo = Resultado | Na lista de elementos o texto passa a chamar-se "Resultado" |
+| "+ Imagem" e escolher um logótipo PNG | A imagem aparece; em `cenas\marcador\assets\` está uma cópia |
+| "Descer" com a imagem escolhida | Passa para trás do texto |
+| "Esconder" e "Mostrar" | Desaparece e volta, sem se perder |
+
+## 3. Animação
+
+| Passo | O que deve acontecer |
+|---|---|
+| Sem nada escolhido, em Animação: Entrada = "Deslizar de baixo" | "▶ Entrada" mostra a cena toda a subir |
+| Escolher o texto: Entrada = "Revelar da esquerda", Atraso = 0,3 s | "▶ Entrada": a cena sobe e o texto revela-se a seguir |
+| Saída = "Desaparecer", sem nada escolhido | "▶ Saída" mostra a cena a sair e o palco volta à permanência |
+
+**Anota:** se a lista de animações chega para o que costumas fazer, e o que
+lhe falta.
+
+## 4. Texto comprido
+
+| Passo | O que deve acontecer |
+|---|---|
+| No oráculo de exemplo, escolher o nome e pôr Largura máxima = 600 | Nada muda se o nome couber |
+| Escrever um nome muito comprido na caixa Texto | O nome aperta-se e fica dentro dos 600 px |
+
+## 5. Gravar e usar
+
+| Passo | O que deve acontecer |
+|---|---|
+| Ctrl+S no marcador | O título perde o "por gravar" |
+| Em **Operar**, "Adicionar item" → Marcador | O painel Item tem o campo "Resultado" |
+| Escrever "2 – 1" e Espaço | Entra no monitor, com a animação escolhida |
+| Voltar ao **Editor**, mudar a cor do retângulo, sem gravar | O palco muda; o monitor não |
+| Ir a Operar e voltar | O botão da barra lateral diz "Editor •"; a cena continua aberta com a alteração |
+| Gravar | O que está no ar não muda. Tirar e voltar a pôr: entra com a cor nova |
+| Mudar outra coisa e clicar noutra cena | Pergunta: Gravar, Não gravar ou Continuar a editar |
+| "Duplicar cena", depois "Apagar cena" na cópia | A cópia abre-se; apagada, vai para `lixo\` |
+
+## 6. O que não deve acontecer
+
+- O palco mostrar uma coisa e o monitor outra, para a mesma cena gravada.
+- Editar mexer no Programa ou na Antevisão de Operar.
+- Fechar o Studio com alterações por gravar sem perguntar.
+- Uma cena gravada pelo editor que depois não entra no ar.
+
+Se alguma destas acontecer, guarda a pasta `registos\` da pasta de trabalho e
+a cena em causa.

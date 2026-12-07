@@ -68,6 +68,11 @@ O que isto implica:
 | Várias camadas em simultâneo (mosca, ticker, oráculo, stinger) | Sim | 20 camadas |
 | Update/Replace inteligente (back-to-back) | Não | Hoje o update troca o texto sem animação |
 
+**No Smart CG Pro nativo (versão 0.4.0)**: a composição é na placa gráfica,
+com 20 camadas; o texto tem anti-aliasing e kerning do DirectWrite, e
+aperta-se para caber numa largura máxima (auto-squeeze, sem quebra de linha).
+Sombras, contornos e máscaras ainda não existem; o vídeo com alfa é da fase 7.
+
 ## 3. Dados dinâmicos e automação
 
 | Requisito | Hoje | O que falta |
@@ -88,7 +93,7 @@ O que isto implica:
 | Antevisão sobre um sinal de vídeo de entrada (SDI) | Não | Precisa de entrada na placa |
 | Áudio PCM embebido no SDI (stingers) | Não | Vem com a saída SDI |
 
-**No Smart CG Pro nativo (versão 0.3.0)** as três primeiras linhas estão feitas:
+**No Smart CG Pro nativo (versão 0.4.0)** as três primeiras linhas estão feitas:
 alinhamento com Espaço, Esc e F1 a F12, pesquisa e edição rápida dos campos;
 Antevisão e Programa lado a lado; margens de segurança da EBU R 95 e fundo em
 xadrez. A antevisão sobre uma entrada SDI e o áudio embebido ficam para as

@@ -240,16 +240,63 @@ QString SceneDocument::addField(const QString& title) {
   return id;
 }
 
+QJsonObject SceneDocument::field(const QString& id) const {
+  for (const auto& entry : fields())
+    if (!id.isEmpty() && entry.toObject().value(QStringLiteral("id")).toString() == id) return entry.toObject();
+  return {};
+}
+
 void SceneDocument::setFieldValue(const QString& id, const QString& key, const QJsonValue& value) {
   QJsonArray all = fields();
   for (qsizetype i = 0; i < all.size(); i++) {
-    QJsonObject field = all[i].toObject();
-    if (field.value(QStringLiteral("id")).toString() != id) continue;
-    field.insert(key, value);
-    all[i] = field;
+    QJsonObject entry = all[i].toObject();
+    if (entry.value(QStringLiteral("id")).toString() != id) continue;
+    entry.insert(key, value);
+    all[i] = entry;
   }
   QJsonObject next = scene_;
   next.insert(QStringLiteral("fields"), all);
+  if (key == QLatin1String("default")) {
+    QJsonArray bound = nodes();
+    for (qsizetype i = 0; i < bound.size(); i++) {
+      QJsonObject n = bound[i].toObject();
+      if (n.value(QStringLiteral("field")).toString() != id) continue;
+      n.insert(QStringLiteral("text"), value.toString());
+      bound[i] = n;
+    }
+    next.insert(QStringLiteral("nodes"), bound);
+  }
+  commit(next);
+}
+
+void SceneDocument::setNodeField(const QString& nodeId, const QString& fieldId) {
+  const int index = indexOf(nodeId);
+  if (index < 0) return;
+  QJsonArray allNodes = nodes(), allFields = fields();
+  QJsonObject n = allNodes[index].toObject();
+  if (fieldId.isEmpty()) {
+    n.remove(QStringLiteral("field"));
+  } else {
+    bool found = false;
+    for (qsizetype i = 0; i < allFields.size(); i++) {
+      QJsonObject entry = allFields[i].toObject();
+      if (entry.value(QStringLiteral("id")).toString() != fieldId) continue;
+      found = true;
+      const QString initial = entry.value(QStringLiteral("default")).toString();
+      if (initial.isEmpty()) {
+        entry.insert(QStringLiteral("default"), n.value(QStringLiteral("text")).toString());
+        allFields[i] = entry;
+      } else {
+        n.insert(QStringLiteral("text"), initial);
+      }
+    }
+    if (!found) return;  // o motor recusaria um campo que não existe
+    n.insert(QStringLiteral("field"), fieldId);
+  }
+  allNodes[index] = n;
+  QJsonObject next = scene_;
+  next.insert(QStringLiteral("nodes"), allNodes);
+  next.insert(QStringLiteral("fields"), allFields);
   commit(next);
 }
 

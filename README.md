@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versão 0.3.0" src="https://img.shields.io/badge/vers%C3%A3o-0.3.0-3FC1F2">
+  <img alt="Versão 0.4.0" src="https://img.shields.io/badge/vers%C3%A3o-0.4.0-3FC1F2">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-3DA639">
   <img alt="Windows 10 e 11, 64 bits" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20(64%20bits)-0078D4">
   <img alt="Último commit" src="https://img.shields.io/github/last-commit/sharillas/Smart-CG-Pro?label=%C3%BAltimo%20commit&color=4A453F">
@@ -42,8 +42,9 @@ Cada saída mostra a cor (fill) ou o recorte (key) do mesmo programa, para o mis
 ## O que já faz
 
 - **Janela de operação**: um alinhamento de itens preparados, Antevisão e Programa lado a lado, e o teclado a comandar tudo (Espaço põe no ar, F1 a F12 para o que entra e sai fora da ordem).
+- **Editor de cenas**: desenhar um oráculo ou um marcador no Studio, com texto, formas e imagens, campos para o operador e animações de entrada e de saída. O palco é desenhado pelo motor: o que se vê no editor é o que sai.
 - **20 camadas**, cada uma com entrada, permanência e saída animadas.
-- **Cenas em JSON**: retângulos, imagens (PNG, JPG, BMP, TIFF) e texto, com campos que o operador preenche.
+- **Cenas em JSON**: retângulos, elipses, imagens (PNG, JPG, BMP, TIFF) e texto que se aperta para caber, com campos que o operador preenche: ver [`docs/CENAS.md`](docs/CENAS.md).
 - **Composição na placa gráfica**, com alfa premultiplied e 16 bits por canal; texto com DirectWrite.
 - **Saídas pela placa gráfica** (Intel, AMD ou NVIDIA): fill, fill straight ou key em cada ecrã, em ecrã inteiro.
 - **Saída SDI com Fill & Key** por placas Blackmagic DeckLink, com o keyer da placa: fill e key saem do mesmo frame, sempre alinhados. Em 1080p, 1080i (com campos reais) e 720p. *Escrita e testada com uma placa simulada; por validar com uma placa verdadeira: ver [`docs/VALIDACAO-DECKLINK.md`](docs/VALIDACAO-DECKLINK.md).*
@@ -52,7 +53,7 @@ Cada saída mostra a cor (fill) ou o recorte (key) do mesmo programa, para o mis
 - **Guarda** que relança o motor se ele cair, com os grafismos de volta ao ar sem animação de entrada e o alinhamento na mesma posição.
 - **Instalador** com tudo o que o programa precisa.
 
-A seguir vem o editor de cenas. As saídas SDI por placas AJA ficam para quando houver uma placa para as validar.
+A seguir vêm as imagens SVG e a ligação ao Illustrator. As saídas SDI por placas AJA ficam para quando houver uma placa para as validar.
 
 ## Saída SDI
 
@@ -81,6 +82,10 @@ O motor corre separado do Studio. Se o Studio fechar por engano ou falhar, o que
 
 **Operar**: a janela de trabalho num evento, descrita em [Operar um evento](#operar-um-evento).
 
+**Editor**: onde se desenham as cenas, descrito em [Desenhar uma cena](#desenhar-uma-cena).
+
+![Página Editor](docs/imagens/studio-editor.png)
+
 **Saídas**: o sinal de cada ecrã e a placa SDI.
 
 ![Página Saídas](docs/imagens/studio-saidas.png)
@@ -94,7 +99,21 @@ O motor corre separado do Studio. Se o Studio fechar por engano ou falhar, o que
 1. Em **Saídas**, escolha o sinal de cada ecrã (Fill, Fill straight ou Key) e carregue em "Aplicar saídas". Num ecrã que não é o principal, a saída ocupa o ecrã inteiro.
 2. Em **Operar**, prepare o alinhamento e opere-o, como se descreve a seguir.
 
-Na primeira vez, o Studio cria a pasta de trabalho em `Documentos\Smart CG Pro` com uma cena de exemplo e o projeto "Evento". Cada cena é uma pasta dentro de `cenas\`, com um `scene.json`: veja [`exemplos/cenas/oraculo-de-exemplo`](exemplos/cenas/oraculo-de-exemplo/scene.json).
+Na primeira vez, o Studio cria a pasta de trabalho em `Documentos\Smart CG Pro` com uma cena de exemplo e o projeto "Evento". Cada cena é uma pasta dentro de `cenas\`, com um `scene.json`: faz-se no **Editor**, e o formato está em [`docs/CENAS.md`](docs/CENAS.md).
+
+### Desenhar uma cena
+
+Em **Editor**, "Nova cena" cria uma cena vazia com a resolução da saída. Os botões "+ Texto", "+ Retângulo", "+ Elipse" e "+ Imagem" juntam elementos; no palco, clicar escolhe, arrastar move e as pegas mudam o tamanho. As setas movem 1 px (10 com Shift) e Delete apaga.
+
+| Painel | O que se acerta |
+|---|---|
+| Propriedades | Posição, tamanho, cor, cantos e opacidade; num texto, o tipo de letra, o tamanho, o peso, o alinhamento, a largura máxima e o campo a que está ligado |
+| Animação | A entrada e a saída do elemento escolhido, ou da cena inteira se não houver nenhum escolhido: aparecer, deslizar ou revelar, com duração, atraso e curva |
+| Cena e campos | O nome, a resolução, a camada, e os **campos**: o que o operador preenche em cada item |
+
+Um texto **ligado a um campo** mostra o que o operador escrever nesse campo. Com **largura máxima**, um nome comprido aperta-se até caber em vez de sair da barra. "▶ Entrada" e "▶ Saída" passam as animações no palco.
+
+"Gravar" (Ctrl+S) grava a cena; Ctrl+Z e Ctrl+Y anulam e refazem. Editar não mexe no que está no ar nem na Antevisão: uma cena gravada vale para os itens que entrarem a seguir. As imagens são copiadas para a pasta da cena.
 
 ### Operar um evento
 
@@ -143,7 +162,7 @@ A API só escuta em `127.0.0.1`.
 
 ## Instalar
 
-O instalador (`SmartCGPro-0.3.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
+O instalador (`SmartCGPro-0.4.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
 
 Precisa do Windows 10 (22H2) ou 11, de 64 bits, e de uma placa gráfica com Direct3D 11.
 
@@ -180,7 +199,7 @@ ctest --test-dir build-core
 | `exemplos/` | Cenas de exemplo |
 | `tests/e2e/` | Testes de ponta a ponta |
 | `installer/` | Instalador (Inno Setup) |
-| `docs/` | Requisitos, desenho do motor, API e decisões |
+| `docs/` | Requisitos, desenho do motor, API, formato das cenas e decisões |
 | `prototipo/` | A primeira versão, em Electron, guardada como referência |
 
 ## Caminho
@@ -191,13 +210,13 @@ ctest --test-dir build-core
 | 2 | Saída SDI com Blackmagic DeckLink (Fill & Key pelo keyer da placa) | Feito, por validar com a placa |
 | 3 | Saída SDI com AJA | Adiada: faz-se quando houver uma placa AJA para a validar |
 | 4 | Janela de operação completa (alinhamento, antevisão e programa) | Feito |
-| 5 | Editor de cenas, com PNG e SVG, e ligação ao Illustrator | A seguir |
+| 5 | Editor de cenas, com PNG e SVG, e ligação ao Illustrator | O editor está feito; o SVG e o Illustrator vêm na 0.5.0 |
 | 6 | Fontes de dados, Companion, OSC, RossTalk e tally | |
 | 7 | Vídeo e áudio | |
 | 8 | Cor e UHD | |
 | 9 | Integrações: MOS, antevisão sobre uma entrada SDI, Bluefish | |
 
-O desenho está em [`docs/DESENHO-MOTOR-NATIVO.md`](docs/DESENHO-MOTOR-NATIVO.md) e, para a saída SDI, em [`docs/DESENHO-FASE-2-SDI-DECKLINK.md`](docs/DESENHO-FASE-2-SDI-DECKLINK.md). Os requisitos estão em [`docs/REQUISITOS.md`](docs/REQUISITOS.md). O que se decidiu pelo caminho, com as limitações conhecidas, está em [`docs/DECISOES-FASES-0-1.md`](docs/DECISOES-FASES-0-1.md), [`docs/DECISOES-FASE-2.md`](docs/DECISOES-FASE-2.md) e [`docs/DECISOES-FASE-4.md`](docs/DECISOES-FASE-4.md). O desenho da janela de operação está em [`docs/DESENHO-FASE-4-OPERAR.md`](docs/DESENHO-FASE-4-OPERAR.md), e a lista para a ensaiar em [`docs/VALIDACAO-OPERAR.md`](docs/VALIDACAO-OPERAR.md).
+O desenho está em [`docs/DESENHO-MOTOR-NATIVO.md`](docs/DESENHO-MOTOR-NATIVO.md) e, para a saída SDI, em [`docs/DESENHO-FASE-2-SDI-DECKLINK.md`](docs/DESENHO-FASE-2-SDI-DECKLINK.md). Os requisitos estão em [`docs/REQUISITOS.md`](docs/REQUISITOS.md). O que se decidiu pelo caminho, com as limitações conhecidas, está em [`docs/DECISOES-FASES-0-1.md`](docs/DECISOES-FASES-0-1.md), [`docs/DECISOES-FASE-2.md`](docs/DECISOES-FASE-2.md), [`docs/DECISOES-FASE-4.md`](docs/DECISOES-FASE-4.md) e [`docs/DECISOES-FASE-5.md`](docs/DECISOES-FASE-5.md). O desenho da janela de operação está em [`docs/DESENHO-FASE-4-OPERAR.md`](docs/DESENHO-FASE-4-OPERAR.md), e a lista para a ensaiar em [`docs/VALIDACAO-OPERAR.md`](docs/VALIDACAO-OPERAR.md). O do editor está em [`docs/DESENHO-FASE-5-EDITOR.md`](docs/DESENHO-FASE-5-EDITOR.md), com a lista em [`docs/VALIDACAO-EDITOR.md`](docs/VALIDACAO-EDITOR.md).
 
 ## Licença
 
