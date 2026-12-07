@@ -7,6 +7,7 @@
 #include "editor_page.h"
 #include "fake_engine.h"
 #include "main_window.h"
+#include "theme.h"
 
 namespace {
 
@@ -37,6 +38,8 @@ struct WindowRig {
 class MainWindowTest : public QObject {
   Q_OBJECT
  private Q_SLOTS:
+  void initTestCase() { theme::apply(*qApp); }  // com o aspeto verdadeiro: é por ele que se medem as larguras
+
   void aBarraLateralEUmaFaixaDeIconesComDicas() {
     WindowRig rig;
     QVERIFY(rig.sidebar());
