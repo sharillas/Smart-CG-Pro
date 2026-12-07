@@ -96,7 +96,7 @@ EditorPage::EditorPage(EngineClient* client, const QString& workspace, QWidget* 
   auto* root = new QHBoxLayout(this);
   root->setContentsMargins(20, 16, 20, 16);
   root->setSpacing(14);
-  root->addWidget(buildScenes());
+  buildScenes();
   root->addWidget(buildStage(), 1);
   root->addWidget(buildSide());
 
@@ -142,30 +142,38 @@ EngineClient::Reply EditorPage::guarded(std::function<void(const QJsonObject&)> 
 
 // ---------------------------------------------------------------------------------------------- construção
 
-QWidget* EditorPage::buildScenes() {
-  auto* panel = ui::panel();
-  panel->setFixedWidth(220);
-  auto* layout = new QVBoxLayout(panel);
-  layout->setContentsMargins(12, 12, 12, 12);
-  layout->setSpacing(8);
-  layout->addWidget(ui::label(QStringLiteral("CENAS"), "section"));
+void EditorPage::buildScenes() {
+  // A lista de cenas não ocupa uma coluna: abre por baixo do botão "Cenas", escolhe-se e fecha.
+  scenesPopup_ = ui::panel(this);
+  scenesPopup_->setWindowFlag(Qt::Popup);
+  scenesPopup_->setObjectName(QStringLiteral("scenesPopup"));
+  scenesPopup_->setFixedWidth(300);
+  auto* layout = new QVBoxLayout(scenesPopup_);
+  layout->setContentsMargins(8, 8, 8, 8);
   sceneList_ = new QListWidget;
   sceneList_->setObjectName(QStringLiteral("sceneList"));
-  layout->addWidget(sceneList_, 1);
-  newButton_ = new QPushButton(QStringLiteral("Nova cena"));
-  newButton_->setObjectName(QStringLiteral("newSceneButton"));
-  duplicateSceneButton_ = new QPushButton(QStringLiteral("Duplicar cena"));
-  duplicateSceneButton_->setObjectName(QStringLiteral("duplicateSceneButton"));
-  deleteSceneButton_ = new QPushButton(QStringLiteral("Apagar cena"));
-  deleteSceneButton_->setObjectName(QStringLiteral("deleteSceneButton"));
-  deleteSceneButton_->setProperty("danger", true);
-  layout->addWidget(newButton_);
-  layout->addWidget(duplicateSceneButton_);
-  layout->addWidget(deleteSceneButton_);
+  sceneList_->setMinimumHeight(120);
+  sceneList_->setMaximumHeight(360);
+  layout->addWidget(sceneList_);
+  scenesPopup_->hide();
 
+  scenesButton_ = new QPushButton(QStringLiteral("Cenas  ▾"));
+  scenesButton_->setObjectName(QStringLiteral("scenesButton"));
+  scenesButton_->setToolTip(QStringLiteral("Escolher a cena a editar"));
+  newButton_ = smallButton(QStringLiteral("Nova"), QStringLiteral("newSceneButton"), QStringLiteral("Criar uma cena nova"));
+  duplicateSceneButton_ = smallButton(QStringLiteral("Duplicar"), QStringLiteral("duplicateSceneButton"), QStringLiteral("Duplicar a cena aberta"));
+  deleteSceneButton_ = smallButton(QStringLiteral("Apagar"), QStringLiteral("deleteSceneButton"), QStringLiteral("Apagar a cena aberta (vai para a pasta lixo)"));
+  deleteSceneButton_->setProperty("danger", true);
+
+  connect(scenesButton_, &QPushButton::clicked, this, [this] {
+    scenesPopup_->move(scenesButton_->mapToGlobal(QPoint(0, scenesButton_->height() + 4)));
+    scenesPopup_->show();
+    sceneList_->setFocus();
+  });
   const auto sceneChosen = [this](QListWidgetItem* item) {
     const QString id = item ? item->data(Qt::UserRole).toString() : QString();
     selectOpenScene();  // a lista mostra a cena que está aberta; só muda quando a outra chegar
+    scenesPopup_->hide();
     if (!id.isEmpty() && id != document_.id()) openScene(id);
   };
   connect(sceneList_, &QListWidget::itemClicked, this, sceneChosen);
@@ -173,7 +181,6 @@ QWidget* EditorPage::buildScenes() {
   connect(newButton_, &QPushButton::clicked, this, [this] { newScene(); });
   connect(duplicateSceneButton_, &QPushButton::clicked, this, [this] { duplicateScene(); });
   connect(deleteSceneButton_, &QPushButton::clicked, this, [this] { deleteScene(); });
-  return panel;
 }
 
 QWidget* EditorPage::buildStage() {
@@ -183,9 +190,14 @@ QWidget* EditorPage::buildStage() {
   layout->setSpacing(10);
 
   auto* top = new QHBoxLayout;
+  top->setSpacing(8);
+  top->addWidget(scenesButton_);
   title_ = ui::label(QStringLiteral("Editor"), "title");
   title_->setObjectName(QStringLiteral("editorTitle"));
   top->addWidget(title_, 1);
+  top->addWidget(newButton_);
+  top->addWidget(duplicateSceneButton_);
+  top->addWidget(deleteSceneButton_);
   marginsButton_ = smallButton(QStringLiteral("Margens"), QStringLiteral("marginsButton"), QStringLiteral("Mostrar as margens de segurança"));
   marginsButton_->setCheckable(true);
   top->addWidget(marginsButton_);
@@ -1119,7 +1131,7 @@ void EditorPage::stopPlayback() {
 
 void EditorPage::refreshStageMessage() {
   if (!client_->connected()) stage_->setMessage(QStringLiteral("À espera do motor"));
-  else if (!document_.isOpen()) stage_->setMessage(QStringLiteral("Escolha uma cena à esquerda, ou crie uma nova."));
+  else if (!document_.isOpen()) stage_->setMessage(QStringLiteral("Escolha uma cena em «Cenas», ou crie uma nova."));
   else stage_->setMessage(QString());
 }
 

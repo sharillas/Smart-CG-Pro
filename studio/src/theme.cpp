@@ -43,9 +43,9 @@ QPushButton[danger="true"]:hover { background: #C4302B; color: #FFFFFF; }
 QPushButton[danger="true"]:disabled { color: #8C867E; border-color: #4A453F; }
 QPushButton[toggle="true"] { padding: 3px 9px; font-size: 8pt; }
 QPushButton[toggle="true"]:checked { background: #2B2927; color: #3FC1F2; border-color: #3FC1F2; }
-QPushButton[nav="true"] { text-align: left; background: transparent; border: 1px solid transparent; padding: 9px 12px; }
+QPushButton[nav="true"] { background: transparent; border: 1px solid transparent; border-left: 3px solid transparent; border-radius: 6px; padding: 0; }
 QPushButton[nav="true"]:hover { background: #3E3A36; }
-QPushButton[nav="true"][current="true"] { background: #3E3A36; color: #3FC1F2; font-weight: 600; }
+QPushButton[nav="true"][current="true"] { background: #3E3A36; border-left: 3px solid #3FC1F2; }
 QPushButton[nav="true"]:focus { border: 1px solid #3FC1F2; }
 
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox { background: #2B2927; border: 1px solid #4A453F; border-radius: 6px; padding: 6px 8px;

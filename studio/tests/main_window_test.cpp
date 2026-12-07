@@ -10,6 +10,9 @@
 
 namespace {
 
+const char* const kNames[] = {"navOperar", "navEditor", "navSaidas", "navSistema"};
+const char* const kTitles[] = {"Operar", "Editor", "Saídas", "Sistema"};
+
 struct WindowRig {
   FakeEngine fake;
   QTemporaryDir dir;
@@ -22,11 +25,12 @@ struct WindowRig {
     QVERIFY(QTest::qWaitForWindowExposed(&window));
   }
   QPushButton* nav(const char* name) { return window.findChild<QPushButton*>(QString::fromLatin1(name)); }
+  bool current(int i) {
+    QPushButton* button = nav(kNames[i]);
+    return button && button->property("current").toBool();
+  }
   QWidget* sidebar() { return window.findChild<QWidget*>(QStringLiteral("sidebar")); }
 };
-
-const char* const kNames[] = {"navOperar", "navEditor", "navSaidas", "navSistema"};
-const char* const kTitles[] = {"Operar", "Editor", "Saídas", "Sistema"};
 
 }  // namespace
 
@@ -51,20 +55,22 @@ class MainWindowTest : public QObject {
 
   void aPaginaAtualFicaMarcadaEOsAtalhosMudamDePagina() {
     WindowRig rig;
-    QCOMPARE(rig.nav("navOperar")->property("current").toBool(), true);
+    QVERIFY(rig.current(0));
     rig.window.showPage(QStringLiteral("saidas"));
-    for (int i = 0; i < 4; i++) QCOMPARE(rig.nav(kNames[i])->property("current").toBool(), i == 2);
+    for (int i = 0; i < 4; i++) QCOMPARE(rig.current(i), i == 2);
     rig.window.activateWindow();
     QVERIFY(QTest::qWaitForWindowActive(&rig.window));
     QTest::keyClick(&rig.window, Qt::Key_2, Qt::ControlModifier);
-    for (int i = 0; i < 4; i++) QCOMPARE(rig.nav(kNames[i])->property("current").toBool(), i == 1);
+    for (int i = 0; i < 4; i++) QCOMPARE(rig.current(i), i == 1);
+    QVERIFY(rig.nav("navSistema"));
     rig.nav("navSistema")->click();
-    for (int i = 0; i < 4; i++) QCOMPARE(rig.nav(kNames[i])->property("current").toBool(), i == 3);
+    for (int i = 0; i < 4; i++) QCOMPARE(rig.current(i), i == 3);
   }
 
   void oEditorComTrabalhoPorGravarFicaAssinalado() {
     WindowRig rig;
     QPushButton* editor = rig.nav("navEditor");
+    QVERIFY(editor);
     const qint64 before = editor->icon().cacheKey();
     const QString plain = editor->toolTip();
     QVERIFY(!plain.contains(QStringLiteral("por gravar")));

@@ -12,6 +12,7 @@ add_library(smartcg_studio_lib STATIC
   src/engine_client.cpp src/engine_client.h
   src/engine_launcher.cpp src/engine_launcher.h
   src/main_window.cpp src/main_window.h
+  src/nav_icons.cpp src/nav_icons.h
   src/monitor_view.cpp src/monitor_view.h
   src/operate_page.cpp src/operate_page.h
   src/outputs_page.cpp src/outputs_page.h

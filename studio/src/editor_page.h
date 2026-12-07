@@ -4,6 +4,7 @@
 #include <QDoubleSpinBox>
 #include <QElapsedTimer>
 #include <QFormLayout>
+#include <QFrame>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLabel>
@@ -64,7 +65,7 @@ class EditorPage : public QWidget {
   void hideEvent(QHideEvent* event) override;
 
  private:
-  QWidget* buildScenes();
+  void buildScenes();
   QWidget* buildStage();
   QWidget* buildSide();
   QWidget* buildProperties();
@@ -121,6 +122,8 @@ class EditorPage : public QWidget {
 
   // Cenas
   QListWidget* sceneList_ = nullptr;
+  QFrame* scenesPopup_ = nullptr;
+  QPushButton* scenesButton_ = nullptr;
   QPushButton *newButton_ = nullptr, *duplicateSceneButton_ = nullptr, *deleteSceneButton_ = nullptr;
 
   // Palco

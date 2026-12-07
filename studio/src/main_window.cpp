@@ -8,10 +8,12 @@
 #include <QMessageBox>
 #include <QPixmap>
 #include <QPushButton>
+#include <QShortcut>
 
 #include "editor_page.h"
 #include "operate_page.h"
 #include "outputs_page.h"
+#include "nav_icons.h"
 #include "projects_dialog.h"
 #include "system_page.h"
 #include "widgets.h"
@@ -25,30 +27,39 @@ MainWindow::MainWindow(EngineClient* client, const QString& workspace, QWidget* 
   root->setContentsMargins(0, 0, 0, 0);
   root->setSpacing(0);
 
-  // Barra lateral
+  // Faixa de navegação: só ícones (com dica e atalho), o estado do motor por baixo.
   auto* sidebar = new QWidget;
   sidebar->setObjectName(QStringLiteral("sidebar"));
   sidebar->setAttribute(Qt::WA_StyledBackground);
-  sidebar->setFixedWidth(200);
+  sidebar->setFixedWidth(64);
   auto* side = new QVBoxLayout(sidebar);
-  side->setContentsMargins(14, 18, 14, 14);
+  side->setContentsMargins(6, 14, 6, 12);
   side->setSpacing(6);
-  auto* brand = new QHBoxLayout;
   auto* logo = new QLabel;
+  logo->setAlignment(Qt::AlignCenter);
+  logo->setToolTip(QStringLiteral("Smart CG Pro"));
   logo->setPixmap(QPixmap(QStringLiteral(":/logo.png")).scaled(36, 36, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-  brand->addWidget(logo);
-  brand->addWidget(ui::label(QStringLiteral("Smart CG Pro"), "brand"), 1);
-  side->addLayout(brand);
-  side->addSpacing(18);
+  side->addWidget(logo, 0, Qt::AlignHCenter);
+  side->addSpacing(14);
 
   pages_ = new QStackedWidget;
-  const auto addPage = [&](const QString& title, QWidget* page) {
-    auto* button = new QPushButton(title);
+  const auto addPage = [&](const QString& title, const char* objectName, ui::NavIcon icon, QWidget* page) {
+    auto* button = new QPushButton;
+    button->setObjectName(QString::fromLatin1(objectName));
     button->setProperty("nav", true);
-    side->addWidget(button);
-    navigation_.append(button);
+    button->setFixedSize(48, 44);
+    button->setIconSize(QSize(24, 24));
+    button->setAccessibleName(title);
+    button->setFocusPolicy(Qt::TabFocus);
+    side->addWidget(button, 0, Qt::AlignHCenter);
     const int index = pages_->addWidget(page);
+    navigation_.append(button);
+    navTitles_.append(title);
+    navIcons_.append(icon);
+    navBadges_.append(false);
     connect(button, &QPushButton::clicked, this, [this, index] { showPageAt(index); });
+    auto* shortcut = new QShortcut(QKeySequence(QKeyCombination(Qt::ControlModifier, static_cast<Qt::Key>(Qt::Key_1 + index))), this);
+    connect(shortcut, &QShortcut::activated, this, [this, index] { showPageAt(index); });
   };
   auto* outputs = new OutputsPage(client_);
   auto* operate = new OperatePage(client_, workspace);
@@ -57,24 +68,28 @@ MainWindow::MainWindow(EngineClient* client, const QString& workspace, QWidget* 
     dialog.exec();
   });
   editor_ = new EditorPage(client_, workspace);
-  addPage(QStringLiteral("Operar"), operate);
-  addPage(QStringLiteral("Editor"), editor_);
-  editorButton_ = navigation_.last();
-  // O que se desenhou e ainda não se gravou fica à espera na página: o botão diz que há lá trabalho por gravar.
-  connect(editor_, &EditorPage::unsavedChanged, this, [this](bool unsaved) { editorButton_->setText(unsaved ? QStringLiteral("Editor  •") : QStringLiteral("Editor")); });
+  addPage(QStringLiteral("Operar"), "navOperar", ui::NavIcon::Operate, operate);
+  addPage(QStringLiteral("Editor"), "navEditor", ui::NavIcon::Editor, editor_);
+  // O que se desenhou e ainda não se gravou fica à espera na página: o ícone ganha uma bolinha.
+  connect(editor_, &EditorPage::unsavedChanged, this, [this](bool unsaved) {
+    navBadges_[1] = unsaved;
+    refreshNavigation();
+  });
   connect(editor_, &EditorPage::notice, this, [this](const QString& message) { showNotice(message); });
-  addPage(QStringLiteral("Saídas"), outputs);
-  addPage(QStringLiteral("Sistema"), new SystemPage(client_, workspace));
+  addPage(QStringLiteral("Saídas"), "navSaidas", ui::NavIcon::Outputs, outputs);
+  addPage(QStringLiteral("Sistema"), "navSistema", ui::NavIcon::System, new SystemPage(client_, workspace));
   showPageAt(0);
   side->addStretch();
 
-  auto* engineRow = new QHBoxLayout;
   engineDot_ = new QLabel(QStringLiteral("●"));
+  engineDot_->setObjectName(QStringLiteral("engineDot"));
+  engineDot_->setAlignment(Qt::AlignCenter);
   engineText_ = ui::label(QString(), "muted");
-  engineText_->setWordWrap(true);
-  engineRow->addWidget(engineDot_);
-  engineRow->addWidget(engineText_, 1);
-  side->addLayout(engineRow);
+  engineText_->setObjectName(QStringLiteral("engineText"));
+  engineText_->setAlignment(Qt::AlignCenter);
+  engineText_->setStyleSheet(QStringLiteral("font-size: 8pt;"));
+  side->addWidget(engineDot_);
+  side->addWidget(engineText_);
   root->addWidget(sidebar);
 
   // Páginas, com a barra de avisos por baixo
@@ -110,11 +125,16 @@ void MainWindow::showEngine() {
   const bool connected = client_->connected();
   engineDot_->setStyleSheet(QStringLiteral("color: %1;").arg(connected ? QStringLiteral("#5BC87A") : QStringLiteral("#C9C3BB")));
   if (!connected) {
-    engineText_->setText(QStringLiteral("Motor desligado"));
+    engineText_->setText(QStringLiteral("desligado"));
+    engineDot_->setToolTip(QStringLiteral("Motor desligado"));
+    engineText_->setToolTip(QStringLiteral("Motor desligado"));
     return;
   }
   const double fps = client_->state().value(QStringLiteral("fps")).toDouble();
-  engineText_->setText(fps > 0 ? QStringLiteral("Motor ligado · %1 fps").arg(fps, 0, 'f', 0) : QStringLiteral("Motor ligado"));
+  engineText_->setText(fps > 0 ? QStringLiteral("%1 fps").arg(fps, 0, 'f', 0) : QStringLiteral("ligado"));
+  const QString tip = fps > 0 ? QStringLiteral("Motor ligado · %1 fps").arg(fps, 0, 'f', 0) : QStringLiteral("Motor ligado");
+  engineDot_->setToolTip(tip);
+  engineText_->setToolTip(tip);
 }
 
 void MainWindow::showPage(const QString& name) {
@@ -124,10 +144,20 @@ void MainWindow::showPage(const QString& name) {
 
 void MainWindow::showPageAt(int index) {
   pages_->setCurrentIndex(index);
-  // A página atual marca-se com uma propriedade, que a folha de estilos pinta.
+  currentPage_ = index;
+  refreshNavigation();
+}
+
+// A página atual marca-se com uma propriedade, que a folha de estilos pinta; o ícone e a dica seguem o estado.
+void MainWindow::refreshNavigation() {
   for (int i = 0; i < navigation_.size(); i++) {
-    navigation_[i]->setProperty("current", i == index);
-    ui::restyle(navigation_[i]);
+    QPushButton* button = navigation_[i];
+    button->setProperty("current", i == currentPage_);
+    button->setIcon(ui::navIcon(navIcons_[i], i == currentPage_, navBadges_[i]));
+    QString tip = QStringLiteral("%1  (Ctrl+%2)").arg(navTitles_[i]).arg(i + 1);
+    if (navBadges_[i]) tip += QStringLiteral(" · há alterações por gravar");
+    button->setToolTip(tip);
+    ui::restyle(button);
   }
 }
 

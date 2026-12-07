@@ -8,10 +8,11 @@
 #include <QWidget>
 
 #include "engine_client.h"
+#include "nav_icons.h"
 
 class EditorPage;
 
-// A janela do Studio: barra lateral (Operar, Editor, Saídas, Sistema) e o estado do motor.
+// A janela do Studio: faixa de ícones (Operar, Editor, Saídas, Sistema) e o estado do motor.
 class MainWindow : public QWidget {
   Q_OBJECT
  public:
@@ -28,12 +29,16 @@ class MainWindow : public QWidget {
  private:
   void showEngine();
   void showPageAt(int index);
+  void refreshNavigation();
 
   EngineClient* client_;
   EditorPage* editor_ = nullptr;
-  QPushButton* editorButton_ = nullptr;
   QStackedWidget* pages_;
   QList<QPushButton*> navigation_;
+  QStringList navTitles_;
+  QList<ui::NavIcon> navIcons_;
+  QList<bool> navBadges_;
+  int currentPage_ = 0;
   QLabel *engineDot_, *engineText_, *notice_;
   QWidget* noticeBar_;
   QTimer noticeTimer_;
