@@ -271,6 +271,11 @@ void DataStore::setTable(const std::string& id, DataTable table) {
 
 void DataStore::setError(const std::string& id, const std::string& error) { sources_[id].error = error.empty() ? "erro desconhecido" : error; }
 
+const DataTable* DataStore::table(const std::string& id) const {
+  const auto found = sources_.find(id);
+  return found == sources_.end() ? nullptr : &found->second.table;
+}
+
 void DataStore::remove(const std::string& id) {
   if (sources_.erase(id) > 0) ++revision_;
 }

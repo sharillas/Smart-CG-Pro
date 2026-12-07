@@ -73,6 +73,9 @@ class DataStore {
   std::string expand(std::string_view text, std::vector<std::string>* missing = nullptr) const;
   static bool hasTemplate(std::string_view text);
 
+  // Os valores de uma fonte (com o último valor bom, mesmo que agora falhe); nulo se a fonte não existe.
+  const DataTable* table(const std::string& id) const;
+
   std::uint64_t revision() const { return revision_; }
   std::vector<Status> status() const;  // por ordem de id
 

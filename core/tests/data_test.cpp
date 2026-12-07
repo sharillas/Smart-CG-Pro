@@ -198,3 +198,11 @@ TEST_CASE("remover uma fonte tira os valores e conta como mudança") {
   CHECK(store.status().empty());
   store.remove("nao-existe");   // não rebenta
 }
+
+TEST_CASE("table() dá os valores de uma fonte, e nulo se ela não existe") {
+  DataStore store;
+  store.setTable("a", parseCsv("x\n1\n"));
+  REQUIRE(store.table("a") != nullptr);
+  CHECK(store.table("a")->at("x") == "1");
+  CHECK(store.table("b") == nullptr);
+}
