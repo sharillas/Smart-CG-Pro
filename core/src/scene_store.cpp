@@ -122,6 +122,35 @@ std::string SceneStore::duplicate(const std::string& id) {
   return copy;
 }
 
+std::string SceneStore::createFromPreset(const fs::path& presetDir, const std::string& name) {
+  std::string text;
+  if (!readFile(presetDir / "scene.json", text)) fail(404, "esse preset já não existe");
+  ordered_json root = objectOf(text);
+  const std::string chosen = name.empty() ? root.value("name", std::string()) : name;
+  const std::string clean = cleanName(chosen);  // 400 se vazio ou comprido demais
+  const std::string id = freeId(slugFor(clean), [&](const std::string& candidate) {
+    std::error_code probe;
+    return fs::exists(root_ / candidate, probe);
+  });
+  root["id"] = id;
+  root["name"] = clean;
+  const std::string scene = dump(root);
+  validate(scene);  // antes de copiar nada
+  std::error_code ec;
+  fs::create_directories(root_, ec);
+  fs::copy(presetDir, root_ / id, fs::copy_options::recursive, ec);
+  if (!ec) fs::remove(root_ / id / "preset.json", ec);
+  ec.clear();
+  try {
+    if (!fs::is_directory(root_ / id, ec)) fail(500, "não consegui copiar a pasta do preset");
+    write(id, scene);
+  } catch (const RundownError&) {
+    fs::remove_all(root_ / id, ec);  // uma cena a meio não fica
+    throw;
+  }
+  return id;
+}
+
 void SceneStore::remove(const std::string& id) { moveToTrash(trash_, dirOf(id), "cena-" + id); }
 
 }  // namespace smartcg

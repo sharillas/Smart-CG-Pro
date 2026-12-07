@@ -27,6 +27,10 @@ class SceneStore {
   std::string read(const std::string& id) const;  // o texto de scene.json
   void rename(const std::string& id, const std::string& name);
   std::string duplicate(const std::string& id);  // copia a pasta inteira, com as imagens; devolve o id da cópia
+  // Uma cena nova a partir de uma pasta de preset (scene.json e assets\; o preset.json não vai). `name` vazio
+  // mantém o nome do preset. Devolve o id. 404 se a pasta não tem scene.json, 400 se o nome não serve, 422 se
+  // a cena tem erros; nesses casos não fica nada em cenas\.
+  std::string createFromPreset(const std::filesystem::path& presetDir, const std::string& name);
   void remove(const std::string& id);            // move para lixo\: nada é destruído
 
  private:

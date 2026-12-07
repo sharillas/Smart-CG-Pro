@@ -12,6 +12,7 @@ add_library(smartcg_core STATIC
   src/monitor_frame.cpp
   src/playout_shadow.cpp
   src/pose.cpp
+  src/preset_library.cpp
   src/project_store.cpp
   src/protocol.cpp
   src/restart_policy.cpp
@@ -36,6 +37,7 @@ add_library(smartcg_test_support INTERFACE)
 target_include_directories(smartcg_test_support INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 target_sources(smartcg_test_support INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/tests/alloc_counter.cpp)
 target_compile_definitions(smartcg_test_support INTERFACE EXEMPLOS_DIR="${CMAKE_SOURCE_DIR}/exemplos")
+target_compile_definitions(smartcg_test_support INTERFACE BIBLIOTECA_DIR="${CMAKE_SOURCE_DIR}/biblioteca")
 target_link_libraries(smartcg_test_support INTERFACE Threads::Threads)
 if(MSVC)
   target_compile_definitions(smartcg_test_support INTERFACE _CRT_SECURE_NO_WARNINGS)
@@ -53,6 +55,7 @@ add_executable(smartcg_core_tests
   tests/no_alloc_test.cpp
   tests/playout_shadow_test.cpp
   tests/pose_test.cpp
+  tests/preset_library_test.cpp
   tests/project_store_test.cpp
   tests/protocol_test.cpp
   tests/restart_policy_test.cpp

@@ -1,0 +1,155 @@
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+#include <smartcg/core/preset_library.h>
+#include <smartcg/core/scene_json.h>
+#include <smartcg/core/scene_store.h>
+
+#include <fstream>
+#include <functional>
+
+#include "helpers.h"
+#include "temp_dir.h"
+
+using namespace smartcg;
+namespace fs = std::filesystem;
+using json = nlohmann::json;
+
+namespace {
+
+int status(const std::function<void()>& f) {
+  try { f(); } catch (const RundownError& e) { return e.status(); }
+  return 200;
+}
+
+void write(const fs::path& file, const std::string& text) {
+  fs::create_directories(file.parent_path());
+  std::ofstream(file, std::ios::binary) << text;
+}
+
+// Um preset em disco: uma pasta com scene.json e, se se quiser, preset.json.
+void makePreset(const fs::path& root, const std::string& folder, const std::string& name, const std::string& meta = "") {
+  const std::string scene = R"({"format":"smartcg.scene","version":1,"id":")" + folder + R"(","name":")" + name +
+                            R"(","width":1920,"height":1080,"fields":[{"id":"f0","title":"Nome","type":"text","default":"Ana"}],)"
+                            R"("nodes":[{"id":"b","kind":"rect","x":10,"y":20,"width":300,"height":80,"fill":"#112233"},)"
+                            R"({"id":"t","kind":"text","x":20,"y":30,"field":"f0","text":"Ana","fontFamily":"Arial","fontSize":40,"color":"#FFFFFF"}],)"
+                            R"("segments":{"in":{"duration":0.4,"tracks":[]},"out":{"duration":0.4,"tracks":[]}}})";
+  write(root / folder / "scene.json", scene);
+  if (!meta.empty()) write(root / folder / "preset.json", meta);
+}
+
+}  // namespace
+
+TEST_CASE("o catálogo junta a biblioteca instalada e os presets do utilizador, por categoria e nome") {
+  TempDir w;
+  const fs::path lib = w.dir / "biblioteca", mine = w.dir / "presets";
+  makePreset(lib, "faixa", "Faixa", R"({"category":"Oráculos","description":"Uma faixa."})");
+  makePreset(lib, "barra", "Barra", R"({"category":"Oráculos"})");
+  makePreset(lib, "marcador", "Marcador", R"({"category":"Marcadores"})");
+  makePreset(mine, "meu", "O meu");
+  PresetLibrary library(lib, mine);
+  const auto list = library.list();
+  REQUIRE(list.size() == 4);
+  CHECK(list[0].id == "biblioteca/marcador");  // Marcadores antes de Oráculos
+  CHECK(list[1].id == "biblioteca/barra");     // dentro da categoria, por nome
+  CHECK(list[2].id == "biblioteca/faixa");
+  CHECK(list[2].description == "Uma faixa.");
+  CHECK(list[2].name == "Faixa");
+  CHECK(list[2].width == 1920);
+  CHECK(list[2].height == 1080);
+  CHECK_FALSE(list[2].user);
+  CHECK(list[3].id == "meus/meu");  // os do utilizador vêm no fim
+  CHECK(list[3].user);
+  CHECK(list[3].category == "Os meus presets");  // sem preset.json
+  CHECK(list[3].description.empty());
+}
+
+TEST_CASE("pastas que não são presets, ou que o motor não lê, ficam de fora sem estragar o resto") {
+  TempDir w;
+  const fs::path lib = w.dir / "biblioteca";
+  makePreset(lib, "bom", "Bom", R"({"category":"Oráculos"})");
+  write(lib / "partido" / "scene.json", "{");
+  write(lib / "sem-cena" / "preset.json", R"({"category":"Oráculos"})");
+  write(lib / "Maiúsculas" / "scene.json", "{}");
+  makePreset(lib, "meta-estragada", "Meta", "{ não é json");
+  PresetLibrary library(lib, w.dir / "nao-existe");
+  const auto list = library.list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].id == "biblioteca/bom");
+  CHECK(list[1].id == "biblioteca/meta-estragada");  // o preset.json ilegível só perde a categoria
+  CHECK(list[1].category == "Outros");
+  CHECK(PresetLibrary(w.dir / "nada", w.dir / "nem-isto").list().empty());
+}
+
+TEST_CASE("dirOf e read só aceitam ids do catálogo") {
+  TempDir w;
+  const fs::path lib = w.dir / "biblioteca";
+  makePreset(lib, "barra", "Barra");
+  write(w.dir / "segredo" / "scene.json", "{}");
+  PresetLibrary library(lib, w.dir / "presets");
+  CHECK(library.dirOf("biblioteca/barra") == lib / "barra");
+  CHECK(parseScene(library.read("biblioteca/barra")).name == "Barra");
+  CHECK(status([&] { library.dirOf("biblioteca/nao-existe"); }) == 404);
+  CHECK(status([&] { library.dirOf("meus/barra"); }) == 404);
+  CHECK(status([&] { library.dirOf("biblioteca/../segredo"); }) == 400);
+  CHECK(status([&] { library.dirOf("../segredo"); }) == 400);
+  CHECK(status([&] { library.dirOf("biblioteca\\barra"); }) == 400);
+  CHECK(status([&] { library.dirOf("fora/barra"); }) == 400);
+  CHECK(status([&] { library.dirOf(""); }) == 400);
+}
+
+TEST_CASE("criar a partir de um preset copia a cena e as imagens, com id e nome novos") {
+  TempDir w;
+  const fs::path lib = w.dir / "biblioteca";
+  makePreset(lib, "barra", "Barra", R"({"category":"Oráculos"})");
+  write(lib / "barra" / "assets" / "logo.png", "PNG");
+  PresetLibrary library(lib, w.dir / "presets");
+  SceneStore store(w.dir);
+  const std::string id = store.createFromPreset(library.dirOf("biblioteca/barra"), "Oráculo do Jogo");
+  CHECK(id == "oraculo-do-jogo");
+  const Scene scene = parseScene(store.read(id));
+  CHECK(scene.id == id);
+  CHECK(scene.name == "Oráculo do Jogo");
+  CHECK(scene.nodes.size() == 2);
+  CHECK(scene.fields.size() == 1);
+  CHECK(fs::exists(w.dir / "cenas" / id / "assets" / "logo.png"));
+  CHECK_FALSE(fs::exists(w.dir / "cenas" / id / "preset.json"));  // a ficha do preset não vai para a cena
+  // O preset fica como estava e dá quantas cenas se quiser.
+  CHECK(parseScene(library.read("biblioteca/barra")).name == "Barra");
+  CHECK(store.createFromPreset(library.dirOf("biblioteca/barra"), "Oráculo do Jogo") == "oraculo-do-jogo-2");
+  // Sem nome, a cena fica com o do preset.
+  CHECK(parseScene(store.read(store.createFromPreset(library.dirOf("biblioteca/barra"), ""))).name == "Barra");
+}
+
+TEST_CASE("criar a partir de um preset que o motor não lê não deixa nada para trás") {
+  TempDir w;
+  fs::create_directories(w.dir / "mau");
+  write(w.dir / "mau" / "scene.json", R"({"format":"smartcg.scene","version":1,"id":"x","nodes":[{"id":"a","kind":"círculo"}]})");
+  SceneStore store(w.dir);
+  CHECK(status([&] { store.createFromPreset(w.dir / "mau", "Mau"); }) == 422);
+  CHECK(status([&] { store.createFromPreset(w.dir / "nao-existe", "X"); }) == 404);
+  CHECK(status([&] { store.createFromPreset(w.dir / "mau", std::string(500, 'a')); }) == 400);
+  const bool clean = !fs::exists(w.dir / "cenas") || fs::is_empty(w.dir / "cenas");
+  CHECK(clean);
+}
+
+TEST_CASE("todos os presets da biblioteca que se instala são lidos pelo motor, com nomes e categorias") {
+  PresetLibrary library(BIBLIOTECA_DIR, fs::path(BIBLIOTECA_DIR) / "nao-existe");
+  const auto list = library.list();
+  CHECK(list.size() >= 16);
+  std::size_t folders = 0;
+  for (const auto& entry : fs::directory_iterator(BIBLIOTECA_DIR))
+    if (entry.is_directory()) folders++;
+  CHECK(list.size() == folders);  // nenhuma pasta ficou de fora por ter erros
+  for (const auto& preset : list) {
+    CAPTURE(preset.id);
+    CHECK_FALSE(preset.name.empty());
+    CHECK_FALSE(preset.description.empty());
+    CHECK(preset.category != "Outros");
+    CHECK(preset.width == 1920);
+    CHECK(preset.height == 1080);
+    const Scene scene = parseScene(library.read(preset.id));
+    CHECK_FALSE(scene.nodes.empty());
+    CHECK_FALSE(scene.fields.empty());
+    for (const auto& node : scene.nodes) CHECK(node.kind != NodeKind::Image);  // nada que dependa de ficheiros
+  }
+}
