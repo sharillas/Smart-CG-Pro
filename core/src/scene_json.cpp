@@ -77,20 +77,26 @@ const json& arrayOf(const json& object, const char* key, const std::string& pref
   return *v;
 }
 
-// Caminho de imagem relativo à pasta da cena, com "/" como separador.
-std::string imageFile(const json& object, const std::string& prefix) {
-  std::string file = text(object, "file", prefix, "");
+// Caminho de um ficheiro da cena (imagem, vídeo, áudio) relativo à pasta da cena, com "/" como separador.
+// Vazio só se `required` for falso.
+std::string sceneFile(const json& object, const char* key, const std::string& prefix, const char* what, bool required) {
+  std::string file = text(object, key, prefix, "");
   std::replace(file.begin(), file.end(), '\\', '/');
-  if (file.empty()) fail(prefix + "file", "falta o ficheiro da imagem");
-  if (file.front() == '/' || file.find(':') != std::string::npos) fail(prefix + "file", "tem de ser relativo à pasta da cena");
+  if (file.empty()) {
+    if (required) fail(prefix + key, std::string("falta o ficheiro ") + what);
+    return file;
+  }
+  if (file.front() == '/' || file.find(':') != std::string::npos) fail(prefix + key, "tem de ser relativo à pasta da cena");
   std::size_t start = 0;
   while (start <= file.size()) {
     const std::size_t end = std::min(file.find('/', start), file.size());
-    if (file.compare(start, end - start, "..") == 0) fail(prefix + "file", "não pode sair da pasta da cena");
+    if (file.compare(start, end - start, "..") == 0) fail(prefix + key, "não pode sair da pasta da cena");
     start = end + 1;
   }
   return file;
 }
+
+std::string imageFile(const json& object, const std::string& prefix) { return sceneFile(object, "file", prefix, "da imagem", true); }
 
 Node parseNode(const json& j, const std::string& prefix, const std::set<std::string>& fieldIds) {
   if (!j.is_object()) fail(prefix.substr(0, prefix.size() - 1), "tem de ser um objeto");
@@ -103,7 +109,8 @@ Node parseNode(const json& j, const std::string& prefix, const std::set<std::str
   else if (kind == "image") node.kind = NodeKind::Image;
   else if (kind == "text") node.kind = NodeKind::Text;
   else if (kind == "ellipse") node.kind = NodeKind::Ellipse;
-  else fail(prefix + "kind", "tem de ser \"rect\", \"ellipse\", \"image\" ou \"text\"");
+  else if (kind == "video") node.kind = NodeKind::Video;
+  else fail(prefix + "kind", "tem de ser \"rect\", \"ellipse\", \"image\", \"video\" ou \"text\"");
   node.name = text(j, "name", prefix, "");
   node.visible = boolean(j, "visible", prefix, true);
 
@@ -117,6 +124,17 @@ Node parseNode(const json& j, const std::string& prefix, const std::set<std::str
   node.radius = number(j, "radius", prefix, 0, 0, far);
 
   if (node.kind == NodeKind::Image) node.file = imageFile(j, prefix);
+  if (node.kind == NodeKind::Video) {
+    node.file = sceneFile(j, "file", prefix, "do vídeo", true);
+    node.loop = boolean(j, "loop", prefix, false);
+    const std::string end = text(j, "end", prefix, "hold");
+    if (end == "hold") node.end = VideoEnd::Hold;
+    else if (end == "hide") node.end = VideoEnd::Hide;
+    else fail(prefix + "end", "tem de ser \"hold\" ou \"hide\"");
+    node.volume = number(j, "volume", prefix, 1, 0, 1);
+    node.fps = number(j, "fps", prefix, 25, 1, 240);
+    node.audio = sceneFile(j, "audio", prefix, "do áudio", false);
+  }
 
   node.text = text(j, "text", prefix, "");
   node.field = text(j, "field", prefix, "");
@@ -325,7 +343,7 @@ std::string serializeScene(const Scene& scene) {
   ordered_json nodes = ordered_json::array();
   for (const Node& n : scene.nodes) {
     ordered_json j = {{"id", n.id}};
-    j["kind"] = n.kind == NodeKind::Rect ? "rect" : n.kind == NodeKind::Image ? "image" : n.kind == NodeKind::Ellipse ? "ellipse" : "text";
+    j["kind"] = n.kind == NodeKind::Rect ? "rect" : n.kind == NodeKind::Image ? "image" : n.kind == NodeKind::Ellipse ? "ellipse" : n.kind == NodeKind::Video ? "video" : "text";
     if (!n.name.empty()) j["name"] = n.name;
     if (!n.visible) j["visible"] = false;
     j["x"] = n.x;
@@ -343,6 +361,14 @@ std::string serializeScene(const Scene& scene) {
         break;
       case NodeKind::Image:
         j["file"] = n.file;
+        break;
+      case NodeKind::Video:
+        j["file"] = n.file;
+        if (n.loop) j["loop"] = true;
+        if (n.end == VideoEnd::Hide) j["end"] = "hide";
+        if (n.volume != 1) j["volume"] = n.volume;
+        if (n.fps != 25) j["fps"] = n.fps;
+        if (!n.audio.empty()) j["audio"] = n.audio;
         break;
       case NodeKind::Text:
         j["text"] = n.text;

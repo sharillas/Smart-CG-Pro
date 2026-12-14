@@ -90,3 +90,37 @@ TEST_CASE("o que o editor acrescenta também é validado") {
     FAIL("devia ter sido recusada");
   } catch (const SceneError& e) { CHECK(std::string(e.what()).find("clipLeft") != std::string::npos); }
 }
+
+TEST_CASE("o elemento video: ficheiro, loop, fim, volume, cadência e áudio") {
+  const Scene s = parseScene(sceneWithNodes(R"({"id":"v","kind":"video","file":"assets/stinger.mov","x":0,"y":0,"width":1920,"height":1080,
+      "loop":true,"end":"hide","volume":0.5,"fps":50,"audio":"assets/som.wav"},
+      {"id":"w","kind":"video","file":"assets/seq/"})"));
+  REQUIRE(s.nodes.size() == 2);
+  const Node& v = s.nodes[0];
+  CHECK(v.kind == NodeKind::Video); CHECK(v.file == "assets/stinger.mov"); CHECK(v.loop); CHECK(v.end == VideoEnd::Hide);
+  CHECK(v.volume == 0.5); CHECK(v.fps == 50); CHECK(v.audio == "assets/som.wav");
+  const Node& w = s.nodes[1];  // por omissão: sem loop, fica no último frame, volume 1, 25 fps, sem áudio indicado
+  CHECK_FALSE(w.loop); CHECK(w.end == VideoEnd::Hold); CHECK(w.volume == 1); CHECK(w.fps == 25); CHECK(w.audio.empty());
+
+  const Scene again = parseScene(serializeScene(s));  // ida e volta
+  REQUIRE(again.nodes.size() == 2);
+  CHECK(again.nodes[0].kind == NodeKind::Video); CHECK(again.nodes[0].loop); CHECK(again.nodes[0].end == VideoEnd::Hide);
+  CHECK(again.nodes[0].volume == 0.5); CHECK(again.nodes[0].fps == 50); CHECK(again.nodes[0].audio == "assets/som.wav");
+  CHECK(again.nodes[1].file == "assets/seq/"); CHECK(again.nodes[1].end == VideoEnd::Hold);
+}
+
+TEST_CASE("o elemento video também é validado") {
+  const auto error = [](const std::string& node) -> std::string {
+    try { parseScene(sceneWithNodes(node)); } catch (const SceneError& e) { return e.what(); }
+    return "";
+  };
+  CHECK(error(R"({"id":"v","kind":"video"})").find("file") != std::string::npos);                                       // falta o ficheiro
+  CHECK(error(R"({"id":"v","kind":"video","file":"../fora.mov"})").find("file") != std::string::npos);                  // não sai da pasta
+  CHECK(error(R"({"id":"v","kind":"video","file":"a.mov","end":"parar"})").find("hold") != std::string::npos);         // diz o que existe
+  CHECK(error(R"({"id":"v","kind":"video","file":"a.mov","volume":2})").find("volume") != std::string::npos);
+  CHECK(error(R"({"id":"v","kind":"video","file":"a.mov","fps":0})").find("fps") != std::string::npos);
+  CHECK(error(R"({"id":"v","kind":"video","file":"a.mov","fps":500})").find("fps") != std::string::npos);
+  CHECK(error(R"({"id":"v","kind":"video","file":"a.mov","loop":"sim"})").find("loop") != std::string::npos);
+  CHECK(error(R"({"id":"v","kind":"video","file":"a.mov","audio":"C:/som.wav"})").find("audio") != std::string::npos);
+  CHECK(error(R"({"id":"v","kind":"video","file":"a.mov"})").empty());
+}

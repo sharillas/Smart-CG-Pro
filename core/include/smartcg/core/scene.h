@@ -22,7 +22,9 @@ struct Color {
 // "#RRGGBB" ou "#RRGGBBAA"; lança SceneError.
 Color parseColor(std::string_view hex);
 
-enum class NodeKind { Rect, Image, Text, Ellipse };
+enum class NodeKind { Rect, Image, Text, Ellipse, Video };
+// O que um vídeo sem loop faz ao chegar ao fim: fica no último frame ou desaparece.
+enum class VideoEnd { Hold, Hide };
 enum class TextAlign { Left, Center, Right };
 
 struct Node {
@@ -38,6 +40,13 @@ struct Node {
 
   // Image: caminho relativo à pasta da cena
   std::string file;
+
+  // Video: `file` é um .mov HAP, uma pasta de imagens ou um ficheiro de uma sequência (caminho relativo à pasta da cena)
+  bool loop = false;
+  VideoEnd end = VideoEnd::Hold;
+  double volume = 1;  // 0 a 1
+  double fps = 25;    // só conta nas sequências de imagens; um .mov traz a sua cadência
+  std::string audio;  // o WAV do vídeo, relativo à pasta da cena; vazio: procura-se <vídeo>.wav ao lado
 
   // Text
   std::string text, field, fontFamily = "Arial";
