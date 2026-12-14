@@ -7,12 +7,15 @@ add_library(smartcg_core STATIC
   src/data.cpp
   src/easing.cpp
   src/fields.cpp
+  src/hap.cpp
   src/http.cpp
   src/journal.cpp
   src/layers.cpp
   src/links.cpp
   src/osc.cpp
+  src/media.cpp
   src/monitor_frame.cpp
+  src/mov.cpp
   src/playout_shadow.cpp
   src/pose.cpp
   src/preset_library.cpp
@@ -24,10 +27,13 @@ add_library(smartcg_core STATIC
   src/rundown_desk.cpp
   src/scene_json.cpp
   src/scene_store.cpp
+  src/snappy.cpp
+  src/tga.cpp
   src/track.cpp
   src/tsl.cpp
   src/version.cpp
   src/video_format.cpp
+  src/video_source.cpp
 )
 target_include_directories(smartcg_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -43,6 +49,7 @@ target_include_directories(smartcg_test_support INTERFACE ${CMAKE_CURRENT_SOURCE
 target_sources(smartcg_test_support INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/tests/alloc_counter.cpp)
 target_compile_definitions(smartcg_test_support INTERFACE EXEMPLOS_DIR="${CMAKE_SOURCE_DIR}/exemplos")
 target_compile_definitions(smartcg_test_support INTERFACE BIBLIOTECA_DIR="${CMAKE_SOURCE_DIR}/biblioteca")
+target_compile_definitions(smartcg_test_support INTERFACE TESTDATA_DIR="${CMAKE_SOURCE_DIR}/core/tests/data")
 target_link_libraries(smartcg_test_support INTERFACE Threads::Threads)
 if(MSVC)
   target_compile_definitions(smartcg_test_support INTERFACE _CRT_SECURE_NO_WARNINGS)
@@ -52,6 +59,7 @@ add_executable(smartcg_core_tests
   tests/main.cpp
   tests/command_line_test.cpp
   tests/fields_test.cpp
+  tests/hap_test.cpp
   tests/commands_test.cpp
   tests/data_test.cpp
   tests/http_test.cpp
@@ -74,9 +82,12 @@ add_executable(smartcg_core_tests
   tests/stall_detector_test.cpp
   tests/scene_json_test.cpp
   tests/scene_store_test.cpp
+  tests/snappy_test.cpp
+  tests/tga_test.cpp
   tests/track_test.cpp
   tests/version_test.cpp
   tests/video_format_test.cpp
+  tests/video_source_test.cpp
 )
 target_link_libraries(smartcg_core_tests PRIVATE smartcg_core smartcg_test_support)
 add_test(NAME core COMMAND smartcg_core_tests)
