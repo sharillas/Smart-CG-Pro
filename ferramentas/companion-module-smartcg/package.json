@@ -1,6 +1,6 @@
 {
   "name": "companion-module-smartcg",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Módulo do Bitfocus Companion para o Smart CG Pro",
   "main": "src/main.js",
   "type": "module",

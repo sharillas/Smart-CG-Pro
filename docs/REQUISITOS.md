@@ -68,7 +68,7 @@ O que isto implica:
 | Várias camadas em simultâneo (mosca, ticker, oráculo, stinger) | Sim | 20 camadas |
 | Update/Replace inteligente (back-to-back) | Não | Hoje o update troca o texto sem animação |
 
-**No Smart CG Pro nativo (versão 0.8.0)**: a composição é na placa gráfica,
+**No Smart CG Pro nativo (versão 0.9.0)**: a composição é na placa gráfica,
 com 20 camadas; o texto tem anti-aliasing e kerning do DirectWrite, e
 aperta-se para caber numa largura máxima (auto-squeeze, sem quebra de linha).
 Sombras, contornos e máscaras ainda não existem; o vídeo com alfa (HAP e sequências PNG, TGA e TIFF; ProRes e DNxHR importam-se para HAP) está feito, sem áudio: ver [`VIDEO.md`](VIDEO.md).
@@ -81,7 +81,7 @@ Sombras, contornos e máscaras ainda não existem; o vídeo com alfa (HAP e sequ
 | RossTalk, GPI, Tally | Parte | RossTalk (`GPI` e `CC`) e tally TSL UMD 3.1 por rede (fase 6). Falta a leitura de contactos GPI físicos, que precisa de hardware |
 | OSC | Sim | Embutido, com endereços `/smartcg/…` e ligações do operador (fase 6) |
 | WebSocket / REST API (Companion, Stream Deck) | Sim | REST e WebSocket com o estado em tempo real, e módulo do Companion próprio (fase 6) |
-| MOS (ENPS, iNEWS, Octopus) | Não | Gateway MOS |
+| MOS (ENPS, iNEWS, Octopus) | Sim | Feito na fase 9 (0.9.0), por validar num NCS real: ver [`MOS.md`](MOS.md) |
 
 **No Smart CG Pro nativo (versão 0.6.0)**: OSC, RossTalk e tally comandam o
 alinhamento ([`LIGACOES.md`](LIGACOES.md)); ficheiros e endereços preenchem os
@@ -95,14 +95,14 @@ e o módulo do Companion está em `ferramentas/companion-module-smartcg/`.
 | Rundown com atalhos (F1–F12, Espaço, Esc), pesquisa e edição rápida de campos | Parte | Há rundown, Espaço, Esc, setas e edição de campos; faltam F1–F12 e pesquisa |
 | Antevisão e Programa lado a lado | Parte | O controlador tem uma pré-visualização pequena do item; falta o Programa ao lado. É o design 3 escolhido |
 | Margens Title Safe / Action Safe e fundo em xadrez | Parte | O xadrez existe no editor; as margens não |
-| Antevisão sobre um sinal de vídeo de entrada (SDI) | Não | Precisa de entrada na placa |
+| Antevisão sobre um sinal de vídeo de entrada (SDI) | Sim | Feito na fase 9 (0.9.0), por validar na placa: fundo dos monitores do Studio |
 | Áudio PCM embebido no SDI (stingers) | Não | Vem com a saída SDI |
 
 **No Smart CG Pro nativo (versão 0.6.0)** as três primeiras linhas estão feitas:
 alinhamento com Espaço, Esc e F1 a F12, pesquisa e edição rápida dos campos;
 Antevisão e Programa lado a lado; margens de segurança da EBU R 95 e fundo em
-xadrez. A antevisão sobre uma entrada SDI e o áudio embebido ficam para as
-fases 9 e 7.
+xadrez. A antevisão sobre uma entrada SDI veio na fase 9 (por validar na
+placa); o áudio embebido continua por fazer.
 
 ## 5. Estabilidade, telemetria e fail-safe
 

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versão 0.8.0" src="https://img.shields.io/badge/vers%C3%A3o-0.8.0-3FC1F2">
+  <img alt="Versão 0.9.0" src="https://img.shields.io/badge/vers%C3%A3o-0.9.0-3FC1F2">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-3DA639">
   <img alt="Windows 10 e 11, 64 bits" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20(64%20bits)-0078D4">
   <img alt="Último commit" src="https://img.shields.io/github/last-commit/sharillas/Smart-CG-Pro?label=%C3%BAltimo%20commit&color=4A453F">
@@ -57,6 +57,7 @@ Cada saída mostra a cor (fill) ou o recorte (key) do mesmo programa, para o mis
 - **Guarda** que relança o motor se ele cair, com os grafismos de volta ao ar sem animação de entrada e o alinhamento na mesma posição.
 - **Instalador** com tudo o que o programa precisa.
 
+- **MOS e entrada SDI**: o motor fala MOS com um sistema de redação (ENPS, iNEWS…) e preenche alinhamentos sem pôr nada no ar; e uma entrada DeckLink serve de fundo ao Programa e à Antevisão nos monitores: ver [`docs/MOS.md`](docs/MOS.md).
 - **Cor por saída**: cada ecrã e cada placa SDI escolhe a norma (Rec. 709, Rec. 2020, HLG ou PQ) e a gama (completa ou legal), e o Studio tem forma de onda, parada RGB e vectorscópio do programa: ver [`docs/COR.md`](docs/COR.md).
 - **Vídeo nos oráculos**: stingers, fundos animados e sequências com alfa, em HAP ou em sequências PNG, TGA e TIFF; o ProRes e outros formatos convertem-se uma vez ao importar: ver [`docs/VIDEO.md`](docs/VIDEO.md).
 - **Do Illustrator**: um script exporta o documento aberto para uma cena, com as camadas em SVG e as camadas `#nome` em campos de texto: ver [`docs/ILLUSTRATOR.md`](docs/ILLUSTRATOR.md).
@@ -173,7 +174,7 @@ A API só escuta em `127.0.0.1`.
 
 ## Instalar
 
-O instalador (`SmartCGPro-0.8.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
+O instalador (`SmartCGPro-0.9.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
 
 Precisa do Windows 10 (22H2) ou 11, de 64 bits, e de uma placa gráfica com Direct3D 11.
 
@@ -226,9 +227,9 @@ ctest --test-dir build-core
 | 6 | Fontes de dados, Companion, OSC, RossTalk e tally | Feito (0.6.0); o módulo do Companion por validar num Companion real |
 | 7 | Vídeo para oráculos animados (HAP, sequências de imagens, importação de ProRes e outros); o áudio fica para depois | Feito e validado na placa DeckLink (0.7.0) |
 | 8 | Cor e UHD: norma de cor (Rec. 709, Rec. 2020, HLG, PQ) e gama legal por saída, formatos 2160p, osciloscópios | Feito (0.8.0); o HDR e o UHD por validar com uma placa que os faça |
-| 9 | Integrações: MOS, antevisão sobre uma entrada SDI, Bluefish | |
+| 9 | Integrações: MOS e antevisão sobre uma entrada SDI (o Bluefish fica adiado) | Feito (0.9.0); o MOS por validar num NCS real e a entrada SDI por validar na placa |
 
-O desenho está em [`docs/DESENHO-MOTOR-NATIVO.md`](docs/DESENHO-MOTOR-NATIVO.md) e, para a saída SDI, em [`docs/DESENHO-FASE-2-SDI-DECKLINK.md`](docs/DESENHO-FASE-2-SDI-DECKLINK.md). Os requisitos estão em [`docs/REQUISITOS.md`](docs/REQUISITOS.md). O que se decidiu pelo caminho, com as limitações conhecidas, está em [`docs/DECISOES-FASES-0-1.md`](docs/DECISOES-FASES-0-1.md), [`docs/DECISOES-FASE-2.md`](docs/DECISOES-FASE-2.md), [`docs/DECISOES-FASE-4.md`](docs/DECISOES-FASE-4.md) e [`docs/DECISOES-FASE-5.md`](docs/DECISOES-FASE-5.md). O desenho da janela de operação está em [`docs/DESENHO-FASE-4-OPERAR.md`](docs/DESENHO-FASE-4-OPERAR.md), e a lista para a ensaiar em [`docs/VALIDACAO-OPERAR.md`](docs/VALIDACAO-OPERAR.md). O do editor está em [`docs/DESENHO-FASE-5-EDITOR.md`](docs/DESENHO-FASE-5-EDITOR.md), com a lista em [`docs/VALIDACAO-EDITOR.md`](docs/VALIDACAO-EDITOR.md). As ligações de fora (OSC, RossTalk, tally) estão em [`docs/LIGACOES.md`](docs/LIGACOES.md), as fontes de dados em [`docs/FONTES.md`](docs/FONTES.md), o desenho da fase 6 em [`docs/DESENHO-FASE-6.md`](docs/DESENHO-FASE-6.md), com as decisões e os limites em [`docs/DECISOES-FASE-6.md`](docs/DECISOES-FASE-6.md), e o vídeo em [`docs/VIDEO.md`](docs/VIDEO.md), com as decisões da fase 7 em [`docs/DECISOES-FASE-7.md`](docs/DECISOES-FASE-7.md). A cor e o UHD estão em [`docs/COR.md`](docs/COR.md), com o desenho em [`docs/DESENHO-FASE-8.md`](docs/DESENHO-FASE-8.md) e as decisões em [`docs/DECISOES-FASE-8.md`](docs/DECISOES-FASE-8.md).
+O desenho está em [`docs/DESENHO-MOTOR-NATIVO.md`](docs/DESENHO-MOTOR-NATIVO.md) e, para a saída SDI, em [`docs/DESENHO-FASE-2-SDI-DECKLINK.md`](docs/DESENHO-FASE-2-SDI-DECKLINK.md). Os requisitos estão em [`docs/REQUISITOS.md`](docs/REQUISITOS.md). O que se decidiu pelo caminho, com as limitações conhecidas, está em [`docs/DECISOES-FASES-0-1.md`](docs/DECISOES-FASES-0-1.md), [`docs/DECISOES-FASE-2.md`](docs/DECISOES-FASE-2.md), [`docs/DECISOES-FASE-4.md`](docs/DECISOES-FASE-4.md) e [`docs/DECISOES-FASE-5.md`](docs/DECISOES-FASE-5.md). O desenho da janela de operação está em [`docs/DESENHO-FASE-4-OPERAR.md`](docs/DESENHO-FASE-4-OPERAR.md), e a lista para a ensaiar em [`docs/VALIDACAO-OPERAR.md`](docs/VALIDACAO-OPERAR.md). O do editor está em [`docs/DESENHO-FASE-5-EDITOR.md`](docs/DESENHO-FASE-5-EDITOR.md), com a lista em [`docs/VALIDACAO-EDITOR.md`](docs/VALIDACAO-EDITOR.md). As ligações de fora (OSC, RossTalk, tally) estão em [`docs/LIGACOES.md`](docs/LIGACOES.md), as fontes de dados em [`docs/FONTES.md`](docs/FONTES.md), o desenho da fase 6 em [`docs/DESENHO-FASE-6.md`](docs/DESENHO-FASE-6.md), com as decisões e os limites em [`docs/DECISOES-FASE-6.md`](docs/DECISOES-FASE-6.md), e o vídeo em [`docs/VIDEO.md`](docs/VIDEO.md), com as decisões da fase 7 em [`docs/DECISOES-FASE-7.md`](docs/DECISOES-FASE-7.md). A cor e o UHD estão em [`docs/COR.md`](docs/COR.md), com o desenho em [`docs/DESENHO-FASE-8.md`](docs/DESENHO-FASE-8.md) e as decisões em [`docs/DECISOES-FASE-8.md`](docs/DECISOES-FASE-8.md). O MOS e a entrada SDI estão em [`docs/MOS.md`](docs/MOS.md), com o desenho em [`docs/DESENHO-FASE-9.md`](docs/DESENHO-FASE-9.md) e as decisões em [`docs/DECISOES-FASE-9.md`](docs/DECISOES-FASE-9.md).
 
 ## Licença
 

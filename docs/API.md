@@ -47,7 +47,7 @@ Há 20 camadas. A 1 fica atrás e a 20 à frente. Cada camada tem um grafismo de
 ```json
 {
   "name": "Smart CG Pro",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "resolution": { "width": 1920, "height": 1080 },
   "maxLayers": 20,
   "fps": 50.0,
@@ -388,6 +388,41 @@ O estado das fontes de dados (ver [`FONTES.md`](FONTES.md)):
 `POST /api/data`: `{"command":"reload"}` volta a ler `fontes.json`; `{"command":"refresh"}` lê já todas as fontes e
 `{"command":"refresh","source":"placar"}` só essa (404 se não existir).
 
+### GET /api/mos e POST /api/mos
+
+O estado do dispositivo MOS (ver [`MOS.md`](MOS.md)):
+
+```json
+{
+  "enabled": true, "mosID": "smartcg.mos", "bind": "127.0.0.1", "project": "MOS",
+  "upper": { "port": 10541, "listening": true, "error": "" },
+  "lower": { "port": 10540, "listening": true, "error": "" },
+  "connections": 1, "received": 14, "rejected": 0,
+  "problems": [],
+  "alignments": [ { "roID": "R1", "slug": "Jornal das 20", "rundown": "jornal-das-20", "stories": 3, "items": 8 } ],
+  "events": [ { "time": "2026-12-15T20:00:00", "what": "roStoryAppend", "result": "ok" } ]
+}
+```
+
+`events` são as últimas 30 mensagens que fizeram alguma coisa, a mais recente primeiro; `result` é `ok` ou o motivo do erro. `POST /api/mos` com `{"command":"reload"}` volta a ler `mos.json`, fecha e reabre as portas e responde com o estado.
+
+### GET /api/input e POST /api/input
+
+A entrada SDI que serve de fundo ao Programa e à Antevisão **nos monitores** (nunca às saídas):
+
+```json
+{
+  "open": true, "name": "DeckLink Duo 2 (3)", "signal": true, "format": "1080i50", "frames": 4210,
+  "requested": { "device": 2, "id": 123456 },
+  "availability": "ok", "problem": "",
+  "devices": [ { "device": 1, "name": "DeckLink Duo 2 (1)", "id": 111 }, { "device": 2, "name": "DeckLink Duo 2 (3)", "id": 123456 } ]
+}
+```
+
+`availability` é `ok`, `driver-missing` (sem o controlador Desktop Video) ou `not-built` (compilação sem DeckLink). `requested` é a entrada pedida (gravada em `definicoes.json`), mesmo que não tenha aberto; `problem` diz porquê.
+
+`POST /api/input` com `{"input":{"device":2,"id":123456}}` abre essa entrada (`id` é o `persistentId`, que a segue se a placa mudar de sítio) e `{"input":null}` fecha-a e esquece-a. Responde com o estado (400 se o pedido está mal formado, 422 se a entrada não abre, com o motivo em `error`).
+
 ### GET /api/projects
 
 ```json
@@ -511,7 +546,7 @@ Sem corpo. O motor responde `{"ok":true}` e fecha com o código 0. A guarda não
 Em `ws://127.0.0.1:5701`. O motor envia o estado sempre que ele muda e, pelo menos, de 500 em 500 ms:
 
 ```json
-{ "event": "state", "name": "Smart CG Pro", "version": "0.8.0", "layers": [], "outputs": [] }
+{ "event": "state", "name": "Smart CG Pro", "version": "0.9.0", "layers": [], "outputs": [] }
 ```
 
 A mensagem tem os mesmos campos de `/api/state`, mais `event`. O motor não lê mensagens do cliente.
