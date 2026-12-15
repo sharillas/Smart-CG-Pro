@@ -146,6 +146,19 @@ void EngineClient::requestProgram(int width) {
         /*quiet=*/true);
 }
 
+void EngineClient::requestScope(const QString& mode, int width) {
+  if (scopePending_) return;
+  scopePending_ = true;
+  QNetworkReply* reply = send(QStringLiteral("/api/scope.png?mode=%1&width=%2").arg(mode).arg(width), nullptr);
+  connect(reply, &QNetworkReply::finished, this, [this] { scopePending_ = false; });
+  watch(reply,
+        [this](const QByteArray& body) {
+          const QImage image = QImage::fromData(body, "PNG");
+          if (!image.isNull()) Q_EMIT scopeReceived(image);
+        },
+        /*quiet=*/true);
+}
+
 void EngineClient::requestRundown() {
   watch(send(QStringLiteral("/api/rundown"), nullptr), [this](const QByteArray& body) { acceptRundown(QJsonDocument::fromJson(body).object()); });
 }

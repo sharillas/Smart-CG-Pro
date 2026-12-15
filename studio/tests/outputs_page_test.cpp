@@ -58,6 +58,15 @@ class OutputsPageTest : public QObject {
   void aplicarMandaEcrasEPlacaNoMesmoPedido();
   void aSaidaSdiPedidaQueNaoAbriuFicaEscolhidaEDizPorque();
   void semListaDePlacasAplicarNaoFechaASaidaSdiAtiva();
+  void normaDeCorENormalPorOmissao();
+  void sdiEnviaNormaEGamaSoQuandoMudam();
+  void hdrNaPlacaAvisaDos8Bits();
+  void asSaidasPedidasTrazemANormaEAGama();
+  void ecraComKeyNaoTemNormaDeCor();
+  void ecraEnviaNormaEGamaQuandoMudam();
+  void oEstadoAcertaANormaDoEcraAtivo();
+  void osciloscopioPedeAoMotorEMostraAImagem();
+  void osciloscopioDesligadoNaoPede();
 };
 
 void OutputsPageTest::asPecasExistem() {
@@ -211,6 +220,141 @@ void OutputsPageTest::semListaDePlacasAplicarNaoFechaASaidaSdiAtiva() {
   QCOMPARE(kept["sdi"].toInt(), 1); QCOMPARE(kept["id"].toInteger(), 1001); QCOMPARE(kept["keyer"].toString(), QStringLiteral("internal")); QCOMPARE(kept["queue"].toInt(), 5);
   rig.page.showSdi(json(kOneCard));                                     // quando a lista chega, a secção fica com a placa certa
   QCOMPARE(rig.combo("sdiDevice")->currentIndex(), 1); QCOMPARE(rig.queue()->value(), 5);
+}
+
+void OutputsPageTest::normaDeCorENormalPorOmissao() {
+  Rig rig; rig.page.showSdi(json(kOneCard));
+  QCOMPARE(rig.combo("sdiColor")->count(), 4); QCOMPARE(rig.combo("sdiRange")->count(), 2);
+  QVERIFY(!rig.combo("sdiColor")->isEnabled());                         // sem placa escolhida não há o que escolher
+  rig.combo("sdiDevice")->setCurrentIndex(1);
+  QVERIFY(rig.combo("sdiColor")->isEnabled()); QVERIFY(rig.combo("sdiRange")->isEnabled());
+  QCOMPARE(rig.combo("sdiColor")->currentData().toString(), QStringLiteral("rec709"));
+  QCOMPARE(rig.combo("sdiRange")->currentData().toString(), QStringLiteral("full"));
+}
+
+void OutputsPageTest::sdiEnviaNormaEGamaSoQuandoMudam() {
+  Rig rig; rig.page.showSdi(json(kOneCard));
+  rig.combo("sdiDevice")->setCurrentIndex(1);
+  QVERIFY(!rig.sdiOutput().contains(QStringLiteral("color"))); QVERIFY(!rig.sdiOutput().contains(QStringLiteral("range")));
+  rig.choose("sdiColor", QStringLiteral("rec2020")); rig.choose("sdiRange", QStringLiteral("legal"));
+  QCOMPARE(rig.sdiOutput()["color"].toString(), QStringLiteral("rec2020")); QCOMPARE(rig.sdiOutput()["range"].toString(), QStringLiteral("legal"));
+  rig.choose("sdiColor", QStringLiteral("rec709"));
+  QVERIFY(!rig.sdiOutput().contains(QStringLiteral("color")));
+  QCOMPARE(rig.sdiOutput()["range"].toString(), QStringLiteral("legal"));
+}
+
+void OutputsPageTest::hdrNaPlacaAvisaDos8Bits() {
+  Rig rig; rig.page.showSdi(json(kOneCard));
+  rig.combo("sdiDevice")->setCurrentIndex(1);
+  QVERIFY(rig.label("sdiColorNote")->isHidden());
+  rig.choose("sdiColor", QStringLiteral("pq"));
+  QVERIFY(!rig.label("sdiColorNote")->isHidden());
+  QVERIFY(rig.label("sdiColorNote")->text().contains(QStringLiteral("8 bits")));
+  QVERIFY(rig.label("sdiColorNote")->text().contains(QStringLiteral("PQ")));
+  rig.choose("sdiColor", QStringLiteral("hlg"));
+  QVERIFY(rig.label("sdiColorNote")->text().contains(QStringLiteral("HLG")));
+  rig.choose("sdiColor", QStringLiteral("rec2020"));                   // Rec. 2020 é só uma gama de cores mais larga: sem aviso
+  QVERIFY(rig.label("sdiColorNote")->isHidden());
+}
+
+void OutputsPageTest::asSaidasPedidasTrazemANormaEAGama() {
+  Rig rig; rig.page.showSdi(json(kOneCard));
+  rig.page.showApplied(QJsonDocument::fromJson(R"([{"sdi":1,"id":1001,"format":"1080p50","keyer":"external","alpha":"premultiplied","queue":3,"color":"hlg","range":"legal"}])").array());
+  QCOMPARE(rig.combo("sdiColor")->currentData().toString(), QStringLiteral("hlg"));
+  QCOMPARE(rig.combo("sdiRange")->currentData().toString(), QStringLiteral("legal"));
+  // Uma saída gravada sem estes campos volta ao normal, e não fica com o que estava antes.
+  rig.page.showApplied(QJsonDocument::fromJson(R"([{"sdi":1,"id":1001,"format":"1080p50","keyer":"external","alpha":"premultiplied","queue":3}])").array());
+  QCOMPARE(rig.combo("sdiColor")->currentData().toString(), QStringLiteral("rec709"));
+  QCOMPARE(rig.combo("sdiRange")->currentData().toString(), QStringLiteral("full"));
+}
+
+namespace {
+struct DisplayBoxes {
+  QComboBox *signal = nullptr, *color = nullptr, *range = nullptr;
+};
+DisplayBoxes displayBoxes(QWidget* page, int display) {
+  DisplayBoxes found;
+  for (QComboBox* box : page->findChildren<QComboBox*>()) {
+    if (box->accessibleName() == QStringLiteral("Sinal do ecrã %1").arg(display)) found.signal = box;
+    if (box->accessibleName() == QStringLiteral("Norma de cor do ecrã %1").arg(display)) found.color = box;
+    if (box->accessibleName() == QStringLiteral("Gama do ecrã %1").arg(display)) found.range = box;
+  }
+  return found;
+}
+}  // namespace
+
+void OutputsPageTest::ecraComKeyNaoTemNormaDeCor() {
+  Rig rig;
+  QTRY_VERIFY_WITH_TIMEOUT(rig.client.connected(), 3000);
+  QTRY_VERIFY_WITH_TIMEOUT(displayBoxes(&rig.page, 1).signal != nullptr, 3000);
+  const DisplayBoxes boxes = displayBoxes(&rig.page, 1);
+  QVERIFY(boxes.color && boxes.range);
+  QVERIFY(!boxes.color->isEnabled()); QVERIFY(!boxes.range->isEnabled());   // "Nada": nada a converter
+  boxes.signal->setCurrentIndex(boxes.signal->findData(QStringLiteral("fill")));
+  QVERIFY(boxes.color->isEnabled()); QVERIFY(boxes.range->isEnabled());
+  boxes.signal->setCurrentIndex(boxes.signal->findData(QStringLiteral("key")));
+  QVERIFY(!boxes.color->isEnabled()); QVERIFY(boxes.range->isEnabled());    // o key só leva gama, nunca norma de cor
+}
+
+void OutputsPageTest::ecraEnviaNormaEGamaQuandoMudam() {
+  Rig rig;
+  QTRY_VERIFY_WITH_TIMEOUT(rig.client.connected(), 3000);
+  QTRY_VERIFY_WITH_TIMEOUT(displayBoxes(&rig.page, 1).signal != nullptr, 3000);
+  DisplayBoxes boxes = displayBoxes(&rig.page, 1);
+  boxes.signal->setCurrentIndex(boxes.signal->findData(QStringLiteral("fill")));
+  QJsonArray outputs = rig.page.selectedOutputs();
+  QCOMPARE(outputs.size(), 1);
+  QVERIFY(!outputs[0].toObject().contains(QStringLiteral("color"))); QVERIFY(!outputs[0].toObject().contains(QStringLiteral("range")));
+  boxes.color->setCurrentIndex(boxes.color->findData(QStringLiteral("pq")));
+  boxes.range->setCurrentIndex(boxes.range->findData(QStringLiteral("legal")));
+  outputs = rig.page.selectedOutputs();
+  QCOMPARE(outputs[0].toObject()["display"].toInt(), 1); QCOMPARE(outputs[0].toObject()["content"].toString(), QStringLiteral("fill"));
+  QCOMPARE(outputs[0].toObject()["color"].toString(), QStringLiteral("pq")); QCOMPARE(outputs[0].toObject()["range"].toString(), QStringLiteral("legal"));
+  boxes.signal->setCurrentIndex(boxes.signal->findData(QStringLiteral("key")));   // no key a norma não segue, mesmo escolhida
+  outputs = rig.page.selectedOutputs();
+  QVERIFY(!outputs[0].toObject().contains(QStringLiteral("color"))); QCOMPARE(outputs[0].toObject()["range"].toString(), QStringLiteral("legal"));
+}
+
+void OutputsPageTest::oEstadoAcertaANormaDoEcraAtivo() {
+  Rig rig;
+  QTRY_VERIFY_WITH_TIMEOUT(rig.client.connected(), 3000);
+  QTRY_VERIFY_WITH_TIMEOUT(displayBoxes(&rig.page, 1).signal != nullptr, 3000);
+  rig.page.showActive(json(R"({"outputs":[{"kind":"display","device":0,"format":"","status":"ok","reference":"","late":0,"dropped":0,"content":"fill","name":"Ecrã 1","display":1,"color":"rec2020","range":"legal"}]})"));
+  DisplayBoxes boxes = displayBoxes(&rig.page, 1);
+  QCOMPARE(boxes.signal->currentData().toString(), QStringLiteral("fill"));
+  QCOMPARE(boxes.color->currentData().toString(), QStringLiteral("rec2020")); QCOMPARE(boxes.range->currentData().toString(), QStringLiteral("legal"));
+  // O que o operador já mexeu não é desfeito pelo estado seguinte.
+  boxes.color->setCurrentIndex(boxes.color->findData(QStringLiteral("hlg")));
+  QMetaObject::invokeMethod(boxes.color, "activated", Q_ARG(int, boxes.color->currentIndex()));
+  rig.page.showActive(json(R"({"outputs":[{"kind":"display","device":0,"format":"","status":"ok","reference":"","late":0,"dropped":0,"content":"fill","name":"Ecrã 1","display":1,"color":"rec2020","range":"legal"}]})"));
+  QCOMPARE(boxes.color->currentData().toString(), QStringLiteral("hlg"));
+}
+
+void OutputsPageTest::osciloscopioPedeAoMotorEMostraAImagem() {
+  Rig rig;
+  QTRY_VERIFY_WITH_TIMEOUT(rig.client.connected(), 3000);
+  QCOMPARE(rig.combo("scopeMode")->count(), 4);
+  QCOMPARE(rig.combo("scopeMode")->currentData().toString(), QStringLiteral("waveform"));
+  rig.page.refreshScope();
+  QTRY_VERIFY_WITH_TIMEOUT(!rig.fake.scopeQueries().isEmpty(), 3000);
+  QVERIFY(rig.fake.scopeQueries().last().contains(QStringLiteral("mode=waveform")));
+  QVERIFY(rig.fake.scopeQueries().last().contains(QStringLiteral("width=640")));
+  QLabel* view = rig.label("scopeView");
+  QTRY_VERIFY_WITH_TIMEOUT(!view->pixmap(Qt::ReturnByValue).isNull(), 3000);
+  rig.choose("scopeMode", QStringLiteral("vector"));                    // trocar de modo pede logo o novo
+  QTRY_VERIFY_WITH_TIMEOUT(rig.fake.scopeQueries().last().contains(QStringLiteral("mode=vector")), 3000);
+  QVERIFY(rig.fake.scopeQueries().last().contains(QStringLiteral("width=360")));
+}
+
+void OutputsPageTest::osciloscopioDesligadoNaoPede() {
+  Rig rig;
+  QTRY_VERIFY_WITH_TIMEOUT(rig.client.connected(), 3000);
+  rig.combo("scopeMode")->setCurrentIndex(3);                 // "Desligado"
+  const int before = rig.fake.scopeQueries().size();
+  rig.page.refreshScope(); QTest::qWait(300);
+  QCOMPARE(rig.fake.scopeQueries().size(), before);
+  QCOMPARE(rig.label("scopeView")->text(), QStringLiteral("Desligado."));
+  QVERIFY(rig.label("scopeView")->pixmap(Qt::ReturnByValue).isNull());
 }
 
 QTEST_MAIN(OutputsPageTest)

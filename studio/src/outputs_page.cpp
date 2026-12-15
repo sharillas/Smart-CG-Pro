@@ -1,9 +1,44 @@
 #include "outputs_page.h"
 
 #include <QHBoxLayout>
+#include <QHideEvent>
 #include <QJsonObject>
+#include <QPixmap>
+#include <QShowEvent>
 
 #include "widgets.h"
+
+namespace {
+
+QComboBox* makeColorBox() {
+  auto* box = new QComboBox;
+  box->addItem(QStringLiteral("Rec. 709"), QStringLiteral("rec709"));
+  box->addItem(QStringLiteral("Rec. 2020"), QStringLiteral("rec2020"));
+  box->addItem(QStringLiteral("HLG (HDR)"), QStringLiteral("hlg"));
+  box->addItem(QStringLiteral("PQ (HDR)"), QStringLiteral("pq"));
+  box->setToolTip(QStringLiteral("A norma de cor do sinal. O conteúdo é sempre feito em Rec. 709; as outras normas são conversões na saída."));
+  return box;
+}
+
+QComboBox* makeRangeBox() {
+  auto* box = new QComboBox;
+  box->addItem(QStringLiteral("Gama completa (0–255)"), QStringLiteral("full"));
+  box->addItem(QStringLiteral("Gama legal (16–235)"), QStringLiteral("legal"));
+  box->setToolTip(QStringLiteral("Gama legal é o que a maioria dos misturadores e monitores de broadcast espera por SDI."));
+  return box;
+}
+
+void selectData(QComboBox* box, const QString& data) {
+  if (!data.isEmpty()) box->setCurrentIndex(qMax(0, box->findData(data)));
+}
+
+// Só vai no pedido o que sai do normal: o motor também só grava isso.
+void addColor(QJsonObject& entry, const QComboBox* color, const QComboBox* range) {
+  if (color->isEnabled() && color->currentData().toString() != QLatin1String("rec709")) entry.insert(QStringLiteral("color"), color->currentData().toString());
+  if (range->isEnabled() && range->currentData().toString() != QLatin1String("full")) entry.insert(QStringLiteral("range"), range->currentData().toString());
+}
+
+}  // namespace
 
 OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent), client_(client) {
   auto* root = new QVBoxLayout(this);
@@ -67,6 +102,10 @@ OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent
   sdiAlpha_->setObjectName(QStringLiteral("sdiAlpha"));
   sdiAlpha_->addItem(QStringLiteral("Pre-multiplied"), QStringLiteral("premultiplied"));
   sdiAlpha_->addItem(QStringLiteral("Straight"), QStringLiteral("straight"));
+  sdiColor_ = makeColorBox();
+  sdiColor_->setObjectName(QStringLiteral("sdiColor"));
+  sdiRange_ = makeRangeBox();
+  sdiRange_->setObjectName(QStringLiteral("sdiRange"));
   sdiQueue_ = new QSpinBox;
   sdiQueue_->setObjectName(QStringLiteral("sdiQueue"));
   sdiQueue_->setRange(2, 6);
@@ -84,6 +123,16 @@ OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent
   field(sdiRow2, QStringLiteral("Alfa"), sdiAlpha_, 1);
   field(sdiRow2, QStringLiteral("Fila"), sdiQueue_, 1);
   sdiLayout->addLayout(sdiRow2);
+  auto* sdiRow3 = new QHBoxLayout;
+  sdiRow3->setSpacing(12);
+  field(sdiRow3, QStringLiteral("Norma de cor"), sdiColor_, 2);
+  field(sdiRow3, QStringLiteral("Gama do sinal"), sdiRange_, 2);
+  sdiLayout->addLayout(sdiRow3);
+  sdiColorNote_ = ui::label(QString(), "muted");
+  sdiColorNote_->setObjectName(QStringLiteral("sdiColorNote"));
+  sdiColorNote_->setWordWrap(true);
+  sdiLayout->addWidget(sdiColorNote_);
+  sdiColorNote_->setVisible(false);   // só depois de entrar na secção: antes disso ainda não tem pai
   sdiNotice_ = ui::label(QStringLiteral("À espera do motor para saber que placas há."), "muted");
   sdiNotice_->setObjectName(QStringLiteral("sdiNotice"));
   sdiNotice_->setWordWrap(true);
@@ -94,8 +143,39 @@ OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent
   sdiLayout->addWidget(sdiStatus_);
   root->addWidget(sdiPanel);
   for (QWidget* control : {static_cast<QWidget*>(sdiDevice_), static_cast<QWidget*>(sdiFormat_), static_cast<QWidget*>(sdiKeyer_),
-                           static_cast<QWidget*>(sdiAlpha_), static_cast<QWidget*>(sdiQueue_)})
+                           static_cast<QWidget*>(sdiAlpha_), static_cast<QWidget*>(sdiQueue_),
+                           static_cast<QWidget*>(sdiColor_), static_cast<QWidget*>(sdiRange_)})
     control->setEnabled(false);
+
+  // Osciloscópios do programa
+  auto* scopePanel = ui::panel();
+  auto* scopeLayout = new QVBoxLayout(scopePanel);
+  scopeLayout->setContentsMargins(20, 18, 20, 18);
+  scopeLayout->setSpacing(10);
+  auto* scopeHeader = new QHBoxLayout;
+  scopeHeader->addWidget(ui::label(QStringLiteral("Osciloscópios"), "title"));
+  scopeHeader->addStretch();
+  scopeMode_ = new QComboBox;
+  scopeMode_->setObjectName(QStringLiteral("scopeMode"));
+  scopeMode_->setAccessibleName(QStringLiteral("Osciloscópio"));
+  scopeMode_->addItem(QStringLiteral("Forma de onda"), QStringLiteral("waveform"));
+  scopeMode_->addItem(QStringLiteral("Parada RGB"), QStringLiteral("parade"));
+  scopeMode_->addItem(QStringLiteral("Vectorscópio"), QStringLiteral("vector"));
+  scopeMode_->addItem(QStringLiteral("Desligado"), QString());
+  scopeHeader->addWidget(scopeMode_);
+  scopeLayout->addLayout(scopeHeader);
+  auto* scopeHelp = ui::label(QStringLiteral("Medem o programa tal como está a sair, sem a norma de cor nem a gama das saídas. Servem para ver se os brancos e os pretos "
+                                             "estão onde devem e se a cor está certa."),
+                              "muted");
+  scopeHelp->setWordWrap(true);
+  scopeLayout->addWidget(scopeHelp);
+  scopeView_ = new QLabel;
+  scopeView_->setObjectName(QStringLiteral("scopeView"));
+  scopeView_->setMinimumHeight(120);
+  scopeView_->setAlignment(Qt::AlignCenter);
+  scopeView_->setAccessibleName(QStringLiteral("Imagem do osciloscópio"));
+  scopeLayout->addWidget(scopeView_);
+  root->addWidget(scopePanel);
 
   auto* activePanel = ui::panel();
   auto* activeLayout = new QVBoxLayout(activePanel);
@@ -108,6 +188,21 @@ OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent
   root->addWidget(activePanel);
   root->addStretch();
 
+  scopeTimer_.setInterval(500);
+  connect(&scopeTimer_, &QTimer::timeout, this, [this] { refreshScope(); });
+  connect(client_, &EngineClient::scopeReceived, this, [this](const QImage& image) {
+    if (scopeMode_->currentData().toString().isEmpty()) return;  // chegou depois de o operador o desligar
+    scopeView_->setPixmap(QPixmap::fromImage(image));
+  });
+  connect(scopeMode_, &QComboBox::currentIndexChanged, this, [this] {
+    if (scopeMode_->currentData().toString().isEmpty()) {
+      scopeView_->clear();
+      scopeView_->setText(QStringLiteral("Desligado."));
+    } else {
+      scopeView_->clear();
+      refreshScope();
+    }
+  });
   connect(refresh, &QPushButton::clicked, client_, &EngineClient::requestDisplays);
   connect(applyButton_, &QPushButton::clicked, this, [this] { apply(); });
   connect(client_, &EngineClient::displaysReceived, this, [this](const QJsonArray& displays) { showDisplays(displays); });
@@ -135,12 +230,46 @@ OutputsPage::OutputsPage(EngineClient* client, QWidget* parent) : QWidget(parent
   // A secção SDI: escolher a placa refaz o resto; o que o operador mexe deixa de ser acertado pelo estado.
   connect(sdiDevice_, &QComboBox::currentIndexChanged, this, [this] { sdiDeviceChanged(); });
   connect(sdiKeyer_, &QComboBox::currentIndexChanged, this, [this] { sdiKeyerChanged(); });
-  for (QComboBox* box : {sdiDevice_, sdiFormat_, sdiKeyer_, sdiAlpha_}) connect(box, &QComboBox::activated, this, [this] { sdiTouched_ = true; });
+  for (QComboBox* box : {sdiDevice_, sdiFormat_, sdiKeyer_, sdiAlpha_, sdiColor_, sdiRange_}) connect(box, &QComboBox::activated, this, [this] { sdiTouched_ = true; });
+  connect(sdiColor_, &QComboBox::currentIndexChanged, this, [this] { sdiColorChanged(); });
   connect(sdiQueue_, &QSpinBox::editingFinished, this, [this] { sdiTouched_ = true; });
 
   applyButton_->setEnabled(client_->connected());
   showDisplays(QJsonArray());
   if (client_->connected()) askEngine();
+}
+
+void OutputsPage::showEvent(QShowEvent* event) {
+  QWidget::showEvent(event);
+  scopeTimer_.start();
+  refreshScope();
+}
+
+void OutputsPage::hideEvent(QHideEvent* event) {
+  QWidget::hideEvent(event);
+  scopeTimer_.stop();
+}
+
+void OutputsPage::refreshScope() {
+  const QString mode = scopeMode_->currentData().toString();
+  if (mode.isEmpty() || !client_->connected()) return;
+  client_->requestScope(mode, mode == QLatin1String("vector") ? 360 : 640);
+}
+
+void OutputsPage::sdiColorChanged() {
+  // O motor fala com a placa a 8 bits por canal: o HDR sai, mas com menos degraus do que um sinal HDR a sério tem.
+  const QString color = sdiColor_->currentData().toString();
+  const bool hdr = color == QLatin1String("pq") || color == QLatin1String("hlg");
+  sdiColorNote_->setText(QStringLiteral("HDR por SDI: o Smart CG Pro envia 8 bits por canal e não marca o sinal como HDR. Serve para misturadores e monitores "
+                                        "que já estejam ajustados a %1; o gradiente pode mostrar degraus.")
+                             .arg(color == QLatin1String("pq") ? QStringLiteral("PQ") : QStringLiteral("HLG")));
+  sdiColorNote_->setVisible(hdr);
+}
+
+void OutputsPage::rowContentChanged(QComboBox* content, QComboBox* color, QComboBox* range) {
+  const QString signal = content->currentData().toString();
+  color->setEnabled(signal == QLatin1String("fill") || signal == QLatin1String("fill-straight"));  // o key nunca leva norma de cor
+  range->setEnabled(!signal.isEmpty());
 }
 
 QJsonObject OutputsPage::sdiDevice() const {
@@ -155,6 +284,7 @@ void OutputsPage::showSdi(const QJsonObject& sdi) {
   const int device = sdiDevice_->currentData().toInt();
   const QString format = sdiFormat_->currentData().toString(), keyer = sdiKeyer_->currentData().toString(), alpha = sdiAlpha_->currentData().toString();
   const int queue = sdiQueue_->value();
+  const QString color = sdiColor_->currentData().toString(), range = sdiRange_->currentData().toString();
 
   sdiListed_ = true;
   sdiDevices_ = sdi.value(QStringLiteral("devices")).toArray();
@@ -177,7 +307,7 @@ void OutputsPage::showSdi(const QJsonObject& sdi) {
   }
   sdiDevice_->setEnabled(sdiUnavailable_.isEmpty());
   sdiDeviceChanged();
-  if (device > 0 && sdiDevice_->findData(device) > 0) selectSdi(device, format, keyer, alpha, queue);
+  if (device > 0 && sdiDevice_->findData(device) > 0) selectSdi(device, format, keyer, alpha, queue, color, range);
   else if (!sdiTouched_ && !appliedSdi_.isEmpty()) showApplied(QJsonArray{appliedSdi_});
 }
 
@@ -199,6 +329,8 @@ void OutputsPage::sdiDeviceChanged() {
   sdiFormat_->setEnabled(chosen);
   sdiKeyer_->setEnabled(chosen);
   sdiQueue_->setEnabled(chosen);
+  sdiColor_->setEnabled(chosen);
+  sdiRange_->setEnabled(chosen);
   sdiKeyerChanged();
 }
 
@@ -231,13 +363,15 @@ void OutputsPage::sdiKeyerChanged() {
   sdiNotice_->setText(cables);
 }
 
-void OutputsPage::selectSdi(int device, const QString& format, const QString& keyer, const QString& alpha, int queue) {
+void OutputsPage::selectSdi(int device, const QString& format, const QString& keyer, const QString& alpha, int queue, const QString& color, const QString& range) {
   sdiDevice_->setCurrentIndex(qMax(0, sdiDevice_->findData(device)));
   if (sdiDevice().isEmpty()) return;
   if (!format.isEmpty()) sdiFormat_->setCurrentIndex(qMax(0, sdiFormat_->findData(format)));
   if (!keyer.isEmpty()) sdiKeyer_->setCurrentIndex(qMax(0, sdiKeyer_->findData(keyer)));
   if (!alpha.isEmpty() && sdiAlpha_->isEnabled()) sdiAlpha_->setCurrentIndex(qMax(0, sdiAlpha_->findData(alpha)));
   if (queue >= sdiQueue_->minimum() && queue <= sdiQueue_->maximum()) sdiQueue_->setValue(queue);
+  selectData(sdiColor_, color);
+  selectData(sdiRange_, range);
 }
 
 void OutputsPage::showApplied(const QJsonArray& outputs) {
@@ -251,15 +385,17 @@ void OutputsPage::showApplied(const QJsonArray& outputs) {
   for (const auto& entry : sdiDevices_)
     if (id != 0 && entry.toObject().value(QStringLiteral("id")).toInteger() == id) device = entry.toObject().value(QStringLiteral("index")).toInt();
   selectSdi(device, appliedSdi_.value(QStringLiteral("format")).toString(), appliedSdi_.value(QStringLiteral("keyer")).toString(),
-            appliedSdi_.value(QStringLiteral("alpha")).toString(), appliedSdi_.value(QStringLiteral("queue")).toInt());
+            appliedSdi_.value(QStringLiteral("alpha")).toString(), appliedSdi_.value(QStringLiteral("queue")).toInt(),
+            appliedSdi_.value(QStringLiteral("color")).toString(QStringLiteral("rec709")), appliedSdi_.value(QStringLiteral("range")).toString(QStringLiteral("full")));
 }
 
 void OutputsPage::showDisplays(const QJsonArray& displays) {
   // Cada ecrã mostra o que está mesmo ativo no motor, a não ser que o operador já lhe tenha mexido:
   // assim, "Aplicar saídas" nunca fecha por engano uma saída que está no ar.
-  QMap<int, QString> chosen = active_;
+  QMap<int, Choice> chosen = active_;
   for (const Row& row : rows_)
-    if (touched_.contains(row.display)) chosen.insert(row.display, row.content->currentData().toString());
+    if (touched_.contains(row.display))
+      chosen.insert(row.display, {row.content->currentData().toString(), row.color->currentData().toString(), row.range->currentData().toString()});
   rows_.clear();
   ui::clearLayout(displaysLayout_);
 
@@ -291,13 +427,24 @@ void OutputsPage::showDisplays(const QJsonArray& displays) {
     content->addItem(QStringLiteral("Fill straight"), QStringLiteral("fill-straight"));
     content->addItem(QStringLiteral("Key"), QStringLiteral("key"));
     content->setMinimumWidth(170);
-    content->setCurrentIndex(qMax(0, content->findData(chosen.value(index))));
+    const Choice choice = chosen.value(index);
+    content->setCurrentIndex(qMax(0, content->findData(choice.content)));
     content->setAccessibleName(QStringLiteral("Sinal do ecrã %1").arg(index));
     caption->setBuddy(content);
-    connect(content, &QComboBox::activated, this, [this, index] { touched_.insert(index); });
+    auto* color = makeColorBox();
+    color->setAccessibleName(QStringLiteral("Norma de cor do ecrã %1").arg(index));
+    selectData(color, choice.color);
+    auto* range = makeRangeBox();
+    range->setAccessibleName(QStringLiteral("Gama do ecrã %1").arg(index));
+    selectData(range, choice.range);
+    rowContentChanged(content, color, range);
+    connect(content, &QComboBox::currentIndexChanged, this, [this, content, color, range] { rowContentChanged(content, color, range); });
+    for (QComboBox* box : {content, color, range}) connect(box, &QComboBox::activated, this, [this, index] { touched_.insert(index); });
     rowLayout->addWidget(content);
+    rowLayout->addWidget(color);
+    rowLayout->addWidget(range);
     displaysLayout_->addWidget(row);
-    rows_.append({index, content});
+    rows_.append({index, content, color, range});
   }
 }
 
@@ -309,7 +456,9 @@ void OutputsPage::showActive(const QJsonObject& state) {
     const QJsonObject output = entry.toObject();
     const bool lost = output.value(QStringLiteral("status")).toString() != QLatin1String("ok");
     const int display = output.value(QStringLiteral("display")).toInt();
-    if (display > 0 && !lost) active_.insert(display, output.value(QStringLiteral("content")).toString());
+    if (display > 0 && !lost)
+      active_.insert(display, {output.value(QStringLiteral("content")).toString(), output.value(QStringLiteral("color")).toString(QStringLiteral("rec709")),
+                               output.value(QStringLiteral("range")).toString(QStringLiteral("full"))});
     if (output.value(QStringLiteral("kind")).toString() == QLatin1String("sdi")) sdi = output;
     lines << QStringLiteral("%1 · %2%3").arg(output.value(QStringLiteral("name")).toString(), output.value(QStringLiteral("content")).toString(),
                                               lost ? QStringLiteral(" · PERDIDA: volte a aplicar as saídas") : QString());
@@ -322,8 +471,13 @@ void OutputsPage::showActive(const QJsonObject& state) {
     if (sdiProblem.isEmpty() && problem.contains(QLatin1String("SDI"), Qt::CaseInsensitive)) sdiProblem = problem;
   }
   activeText_->setText(lines.isEmpty() ? QStringLiteral("Nenhuma.") : lines.join(QStringLiteral("\n")));
-  for (const Row& row : rows_)
-    if (!touched_.contains(row.display)) row.content->setCurrentIndex(qMax(0, row.content->findData(active_.value(row.display))));
+  for (const Row& row : rows_) {
+    if (touched_.contains(row.display)) continue;
+    const Choice choice = active_.value(row.display);
+    row.content->setCurrentIndex(qMax(0, row.content->findData(choice.content)));
+    selectData(row.color, choice.color);
+    selectData(row.range, choice.range);
+  }
 
   // Placa SDI: a referência e os contadores, e a secção a acompanhar o que está mesmo ativo.
   const bool sdiLost = !sdi.isEmpty() && sdi.value(QStringLiteral("status")).toString() != QLatin1String("ok");
@@ -350,7 +504,8 @@ void OutputsPage::showActive(const QJsonObject& state) {
     // O estado diz a placa, o formato e o alfa; o keyer e a fila só as saídas pedidas os sabem.
     const QString alpha = sdi.value(QStringLiteral("content")).toString() == QLatin1String("fill+key-straight") ? QStringLiteral("straight")
                                                                                                              : QStringLiteral("premultiplied");
-    selectSdi(sdi.value(QStringLiteral("device")).toInt(), sdi.value(QStringLiteral("format")).toString(), QString(), alpha, 0);
+    selectSdi(sdi.value(QStringLiteral("device")).toInt(), sdi.value(QStringLiteral("format")).toString(), QString(), alpha, 0,
+              sdi.value(QStringLiteral("color")).toString(QStringLiteral("rec709")), sdi.value(QStringLiteral("range")).toString(QStringLiteral("full")));
   }
 }
 
@@ -358,7 +513,10 @@ QJsonArray OutputsPage::selectedOutputs() const {
   QJsonArray outputs;
   for (const Row& row : rows_) {
     const QString content = row.content->currentData().toString();
-    if (!content.isEmpty()) outputs.append(QJsonObject{{"display", row.display}, {"content", content}});
+    if (content.isEmpty()) continue;
+    QJsonObject entry{{"display", row.display}, {"content", content}};
+    addColor(entry, row.color, row.range);
+    outputs.append(entry);
   }
   const QJsonObject card = sdiDevice();
   if (card.isEmpty() && !sdiListed_ && !sdiTouched_ && !appliedSdi_.isEmpty()) {
@@ -369,12 +527,14 @@ QJsonArray OutputsPage::selectedOutputs() const {
   }
   if (!card.isEmpty() && sdiFormat_->count() > 0) {
     const QString keyer = sdiKeyer_->currentData().toString();
-    outputs.append(QJsonObject{{"sdi", card.value(QStringLiteral("index")).toInt()},
-                               {"id", card.value(QStringLiteral("id")).toInteger()},
-                               {"format", sdiFormat_->currentData().toString()},
-                               {"keyer", keyer},
-                               {"alpha", keyer == QLatin1String("internal") ? QStringLiteral("premultiplied") : sdiAlpha_->currentData().toString()},
-                               {"queue", sdiQueue_->value()}});
+    QJsonObject entry{{"sdi", card.value(QStringLiteral("index")).toInt()},
+                      {"id", card.value(QStringLiteral("id")).toInteger()},
+                      {"format", sdiFormat_->currentData().toString()},
+                      {"keyer", keyer},
+                      {"alpha", keyer == QLatin1String("internal") ? QStringLiteral("premultiplied") : sdiAlpha_->currentData().toString()},
+                      {"queue", sdiQueue_->value()}};
+    addColor(entry, sdiColor_, sdiRange_);
+    outputs.append(entry);
   }
   return outputs;
 }

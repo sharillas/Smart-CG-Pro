@@ -3,6 +3,8 @@
 // Um motor a fingir, para testar o cliente do Studio sem gráfica: responde a tudo com {"ok":true},
 // guarda o último pedido e envia pelo WebSocket os estados que lhe mandarem.
 
+#include <QBuffer>
+#include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QList>
@@ -45,6 +47,16 @@ class FakeEngine {
       if (lastPath_ == QLatin1String("/api/projects")) return smartcg::HttpReply{200, "application/json", request.method == "GET" ? projectsBody_ : projectsReply_};
       if (lastPath_ == QLatin1String("/api/displays"))
         return smartcg::HttpReply{200, "application/json", R"({"displays":[{"index":1,"name":"A","width":1920,"height":1080,"refreshHz":50,"primary":true}]})"};
+      if (lastPath_ == QLatin1String("/api/scope.png")) {
+        scopeQueries_.append(QString::fromStdString(request.query));
+        QImage image(8, 6, QImage::Format_RGB32);
+        image.fill(Qt::darkGreen);
+        QByteArray png;
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        image.save(&buffer, "PNG");
+        return smartcg::HttpReply{200, "image/png", png};
+      }
       if (lastPath_ == QLatin1String("/api/sdi")) return smartcg::HttpReply{200, "application/json", sdiBody_};
       if (lastPath_ == QLatin1String("/api/outputs") && request.method == "GET")
         return smartcg::HttpReply{200, "application/json", outputsBody_};
@@ -116,11 +128,15 @@ class FakeEngine {
   void setSdi(const char* json) { sdiBody_ = json; }
   void setOutputs(const char* json) { outputsBody_ = json; }
 
+  // As consultas (mode=…&width=…) dos pedidos a GET /api/scope.png.
+  QStringList scopeQueries() const { return scopeQueries_; }
+
   QString lastPath() const { return lastPath_; }
   const QJsonObject lastBody() const { return lastBody_; }
   const QJsonObject lastPostBody() const { return lastPostBody_; }  // o corpo do último POST, mesmo que já tenham chegado outros pedidos
 
  private:
+  QStringList scopeQueries_;
   smartcg::HttpServer http_;
   QWebSocketServer sockets_{QStringLiteral("motor a fingir"), QWebSocketServer::NonSecureMode};
   QList<QWebSocket*> clients_;

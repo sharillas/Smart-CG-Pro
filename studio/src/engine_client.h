@@ -69,6 +69,7 @@ class EngineClient : public QObject {
   void reloadData();      // o motor volta a ler fontes.json
   void requestOutputs();  // as saídas tal como foram pedidas (com o keyer e a fila das placas)
   void requestProgram(int width);  // falha em silêncio: é pedida várias vezes por segundo
+  void requestScope(const QString& mode, int width);  // waveform, parade ou vector; também em silêncio
 
  Q_SIGNALS:
   void connectedChanged(bool connected);
@@ -83,6 +84,7 @@ class EngineClient : public QObject {
   void dataReceived(const QJsonObject& data);
   void outputsReceived(const QJsonArray& outputs);
   void programReceived(const QImage& image);
+  void scopeReceived(const QImage& image);
   void outputsApplied();
   void requestFailed(const QString& message);
 
@@ -118,6 +120,7 @@ class EngineClient : public QObject {
   QTimer reconnect_;
   bool connected_ = false;
   bool programPending_ = false;
+  bool scopePending_ = false;
   QJsonObject state_, rundown_;
   qint64 rundownRevision_ = -1;  // a do alinhamento que se tem; -1 enquanto não chegou nenhum deste motor
 };
