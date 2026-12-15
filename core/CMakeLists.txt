@@ -2,6 +2,7 @@ configure_file(include/smartcg/core/version.h.in
   ${CMAKE_CURRENT_BINARY_DIR}/generated/smartcg/core/version.h @ONLY)
 
 add_library(smartcg_core STATIC
+  src/color.cpp
   src/command_line.cpp
   src/commands.cpp
   src/data.cpp
@@ -58,6 +59,7 @@ endif()
 
 add_executable(smartcg_core_tests
   tests/main.cpp
+  tests/color_test.cpp
   tests/command_line_test.cpp
   tests/fields_test.cpp
   tests/hap_test.cpp
