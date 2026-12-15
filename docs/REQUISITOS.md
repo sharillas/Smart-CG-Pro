@@ -52,9 +52,9 @@ O que isto implica:
 | Fill & Key sincronizados no mesmo frame | Não | Vem com a saída SDI. Nem todas as placas dão fill e key sincronizados: depende do modelo |
 | Alfa premultiplied ou straight, comutável | Não | Opção do módulo de saída |
 | Genlock (Black Burst, Tri-Level) com ajuste de fase H/V | Não | Vem da referência da placa, exposta pela SDK |
-| Rec. 709, Rec. 2020, HLG, PQ | Não | 709 em 8 bits é possível com HTML; 2020/HDR só com motor nativo |
-| Legalizer (16–235 / 64–940) | Não | Passo de cor no módulo de saída |
-| 1080i50, 1080i59.94, 1080p50, 1080p59.94, 2160p50, 2160p59.94 | Não | Hoje sai à cadência do ecrã. Vem com a saída SDI |
+| Rec. 709, Rec. 2020, HLG, PQ | Parte | Feito no motor nativo, por saída (ver [`COR.md`](COR.md)); a placa recebe 8 bits, sem metadados HDR, por validar em placa que o faça |
+| Legalizer (16–235 / 64–940) | Parte | Gama legal de 8 bits (16–235) por saída, feita; a de 10 bits (64–940) vem com os 10 bits |
+| 1080i50, 1080i59.94, 1080p50, 1080p59.94, 2160p50, 2160p59.94 | Parte | 1080 feito e validado na DeckLink; 2160 está na tabela e nos modos 4K da placa, por validar com uma placa que os faça |
 
 ## 2. Motor de render e grafismo em tempo real
 
@@ -68,7 +68,7 @@ O que isto implica:
 | Várias camadas em simultâneo (mosca, ticker, oráculo, stinger) | Sim | 20 camadas |
 | Update/Replace inteligente (back-to-back) | Não | Hoje o update troca o texto sem animação |
 
-**No Smart CG Pro nativo (versão 0.7.0)**: a composição é na placa gráfica,
+**No Smart CG Pro nativo (versão 0.8.0)**: a composição é na placa gráfica,
 com 20 camadas; o texto tem anti-aliasing e kerning do DirectWrite, e
 aperta-se para caber numa largura máxima (auto-squeeze, sem quebra de linha).
 Sombras, contornos e máscaras ainda não existem; o vídeo com alfa (HAP e sequências PNG, TGA e TIFF; ProRes e DNxHR importam-se para HAP) está feito, sem áudio: ver [`VIDEO.md`](VIDEO.md).

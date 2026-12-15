@@ -47,7 +47,7 @@ Há 20 camadas. A 1 fica atrás e a 20 à frente. Cada camada tem um grafismo de
 ```json
 {
   "name": "Smart CG Pro",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "resolution": { "width": 1920, "height": 1080 },
   "maxLayers": 20,
   "fps": 50.0,
@@ -59,9 +59,11 @@ Há 20 camadas. A 1 fica atrás e a 20 à frente. Cada camada tem um grafismo de
   ],
   "outputs": [
     { "name": "Ecrã 2 (1920×1080)", "content": "fill", "status": "ok", "display": 2,
-      "kind": "display", "format": "", "reference": "", "device": 0, "late": 0, "dropped": 0 },
+      "kind": "display", "format": "", "reference": "", "device": 0, "late": 0, "dropped": 0,
+      "color": "rec709", "range": "full" },
     { "name": "DeckLink Duo 2 (1) · 1080i50 · key externo", "content": "fill+key", "status": "ok", "display": 0,
-      "kind": "sdi", "format": "1080i50", "reference": "locked", "device": 1, "late": 0, "dropped": 0 }
+      "kind": "sdi", "format": "1080i50", "reference": "locked", "device": 1, "late": 0, "dropped": 0,
+      "color": "rec709", "range": "full" }
   ],
   "outputProblems": [],
   "monitors": { "name": "Local\\SmartCGPro.monitores.4321.0", "width": 960, "height": 540 }
@@ -79,6 +81,7 @@ Cada saída diz ainda:
 | `reference` | `locked` se a referência da placa está presa, `unlocked` se não está; vazio se a saída não tem referência |
 | `device` | O número da placa SDI; 0 se não for SDI |
 | `late`, `dropped` | Frames que saíram fora do instante marcado e frames que não saíram |
+| `color`, `range` | A norma de cor e a gama do sinal da saída (ver [`COR.md`](COR.md)) |
 
 `outputProblems` (ao lado de `outputs`) é a lista das saídas pedidas que não abriram, com o motivo de cada uma: por exemplo, uma placa SDI gravada que estava ocupada quando o motor arrancou. Fica vazia quando um pedido de saídas é aplicado com sucesso.
 
@@ -174,14 +177,14 @@ As placas Blackmagic DeckLink com saída e keyer que o motor pode usar.
 
 Quando não há suporte, `available` é `false` e `reason` diz porquê: `driver-missing` (falta instalar o Desktop Video da Blackmagic) ou `not-built` (o programa foi compilado sem o SDK DeckLink).
 
-`index` conta a partir de 1, pela ordem do controlador. `id` é o identificador persistente da placa, que não muda se a ordem mudar. `formats` são os formatos que a placa faz com keyer.
+`index` conta a partir de 1, pela ordem do controlador. `id` é o identificador persistente da placa, que não muda se a ordem mudar. `formats` são os formatos que a placa faz com keyer. Os formatos UHD (`2160p25`, `2160p2997`, `2160p30`, `2160p50`, `2160p5994`, `2160p60`) só aparecem nas placas que os fazem com keyer; a Duo 2 e a Quad 2 não.
 
 ## GET /api/outputs
 
 As saídas tal como foram pedidas, na forma em que `POST /api/outputs` as recebe e em que ficam gravadas em `definicoes.json`. Serve para saber o keyer e a fila de uma saída SDI, que o estado não traz.
 
 ```json
-{ "outputs": [ { "display": 2, "content": "fill" },
+{ "outputs": [ { "display": 2, "content": "fill", "color": "rec2020", "range": "legal" },
                { "sdi": 1, "id": 1234567, "format": "1080i50", "keyer": "external", "alpha": "premultiplied", "queue": 3 } ] }
 ```
 
@@ -205,6 +208,17 @@ Cada saída é um ecrã (`display`) ou uma placa SDI (`sdi`). Podem misturar-se 
 | `preview` | O programa sobre xadrez, para conferir |
 
 Num ecrã que não é o principal a saída ocupa o ecrã inteiro. No ecrã principal abre numa janela, para não tapar o trabalho do operador.
+
+### Cor e gama
+
+Qualquer saída, de ecrã ou SDI, aceita dois campos; sem eles, o sinal sai como sempre saiu (Rec. 709, gama completa). Só o que sai do normal fica gravado.
+
+| Campo | Valores | Por omissão |
+|---|---|---|
+| `color` | `rec709`, `rec2020`, `hlg` ou `pq` | `rec709` |
+| `range` | `full` (0 a 255) ou `legal` (16 a 235) | `full` |
+
+O conteúdo das cenas é sempre Rec. 709; `color` converte-o à saída. O `key` só leva `range`, nunca `color`. Os detalhes, e o que a conversão aproxima, estão em [`COR.md`](COR.md). Um valor desconhecido dá 422, com os valores aceites, e nada muda.
 
 ### Placas SDI
 
@@ -242,6 +256,18 @@ Uma saída SDI que se perca (a placa deixa de responder, ou a reprodução pára
 ## GET /api/program.png
 
 O programa sobre xadrez, em PNG. `?width=480` escolhe a largura (entre 64 e a largura da composição); a altura acompanha.
+
+## GET /api/scope.png
+
+Um osciloscópio do programa, em PNG, para ver os níveis e a cor. `?mode=` escolhe o instrumento e `?width=` a largura (entre 120 e 1920; por omissão 640).
+
+| `mode` | O que mostra | Tamanho |
+|---|---|---|
+| `waveform` | Forma de onda da luma: o brilho de cada coluna do frame, de 0 a 100 % | largura × 16:9 |
+| `parade` | Parada RGB: a forma de onda de cada canal, lado a lado | largura × 16:9 |
+| `vector` | Vectorscópio: a cor (Cb e Cr) de cada pixel, com as marcas das cores primárias | quadrado |
+
+Mede o programa tal como está a compor, sem a norma de cor nem a gama das saídas, sobre preto (onde não há grafismo o sinal é 0 %). Código 400 se o `mode` não existir; 503 se o motor ainda não tem imagem.
 
 ## O alinhamento
 
@@ -485,7 +511,7 @@ Sem corpo. O motor responde `{"ok":true}` e fecha com o código 0. A guarda não
 Em `ws://127.0.0.1:5701`. O motor envia o estado sempre que ele muda e, pelo menos, de 500 em 500 ms:
 
 ```json
-{ "event": "state", "name": "Smart CG Pro", "version": "0.7.0", "layers": [], "outputs": [] }
+{ "event": "state", "name": "Smart CG Pro", "version": "0.8.0", "layers": [], "outputs": [] }
 ```
 
 A mensagem tem os mesmos campos de `/api/state`, mais `event`. O motor não lê mensagens do cliente.

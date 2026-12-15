@@ -17,7 +17,7 @@ A composição faz-se num alvo `R16G16B16A16_FLOAT` com alfa premultiplied, em v
 3. **A conversão é um passo único no shader de saída**, depois de voltar a dividir pela alfa nos conteúdos "straight" (as curvas não são lineares). Nos conteúdos premultiplied converte-se o sinal já multiplicado, que é o que o misturador soma sobre o fundo: a aproximação é a de todos os motores com mistura no domínio do sinal, e as bordas translúcidas ficam ligeiramente diferentes do que ficariam com mistura em luz linear. Documentado.
 4. **A mesma matemática existe em C++ no núcleo** (`color.h`), como referência testada com valores conhecidos da norma; o teste do render compara o shader com ela, píxel a píxel.
 5. **UHD.** A tabela de formatos ganha 2160p25, 2997, 30, 50, 5994 e 60, e o DeckLink os modos 4K correspondentes. A placa só mostra os que suporta, por isso na Duo 2 não aparecem. O motor compõe no tamanho de `--width`/`--height` (3840x2160 para UHD verdadeiro); com um motor a 1080p a saída UHD é um ajuste sem deformar (nítido, mas sem mais detalhe).
-6. **HDR e 10 bits na placa.** A saída continua a empacotar BGRA de 8 bits. Com `pq` ou `hlg` em 8 bits há bandas visíveis em degradés: o motor avisa em `problems`. O empacotamento a 10 bits e os metadados HDR da placa ficam para quando houver uma placa que os faça (não há validação possível na Duo 2).
+6. **HDR e 10 bits na placa.** A saída continua a empacotar BGRA de 8 bits. Com `pq` ou `hlg` em 8 bits há bandas visíveis em degradés: o Studio avisa o operador na secção da placa SDI (o motor aceita o pedido e não o recusa, porque um misturador já ajustado a HDR pode precisar dele mesmo assim). O empacotamento a 10 bits e os metadados HDR da placa ficam para quando houver uma placa que os faça (não há validação possível na Duo 2).
 7. **Osciloscópios.** `GET /api/scope.png?mode=waveform|parade|vector&width=` devolve uma imagem do programa: forma de onda de luma, parada RGB ou vectorscópio, com a escala de 0 a 100 %. Calculados no processador sobre o frame do programa já lido para as imagens do monitor, fora do fio do ar. O Studio mostra-os na página das saídas.
 
 ## Abordagens consideradas
@@ -31,6 +31,6 @@ A composição faz-se num alvo `R16G16B16A16_FLOAT` com alfa premultiplied, em v
 1. Núcleo: `color.h` (normas, matriz, curvas, limite legal) e `scope.h` (forma de onda, parada, vectorscópio).
 2. Render: o passo de saída com norma de cor e limite legal; teste contra a referência do núcleo.
 3. Saídas: `color` e `range` nas saídas de ecrã e SDI; formatos UHD e modos 4K do DeckLink.
-4. Motor: `color` e `range` na configuração e em `/api/outputs`; aviso de HDR a 8 bits; `/api/scope.png`.
-5. Studio: norma e limite por saída; osciloscópios.
+4. Motor: `color` e `range` na configuração e em `/api/outputs`; `/api/scope.png`.
+5. Studio: norma e limite por saída, aviso de HDR a 8 bits; osciloscópios.
 6. Documentação, teste de ponta a ponta, versão 0.8.0, revisão, envio.
