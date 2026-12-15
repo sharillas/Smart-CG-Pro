@@ -111,7 +111,7 @@ try {
   $items = (New-MosItem "I1" "Ana Café") + (New-MosItem "I2" "Bruno")
   $reply = Send-Mos $upper (New-Mos ("<roCreate><roID>R1</roID><roSlug>Jornal das 20</roSlug>" + (New-MosStory "S1" $items) + "</roCreate>")) "utf16"
   if (-not $reply.Contains("<roStatus>OK</roStatus>")) { throw "o roCreate devia dar OK: '$reply'" }
-  $rundown = Get-MosRundowns
+  $rundown = @(Get-MosRundowns)
   if ($rundown.Count -ne 1 -or $rundown[0].items -ne 2) { throw "devia haver um alinhamento com 2 itens no projeto MOS: $($rundown | ConvertTo-Json -Compress)" }
   $state = Get-ApiJson -Port $port -Path "/api/state"
   if (@($state.layers).Count -ne 0) { throw "o MOS não põe nada no ar, mas há camadas: $(@($state.layers).Count)" }
