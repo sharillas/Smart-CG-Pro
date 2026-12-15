@@ -24,6 +24,7 @@ add_library(smartcg_core STATIC
   src/project_store.cpp
   src/protocol.cpp
   src/restart_policy.cpp
+  src/scope.cpp
   src/rosstalk.cpp
   src/rundown.cpp
   src/rundown_desk.cpp
@@ -61,6 +62,7 @@ add_executable(smartcg_core_tests
   tests/main.cpp
   tests/color_test.cpp
   tests/command_line_test.cpp
+  tests/scope_test.cpp
   tests/fields_test.cpp
   tests/hap_test.cpp
   tests/commands_test.cpp
