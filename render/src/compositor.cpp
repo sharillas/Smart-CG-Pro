@@ -5,6 +5,7 @@
 #include "quad_drawer.h"
 #include "shaders/rect_ps.h"
 #include "shaders/texture_ps.h"
+#include "shaders/video_ps.h"
 #include "win_util.h"
 
 namespace smartcg {
@@ -55,6 +56,7 @@ Compositor::Compositor(GpuDevice& gpu, int width, int height) : gpu_(gpu), width
 
   check(device->CreatePixelShader(g_rect_ps, sizeof(g_rect_ps), nullptr, &rectShader_), "CreatePixelShader (rect)");
   check(device->CreatePixelShader(g_texture_ps, sizeof(g_texture_ps), nullptr, &textureShader_), "CreatePixelShader (texture)");
+  check(device->CreatePixelShader(g_video_ps, sizeof(g_video_ps), nullptr, &videoShader_), "CreatePixelShader (video)");
 }
 
 Compositor::~Compositor() = default;
@@ -109,6 +111,17 @@ void Compositor::drawTexture(const Placement& p, const Texture& texture) {
       {0, 0, 0, 0},
   };
   quad_->draw(constants, textureShader_.Get(), texture.srv.Get());
+}
+
+void Compositor::drawVideo(const Placement& p, const Texture& frame, VideoMode mode, float usedU, float usedV) {
+  const FinalRect r = place(p, width_, height_);
+  if (r.width <= 0 || r.height <= 0 || p.opacity <= 0 || !frame.srv) return;
+  const DrawConstants constants{
+      {r.x, r.y, r.width, r.height},
+      {static_cast<float>(width_), static_cast<float>(height_), 0, p.opacity},
+      {usedU, usedV, static_cast<float>(static_cast<int>(mode)), 0},
+  };
+  quad_->draw(constants, videoShader_.Get(), frame.srv.Get());
 }
 
 void Compositor::end() {

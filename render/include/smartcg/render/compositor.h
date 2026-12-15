@@ -18,6 +18,14 @@ struct Placement {
   float offsetX = 0, offsetY = 0, scale = 1;
 };
 
+// Como se lê a cor de um frame de vídeo.
+enum class VideoMode {
+  Premultiplied,  // a cor já vem multiplicada pelo alfa
+  Straight,       // alfa direto (HAP Alpha, DXT5): multiplica-se ao desenhar
+  YCoCg,          // HAP Q: converte-se de YCoCg para RGB ao desenhar
+  Opaque,         // sem alfa (HAP, DXT1)
+};
+
 // Junta as camadas num alvo de 16 bits por canal com alfa premultiplied.
 // As cores entram e misturam-se no espaço de vídeo (valores com gama), como num misturador.
 class Compositor {
@@ -37,6 +45,8 @@ class Compositor {
   void setClip(float x, float y, float width, float height);
   void clearClip();
   void drawTexture(const Placement& p, const Texture& bgraPremultiplied);
+  // Um frame de vídeo. `usedU` e `usedV` são a fração da textura que tem imagem (os blocos de 4x4 podem passar do tamanho).
+  void drawVideo(const Placement& p, const Texture& frame, VideoMode mode, float usedU, float usedV);
   void end();
 
   ID3D11Texture2D* target() const { return target_.Get(); }
@@ -50,7 +60,7 @@ class Compositor {
   Microsoft::WRL::ComPtr<ID3D11RenderTargetView> targetRtv_;
   Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> targetView_;
   Microsoft::WRL::ComPtr<ID3D11BlendState> blend_;
-  Microsoft::WRL::ComPtr<ID3D11PixelShader> rectShader_, textureShader_;
+  Microsoft::WRL::ComPtr<ID3D11PixelShader> rectShader_, textureShader_, videoShader_;
 };
 
 }  // namespace smartcg

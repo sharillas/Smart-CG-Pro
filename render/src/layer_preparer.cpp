@@ -34,6 +34,15 @@ bool sameLook(const Node& a, const Node& b) {
          a.color.a == b.color.a;
 }
 
+// O ficheiro (ou pasta) de um vídeo está como estava quando foi aberto? Um ficheiro mudado reabre-se.
+bool videoFileUnchanged(const std::filesystem::path& file, const std::map<std::string, PreparedLayer::FileStamp>& stamps,
+                        const std::string& key) {
+  const auto old = stamps.find(key);
+  if (old == stamps.end()) return false;
+  const PreparedLayer::FileStamp now = stampOf(file);
+  return now != PreparedLayer::FileStamp{} && now == old->second;
+}
+
 }  // namespace
 
 bool isVectorImage(const std::string& file) {
@@ -105,6 +114,34 @@ std::shared_ptr<const PreparedLayer> LayerPreparer::prepare(std::shared_ptr<cons
         prepared->stamps[key] = stamp;
       }
       item.texture = loaded->second;
+    } else if (node.kind == NodeKind::Video) {
+      // O mesmo vídeo (mesmo nó, ficheiro e cadência) numa versão nova da cena continua a tocar de onde ia.
+      const PreparedLayer::Item* old = sameScene ? &previous->items[i] : nullptr;
+      if (otherVersion) {
+        const std::vector<Node>& before = previous->scene->nodes;
+        for (std::size_t j = 0; j < before.size() && !old; j++)
+          if (before[j].id == node.id && before[j].kind == NodeKind::Video && before[j].file == node.file && before[j].fps == node.fps) old = &previous->items[j];
+      }
+      // Na mesma cena nada mudou; noutra versão, só se o ficheiro estiver como estava (uma pasta de imagens reabre-se).
+      const bool reusable = old && old->video && (sameScene || videoFileUnchanged(sceneDir / std::filesystem::path(widen(node.file)), previous->stamps, node.file));
+      if (reusable) {
+        item.video = old->video;
+        const auto stamp = previous->stamps.find(node.file);
+        if (stamp != previous->stamps.end()) prepared->stamps[node.file] = stamp->second;
+      } else {
+        const std::filesystem::path file = sceneDir / std::filesystem::path(widen(node.file));
+        const ImageDecoder decoder = [](const std::filesystem::path& image, VideoFrame& out) {
+          ImagePixels pixels = decodeImage(image);  // premultiplied, vindo do WIC
+          out.format = PixelFormat::Bgra8;
+          out.width = out.codedWidth = pixels.width;
+          out.height = out.codedHeight = pixels.height;
+          out.straightAlpha = false;
+          out.data = std::move(pixels.bgra);
+          return true;
+        };
+        item.video = std::make_shared<VideoPlayback>(openVideoSource(file, node.fps, decoder));
+        prepared->stamps[node.file] = stampOf(file);
+      }
     } else if (node.kind == NodeKind::Text) {
       item.text = textOf(node, fields);
       const PreparedLayer::Item* old = sameScene ? &previous->items[i] : nullptr;

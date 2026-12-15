@@ -24,6 +24,7 @@ class SceneRenderer {
   Compositor& compositor() { return compositor_; }
 
  private:
+  GpuDevice& gpu_;
   Compositor compositor_;
 };
 

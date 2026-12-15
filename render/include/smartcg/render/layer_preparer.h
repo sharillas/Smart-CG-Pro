@@ -5,6 +5,7 @@
 #include <smartcg/render/image_loader.h>
 #include <smartcg/render/text_rasterizer.h>
 #include <smartcg/render/texture.h>
+#include <smartcg/render/video_playback.h>
 
 #include <filesystem>
 #include <functional>
@@ -22,6 +23,7 @@ struct PreparedLayer : LayerResources {
     Texture texture;
     float originX = 0, originY = 0;
     std::string text;  // o texto desenhado, para o reaproveitar se não mudar
+    std::shared_ptr<VideoPlayback> video;  // só num nó de vídeo; partilhado entre versões da cena que o mantêm
   };
   std::shared_ptr<const Scene> scene;
   std::vector<Item> items;

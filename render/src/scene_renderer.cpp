@@ -23,6 +23,11 @@ Box boxOf(const Node& node, const PreparedLayer::Item& item) {
     box.y -= item.originY;
     box.width = drawn * squeeze;
     box.height = item.texture.height;
+  } else if (node.kind == NodeKind::Video) {
+    if (item.video) {
+      if (box.width <= 0) box.width = item.video->width();
+      if (box.height <= 0) box.height = item.video->height();
+    }
   } else if (node.kind == NodeKind::Image) {
     if (box.width <= 0) box.width = item.texture.width;
     if (box.height <= 0) box.height = item.texture.height;
@@ -32,7 +37,7 @@ Box boxOf(const Node& node, const PreparedLayer::Item& item) {
 
 }  // namespace
 
-SceneRenderer::SceneRenderer(GpuDevice& gpu, int width, int height) : compositor_(gpu, width, height) {}
+SceneRenderer::SceneRenderer(GpuDevice& gpu, int width, int height) : gpu_(gpu), compositor_(gpu, width, height) {}
 
 void SceneRenderer::render(std::span<const LayerSlot> slots) {
   compositor_.begin();
@@ -77,7 +82,11 @@ void SceneRenderer::render(std::span<const LayerSlot> slots) {
       }
       if (node.kind == NodeKind::Rect) compositor_.drawRect(placement, node.fill, static_cast<float>(node.radius * scale));
       else if (node.kind == NodeKind::Ellipse) compositor_.drawEllipse(placement, node.fill);
-      else compositor_.drawTexture(placement, item.texture);
+      else if (node.kind == NodeKind::Video) {
+        // O frame vem do tempo da camada (os frames de saída que já passaram), nunca do relógio da parede.
+        if (item.video && item.video->show(gpu_, slot.age, node.loop, node.end))
+          compositor_.drawVideo(placement, item.video->texture(), item.video->mode(), item.video->usedU(), item.video->usedV());
+      } else compositor_.drawTexture(placement, item.texture);
       if (clipped) compositor_.clearClip();
     }
   }
