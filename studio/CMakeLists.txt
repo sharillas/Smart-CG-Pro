@@ -54,6 +54,7 @@ add_test(NAME studio_operar COMMAND smartcg_studio_operate_tests -platform offsc
 add_executable(smartcg_studio_editor_tests tests/editor_test.cpp tests/fake_engine.h tests/run_tests.h ${CMAKE_SOURCE_DIR}/engine/src/http_server.cpp)
 target_include_directories(smartcg_studio_editor_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
 target_link_libraries(smartcg_studio_editor_tests PRIVATE smartcg_studio_lib Qt6::Test)
+target_compile_definitions(smartcg_studio_editor_tests PRIVATE SMARTCG_CORE_DATA="${CMAKE_SOURCE_DIR}/core/tests/data")
 add_test(NAME studio_editor COMMAND smartcg_studio_editor_tests -platform offscreen)
 
 # Os presets: as miniaturas desenhadas a partir da cena e o diálogo "Nova cena".

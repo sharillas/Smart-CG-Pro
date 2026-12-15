@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFile>
@@ -725,6 +726,7 @@ struct EditorRig {
       return answer;
     };
     page.askImageFile = [] { return QString(); };
+    page.askVideoFile = [] { return QString(); };
     QObject::connect(&page, &EditorPage::notice, &page, [this](const QString& message) { notices.append(message); });
     page.resize(1500, 900);
     page.show();
@@ -1389,6 +1391,111 @@ class EditorPageTest : public QObject {
     QVERIFY(!rig.page.addImageFile(elsewhere.filePath(QStringLiteral("nao-existe.png"))));
     QCOMPARE(rig.notices.size(), 1);
     QCOMPARE(rig.document()->nodes().size(), 6);
+  }
+
+  void juntarUmVideoHapCopiaAParaMediaDaCena() {
+    EditorRig rig;
+    rig.open();
+    const QString source = QStringLiteral(SMARTCG_CORE_DATA "/hap_alpha_snappy.mov");
+    QVERIFY(rig.page.addVideoFile(source));
+    QVERIFY(QFile::exists(rig.dir.filePath(QStringLiteral("cenas/oraculo/media/hap_alpha_snappy.mov"))));
+    const QJsonObject node = rig.node("video1");
+    QCOMPARE(node.value(QStringLiteral("kind")).toString(), QStringLiteral("video"));
+    QCOMPARE(node.value(QStringLiteral("file")).toString(), QStringLiteral("media/hap_alpha_snappy.mov"));
+    QCOMPARE(rig.document()->selected(), QStringLiteral("video1"));
+    QCOMPARE(refusal(rig.document()->scene()), QString());
+    QVERIFY(!rig.page.importing());
+    // Um HAP não precisa do motor.
+    QVERIFY(rig.fake.posts(QStringLiteral("/api/media")).isEmpty());
+  }
+
+  void juntarUmaSequenciaDeImagensCopiaAPastaInteira() {
+    EditorRig rig;
+    rig.open();
+    QTemporaryDir elsewhere;
+    QDir().mkpath(elsewhere.filePath(QStringLiteral("Fumo animado")));
+    for (int i = 0; i < 3; i++) {
+      QImage image(4, 4, QImage::Format_ARGB32);
+      image.fill(QColor(10 * i, 0, 0, 255));
+      QVERIFY(image.save(elsewhere.filePath(QStringLiteral("Fumo animado/f_%1.png").arg(i, 3, 10, QLatin1Char('0'))), "PNG"));
+    }
+    QVERIFY(rig.page.addVideoFile(elsewhere.filePath(QStringLiteral("Fumo animado/f_000.png"))));
+    const QString folder = rig.dir.filePath(QStringLiteral("cenas/oraculo/media/Fumo-animado"));
+    QCOMPARE(QDir(folder).entryList(QDir::Files).size(), 3);
+    QCOMPARE(rig.node("video1").value(QStringLiteral("file")).toString(), QStringLiteral("media/Fumo-animado"));
+    // A mesma sequência outra vez serve-se da pasta que já lá está.
+    QVERIFY(rig.page.addVideoFile(elsewhere.filePath(QStringLiteral("Fumo animado/f_000.png"))));
+    QCOMPARE(rig.node("video2").value(QStringLiteral("file")).toString(), QStringLiteral("media/Fumo-animado"));
+  }
+
+  void umVideoProResEConvertidoPeloMotorEJuntaSeNoFim() {
+    EditorRig rig;
+    rig.open();
+    const qsizetype before = rig.document()->nodes().size();
+    QVERIFY(rig.page.addVideoFile(QStringLiteral(SMARTCG_CORE_DATA "/prores.mov")));
+    QTRY_VERIFY(!rig.fake.posts(QStringLiteral("/api/media")).isEmpty());
+    const QJsonObject post = rig.fake.posts(QStringLiteral("/api/media")).first();
+    QCOMPARE(post.value(QStringLiteral("scene")).toString(), QStringLiteral("oraculo"));
+    QVERIFY(post.value(QStringLiteral("file")).toString().endsWith(QStringLiteral("prores.mov")));
+    QVERIFY(rig.page.importing());
+    QCOMPARE(rig.document()->nodes().size(), before);  // ainda não: a conversão não acabou
+    // Segundo pedido enquanto o primeiro corre: recusado.
+    rig.notices.clear();
+    QVERIFY(!rig.page.addVideoFile(QStringLiteral(SMARTCG_CORE_DATA "/prores.mov")));
+    QCOMPARE(rig.notices.size(), 1);
+    // A conversão acaba: o elemento junta-se.
+    rig.fake.setMedia(R"({"ffmpeg":true,"jobs":[{"id":1,"scene":"oraculo","input":"x","state":"pronto","output":"media/prores.mov","message":""}]})");
+    QTRY_COMPARE(rig.document()->nodes().size(), before + 1);
+    QCOMPARE(rig.node("video1").value(QStringLiteral("file")).toString(), QStringLiteral("media/prores.mov"));
+    QVERIFY(!rig.page.importing());
+  }
+
+  void umaConversaoQueFalhaNaoJuntaNada() {
+    EditorRig rig;
+    rig.open();
+    const qsizetype before = rig.document()->nodes().size();
+    QVERIFY(rig.page.addVideoFile(QStringLiteral(SMARTCG_CORE_DATA "/prores.mov")));
+    QTRY_VERIFY(rig.page.importing());
+    rig.notices.clear();
+    rig.fake.setMedia(R"({"ffmpeg":true,"jobs":[{"id":1,"scene":"oraculo","input":"x","state":"falhou","output":"","message":"O ffmpeg não conseguiu converter"}]})");
+    QTRY_VERIFY(!rig.page.importing());
+    QCOMPARE(rig.document()->nodes().size(), before);
+    QVERIFY(!rig.notices.isEmpty());
+    QVERIFY(rig.notices.last().contains(QStringLiteral("ffmpeg")));
+  }
+
+  void asPropriedadesDeUmVideoGravamLoopFimECadencia() {
+    EditorRig rig;
+    rig.open();
+    QVERIFY(rig.page.addVideoFile(QStringLiteral(SMARTCG_CORE_DATA "/hap_dxt1.mov")));
+    auto* loop = rig.page.findChild<QCheckBox*>(QStringLiteral("loopCheck"));
+    auto* end = rig.page.findChild<QComboBox*>(QStringLiteral("endCombo"));
+    auto* fps = rig.page.findChild<QDoubleSpinBox*>(QStringLiteral("fpsSpin"));
+    QVERIFY(loop && end && fps);
+    QVERIFY(loop->isVisibleTo(&rig.page));
+    QVERIFY(end->isVisibleTo(&rig.page));
+    QVERIFY(!fps->isVisibleTo(&rig.page));  // um .mov traz a sua cadência
+    loop->click();
+    QCOMPARE(rig.node("video1").value(QStringLiteral("loop")).toBool(), true);
+    end->setCurrentIndex(1);
+    Q_EMIT end->activated(1);
+    QCOMPARE(rig.node("video1").value(QStringLiteral("end")).toString(), QStringLiteral("hide"));
+    QCOMPARE(refusal(rig.document()->scene()), QString());
+    // Uma barra não mostra nada disto.
+    rig.document()->select(QStringLiteral("barra"));
+    QVERIFY(!loop->isVisibleTo(&rig.page));
+    QVERIFY(!end->isVisibleTo(&rig.page));
+  }
+
+  void oBotaoDeVideoPerguntaPeloFicheiro() {
+    EditorRig rig;
+    rig.open();
+    rig.page.askVideoFile = [] { return QStringLiteral(SMARTCG_CORE_DATA "/hap_dxt1.mov"); };
+    rig.button("addVideoButton")->click();
+    QCOMPARE(rig.node("video1").value(QStringLiteral("file")).toString(), QStringLiteral("media/hap_dxt1.mov"));
+    rig.page.askVideoFile = [] { return QString(); };
+    rig.button("addVideoButton")->click();
+    QVERIFY(rig.document()->node(QStringLiteral("video2")).isEmpty());
   }
 
   void oBotaoDeImagemPerguntaPeloFicheiro() {

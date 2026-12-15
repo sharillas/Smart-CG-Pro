@@ -1,6 +1,7 @@
 #include "editor_page.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QColorDialog>
 #include <QDir>
 #include <QFile>
@@ -13,10 +14,15 @@
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QShortcut>
+#include <QTimer>
 
+#include <smartcg/core/media_import.h>
 #include <smartcg/core/scene_json.h>
+#include <smartcg/core/video_source.h>
 
+#include <filesystem>
 #include <memory>
+#include <vector>
 
 #include "animation_presets.h"
 #include "preset_dialog.h"
@@ -91,6 +97,11 @@ EditorPage::EditorPage(EngineClient* client, const QString& workspace, QWidget* 
     box.exec();
     return box.clickedButton() == saveIt ? Unsaved::Save : box.clickedButton() == discard ? Unsaved::Discard : Unsaved::Cancel;
   };
+  askVideoFile = [this] {
+    return QFileDialog::getOpenFileName(this, QStringLiteral("Escolher um vídeo ou o primeiro ficheiro de uma sequência"), QString(),
+                                        QStringLiteral("Vídeos e sequências (*.mov *.mp4 *.m4v *.mkv *.avi *.mxf *.webm *.gif *.png *.tga *.tif *.tiff)"));
+  };
+  connect(&importTimer_, &QTimer::timeout, this, [this] { pollImport(); });
   askImageFile = [this] { return QFileDialog::getOpenFileName(this, QStringLiteral("Escolher uma imagem"), QString(), QStringLiteral("Imagens (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.svg)")); };
 
   auto* root = new QHBoxLayout(this);
@@ -293,12 +304,13 @@ QWidget* EditorPage::buildSide() {
   const auto addButton = [&](const QString& text, const QString& name, const QString& kind) {
     QPushButton* button = smallButton(text, name);
     add->addWidget(button);
-    connect(button, &QPushButton::clicked, this, [this, kind] { kind == QLatin1String("image") ? addImage() : addNode(kind); });
+    connect(button, &QPushButton::clicked, this, [this, kind] { kind == QLatin1String("image") ? addImage() : kind == QLatin1String("video") ? addVideo() : addNode(kind); });
   };
   addButton(QStringLiteral("+ Texto"), QStringLiteral("addTextButton"), QStringLiteral("text"));
   addButton(QStringLiteral("+ Retângulo"), QStringLiteral("addRectButton"), QStringLiteral("rect"));
   addButton(QStringLiteral("+ Elipse"), QStringLiteral("addEllipseButton"), QStringLiteral("ellipse"));
   addButton(QStringLiteral("+ Imagem"), QStringLiteral("addImageButton"), QStringLiteral("image"));
+  addButton(QStringLiteral("+ Vídeo"), QStringLiteral("addVideoButton"), QStringLiteral("video"));
   layout->addLayout(add);
 
   layers_ = new QListWidget;
@@ -446,6 +458,18 @@ QWidget* EditorPage::buildProperties() {
   fileLayout->addWidget(fileLabel_, 1);
   form->addRow(QStringLiteral("Ficheiro"), fileRow_);
 
+  loopCheck_ = new QCheckBox(QStringLiteral("Repetir em ciclo"));
+  loopCheck_->setObjectName(QStringLiteral("loopCheck"));
+  form->addRow(QStringLiteral("Vídeo"), loopCheck_);
+  endCombo_ = new QComboBox;
+  endCombo_->setObjectName(QStringLiteral("endCombo"));
+  endCombo_->addItem(QStringLiteral("Fica no último frame"), QStringLiteral("hold"));
+  endCombo_->addItem(QStringLiteral("Desaparece"), QStringLiteral("hide"));
+  endCombo_->setToolTip(QStringLiteral("O que o vídeo faz ao chegar ao fim, se não repetir"));
+  form->addRow(QStringLiteral("No fim"), endCombo_);
+  fpsSpin_ = numberBox(QStringLiteral("fpsSpin"), 1, 240, 2, QStringLiteral(" fps"));
+  fpsSpin_->setToolTip(QStringLiteral("A cadência de uma sequência de imagens; um vídeo traz a sua"));
+  form->addRow(QStringLiteral("Cadência"), fpsSpin_);
   opacitySpin_ = new QSpinBox;
   opacitySpin_->setObjectName(QStringLiteral("opacitySpin"));
   opacitySpin_->setRange(0, 100);
@@ -481,6 +505,12 @@ QWidget* EditorPage::buildProperties() {
   connect(weightCombo_, &QComboBox::activated, this, [this](int index) { setSelectedValue(QStringLiteral("fontWeight"), weightCombo_->itemData(index).toInt()); });
   connect(alignCombo_, &QComboBox::activated, this, [this](int index) { setSelectedValue(QStringLiteral("align"), alignCombo_->itemData(index).toString()); });
   connect(maxWidthSpin_, &QDoubleSpinBox::valueChanged, this, [this](double value) { setSelectedValue(QStringLiteral("maxWidth"), value > 0 ? QJsonValue(value) : QJsonValue()); });
+  connect(loopCheck_, &QCheckBox::toggled, this, [this](bool on) { setSelectedValue(QStringLiteral("loop"), on ? QJsonValue(true) : QJsonValue()); });
+  connect(endCombo_, &QComboBox::activated, this, [this](int index) {
+    const QString end = endCombo_->itemData(index).toString();
+    setSelectedValue(QStringLiteral("end"), end == QLatin1String("hold") ? QJsonValue() : QJsonValue(end));
+  });
+  connect(fpsSpin_, &QDoubleSpinBox::valueChanged, this, [this](double value) { setSelectedValue(QStringLiteral("fps"), qFuzzyCompare(value, 25.0) ? QJsonValue() : QJsonValue(value)); });
   connect(opacitySpin_, &QSpinBox::valueChanged, this, [this](int value) { setSelectedValue(QStringLiteral("opacity"), value >= 100 ? QJsonValue() : QJsonValue(value / 100.0)); });
   return page;
 }
@@ -764,9 +794,9 @@ QString EditorPage::nodeLabel(const QJsonObject& node) const {
       if (!field.isEmpty() && entry.toObject().value(QStringLiteral("id")).toString() == field) label = entry.toObject().value(QStringLiteral("title")).toString();
     if (label.isEmpty()) label = node.value(QStringLiteral("text")).toString();
   }
-  if (label.isEmpty() && kind == QLatin1String("image")) label = QFileInfo(node.value(QStringLiteral("file")).toString()).fileName();
+  if (label.isEmpty() && (kind == QLatin1String("image") || kind == QLatin1String("video"))) label = QFileInfo(node.value(QStringLiteral("file")).toString()).fileName();
   if (label.isEmpty()) label = node.value(QStringLiteral("id")).toString();
-  const QString mark = kind == QLatin1String("text") ? QStringLiteral("T") : kind == QLatin1String("image") ? QStringLiteral("▣") : kind == QLatin1String("ellipse") ? QStringLiteral("◯") : QStringLiteral("▭");
+  const QString mark = kind == QLatin1String("text") ? QStringLiteral("T") : kind == QLatin1String("image") ? QStringLiteral("▣") : kind == QLatin1String("video") ? QStringLiteral("▶") : kind == QLatin1String("ellipse") ? QStringLiteral("◯") : QStringLiteral("▭");
   return QStringLiteral("%1   %2%3").arg(mark, label, node.value(QStringLiteral("visible")).toBool(true) ? QString() : QStringLiteral("   (escondido)"));
 }
 
@@ -799,7 +829,7 @@ void EditorPage::refreshProperties() {
   if (node.isEmpty()) return;
   filling_ = true;
   const QString kind = node.value(QStringLiteral("kind")).toString();
-  const bool text = kind == QLatin1String("text"), image = kind == QLatin1String("image"), rect = kind == QLatin1String("rect"), ellipse = kind == QLatin1String("ellipse");
+  const bool text = kind == QLatin1String("text"), image = kind == QLatin1String("image"), video = kind == QLatin1String("video"), rect = kind == QLatin1String("rect"), ellipse = kind == QLatin1String("ellipse");
   QFormLayout* form = propertiesForm_;
   for (QWidget* widget : {static_cast<QWidget*>(textEdit_), static_cast<QWidget*>(fieldCombo_), static_cast<QWidget*>(fontCombo_), static_cast<QWidget*>(fontSizeSpin_),
                           static_cast<QWidget*>(weightCombo_), colorRow_, static_cast<QWidget*>(alignCombo_), static_cast<QWidget*>(maxWidthSpin_)})
@@ -808,7 +838,11 @@ void EditorPage::refreshProperties() {
   form->setRowVisible(heightSpin_, !text);
   form->setRowVisible(fillRow_, rect || ellipse);
   form->setRowVisible(radiusSpin_, rect);
-  form->setRowVisible(fileRow_, image);
+  form->setRowVisible(fileRow_, image || video);
+  form->setRowVisible(loopCheck_, video);
+  form->setRowVisible(endCombo_, video);
+  const QString videoFile = node.value(QStringLiteral("file")).toString();
+  form->setRowVisible(fpsSpin_, video && !videoFile.endsWith(QLatin1String(".mov"), Qt::CaseInsensitive));  // só as sequências
 
   setText(nameEdit_, node.value(QStringLiteral("name")).toString());
   setNumber(xSpin_, node.value(QStringLiteral("x")).toDouble());
@@ -818,12 +852,17 @@ void EditorPage::refreshProperties() {
     setNumber(widthSpin_, node.value(QStringLiteral("width")).toDouble());
     setNumber(heightSpin_, node.value(QStringLiteral("height")).toDouble());
     // Uma imagem sem tamanho dado aparece no tamanho que tem.
-    widthSpin_->setSpecialValueText(image ? QStringLiteral("O da imagem") : QString());
-    heightSpin_->setSpecialValueText(image ? QStringLiteral("O da imagem") : QString());
+    widthSpin_->setSpecialValueText(image ? QStringLiteral("O da imagem") : video ? QStringLiteral("O do vídeo") : QString());
+    heightSpin_->setSpecialValueText(image ? QStringLiteral("O da imagem") : video ? QStringLiteral("O do vídeo") : QString());
   }
   if (rect || ellipse) setText(fillEdit_, node.value(QStringLiteral("fill")).toString(QStringLiteral("#000000")).toUpper());
   if (rect) setNumber(radiusSpin_, node.value(QStringLiteral("radius")).toDouble());
-  if (image) fileLabel_->setText(QFileInfo(node.value(QStringLiteral("file")).toString()).fileName());
+  if (image || video) fileLabel_->setText(QFileInfo(node.value(QStringLiteral("file")).toString()).fileName());
+  if (video) {
+    loopCheck_->setChecked(node.value(QStringLiteral("loop")).toBool(false));
+    selectData(endCombo_, node.value(QStringLiteral("end")).toString(QStringLiteral("hold")));
+    setNumber(fpsSpin_, node.value(QStringLiteral("fps")).toDouble(25));
+  }
   if (text) {
     const QString bound = node.value(QStringLiteral("field")).toString();
     setText(textEdit_, bound.isEmpty() ? node.value(QStringLiteral("text")).toString() : document_.field(bound).value(QStringLiteral("default")).toString());
@@ -965,7 +1004,7 @@ void EditorPage::refreshButtons() {
   playOutButton_->setEnabled(open);
   duplicateSceneButton_->setEnabled(open);
   deleteSceneButton_->setEnabled(open);
-  for (QPushButton* button : findChildren<QPushButton*>(QRegularExpression(QStringLiteral("^add(Text|Rect|Ellipse|Image)Button$")))) button->setEnabled(open);
+  for (QPushButton* button : findChildren<QPushButton*>(QRegularExpression(QStringLiteral("^add(Text|Rect|Ellipse|Image|Video)Button$")))) button->setEnabled(open);
   upButton_->setEnabled(selected && index < document_.nodes().size() - 1);
   downButton_->setEnabled(selected && index > 0);
   duplicateButton_->setEnabled(selected);
@@ -991,47 +1030,169 @@ void EditorPage::addImage() {
   if (!path.isEmpty()) addImageFile(path);
 }
 
+// Copia um ficheiro para <pasta da cena>/<folder>/ e devolve o caminho relativo à cena ("assets/logo.png"); vazio se falhar
+// (o motivo sai em notice). Um ficheiro igual que já lá esteja serve; outro com o mesmo nome fica com -2, -3...
+QString EditorPage::copyIntoScene(const QString& folder, const QString& path, const QString& fallbackBase) {
+  const QFileInfo source(path);
+  const QDir target(QDir(workspace_).filePath(QStringLiteral("cenas/%1/%2").arg(document_.id(), folder)));
+  if (!QDir().mkpath(target.path())) {
+    Q_EMIT notice(QStringLiteral("Não consegui criar a pasta «%1» da cena.").arg(folder));
+    return {};
+  }
+  QString base = source.completeBaseName();
+  base.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]+")), QStringLiteral("-"));
+  if (base.isEmpty() || base == QLatin1String("-")) base = fallbackBase;
+  const QString extension = source.suffix().toLower();
+  const auto sameContent = [&](const QString& other) {
+    QFile a(path), b(other);
+    return a.open(QIODevice::ReadOnly) && b.open(QIODevice::ReadOnly) && a.size() == b.size() && a.readAll() == b.readAll();
+  };
+  for (int n = 1; n < 1000; n++) {
+    const QString candidate = n == 1 ? QStringLiteral("%1.%2").arg(base, extension) : QStringLiteral("%1-%2.%3").arg(base).arg(n).arg(extension);
+    const QString destination = target.filePath(candidate);
+    if (!QFile::exists(destination)) {
+      if (!QFile::copy(path, destination)) {
+        Q_EMIT notice(QStringLiteral("Não consegui copiar «%1» para a pasta da cena.").arg(source.fileName()));
+        return {};
+      }
+      return folder + QLatin1Char('/') + candidate;
+    }
+    if (sameContent(destination)) return folder + QLatin1Char('/') + candidate;  // o mesmo ficheiro já lá está: serve
+  }
+  return {};
+}
+
 bool EditorPage::addImageFile(const QString& path) {
+  if (!document_.isOpen()) return false;
+  if (!QFileInfo(path).isFile()) {
+    Q_EMIT notice(QStringLiteral("Não encontro o ficheiro «%1».").arg(path));
+    return false;
+  }
+  // A imagem passa a viver na pasta da cena: a cena não depende de onde o ficheiro estava.
+  const QString relative = copyIntoScene(QStringLiteral("assets"), path, QStringLiteral("imagem"));
+  if (relative.isEmpty()) return false;
+  document_.addNode(QStringLiteral("image"), QJsonObject{{"file", relative}});
+  return true;
+}
+
+void EditorPage::addVideo() {
+  if (!document_.isOpen()) return;
+  const QString path = askVideoFile ? askVideoFile() : QString();
+  if (!path.isEmpty()) addVideoFile(path);
+}
+
+bool EditorPage::addVideoFile(const QString& path) {
   if (!document_.isOpen()) return false;
   const QFileInfo source(path);
   if (!source.isFile()) {
     Q_EMIT notice(QStringLiteral("Não encontro o ficheiro «%1».").arg(path));
     return false;
   }
-  // A imagem passa a viver na pasta da cena: a cena não depende de onde o ficheiro estava.
-  const QDir assets(QDir(workspace_).filePath(QStringLiteral("cenas/%1/assets").arg(document_.id())));
-  if (!QDir().mkpath(assets.path())) {
-    Q_EMIT notice(QStringLiteral("Não consegui criar a pasta das imagens da cena."));
+  const QString extension = source.suffix().toLower();
+  if (extension == QLatin1String("png") || extension == QLatin1String("tga") || extension == QLatin1String("tif") || extension == QLatin1String("tiff"))
+    return addSequence(source);
+  try {
+    if (smartcg::playsAsIs(std::filesystem::path(path.toStdWString()))) {
+      const QString relative = copyIntoScene(QStringLiteral("media"), path, QStringLiteral("video"));
+      if (relative.isEmpty()) return false;
+      document_.addNode(QStringLiteral("video"), QJsonObject{{"file", relative}});
+      return true;
+    }
+  } catch (const std::exception& e) {
+    Q_EMIT notice(QString::fromUtf8(e.what()));
     return false;
   }
-  QString base = source.completeBaseName();
+  if (importJob_ != 0) {
+    Q_EMIT notice(QStringLiteral("Já há um vídeo a converter; espere que acabe."));
+    return false;
+  }
+  startImport(path);
+  return true;
+}
+
+// Uma sequência de imagens: copiam-se todas as da série para media/<nome>/ e o elemento aponta para a pasta.
+bool EditorPage::addSequence(const QFileInfo& first) {
+  std::vector<std::filesystem::path> files;
+  try {
+    files = smartcg::listSequence(std::filesystem::path(first.absoluteFilePath().toStdWString()));
+  } catch (const std::exception& e) {
+    Q_EMIT notice(QString::fromUtf8(e.what()));
+    return false;
+  }
+  QString base = first.dir().dirName();
   base.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9_-]+")), QStringLiteral("-"));
-  if (base.isEmpty() || base == QLatin1String("-")) base = QStringLiteral("imagem");
-  const QString extension = source.suffix().toLower();
-  const auto sameContent = [&](const QString& other) {
-    QFile a(path), b(other);
-    return a.open(QIODevice::ReadOnly) && b.open(QIODevice::ReadOnly) && a.size() == b.size() && a.readAll() == b.readAll();
+  if (base.isEmpty() || base == QLatin1String("-")) base = QStringLiteral("sequencia");
+  const QString root = QDir(workspace_).filePath(QStringLiteral("cenas/%1/media").arg(document_.id()));
+  // Uma pasta que já tenha estes mesmos ficheiros serve; senão, a seguinte livre.
+  const auto sameFiles = [&](const QDir& folder) {
+    for (const auto& file : files) {
+      const QFileInfo existing(folder.filePath(QString::fromStdWString(file.filename().wstring())));
+      if (!existing.exists() || existing.size() != static_cast<qint64>(std::filesystem::file_size(file))) return false;
+    }
+    return true;
   };
   QString name;
-  for (int n = 1; n < 1000; n++) {
-    const QString candidate = n == 1 ? QStringLiteral("%1.%2").arg(base, extension) : QStringLiteral("%1-%2.%3").arg(base).arg(n).arg(extension);
-    const QString target = assets.filePath(candidate);
-    if (!QFile::exists(target)) {
-      if (!QFile::copy(path, target)) {
-        Q_EMIT notice(QStringLiteral("Não consegui copiar a imagem para a pasta da cena."));
-        return false;
-      }
-      name = candidate;
-      break;
-    }
-    if (sameContent(target)) {  // a mesma imagem já lá está: serve
-      name = candidate;
-      break;
-    }
+  for (int n = 1; n < 1000 && name.isEmpty(); n++) {
+    const QString candidate = n == 1 ? base : QStringLiteral("%1-%2").arg(base).arg(n);
+    const QDir folder(QDir(root).filePath(candidate));
+    if (!folder.exists() || sameFiles(folder)) name = candidate;
   }
   if (name.isEmpty()) return false;
-  document_.addNode(QStringLiteral("image"), QJsonObject{{"file", QStringLiteral("assets/") + name}});
+  const QDir folder(QDir(root).filePath(name));
+  if (!QDir().mkpath(folder.path())) {
+    Q_EMIT notice(QStringLiteral("Não consegui criar a pasta da sequência na cena."));
+    return false;
+  }
+  for (const auto& file : files) {
+    const QString destination = folder.filePath(QString::fromStdWString(file.filename().wstring()));
+    if (QFile::exists(destination)) continue;
+    if (!QFile::copy(QString::fromStdWString(file.wstring()), destination)) {
+      Q_EMIT notice(QStringLiteral("Não consegui copiar a sequência para a pasta da cena."));
+      return false;
+    }
+  }
+  document_.addNode(QStringLiteral("video"), QJsonObject{{"file", QStringLiteral("media/") + name}});
   return true;
+}
+
+void EditorPage::startImport(const QString& path) {
+  const QString scene = document_.id();
+  Q_EMIT notice(QStringLiteral("A converter «%1» para HAP; o elemento junta-se quando acabar.").arg(QFileInfo(path).fileName()));
+  importJob_ = -1;  // à espera do número da tarefa
+  importScene_ = scene;
+  client_->importMedia(scene, path, guarded([this](const QJsonObject& reply) {
+    importJob_ = reply.value(QStringLiteral("job")).toInt();
+    if (importJob_ > 0) importTimer_.start(700);
+    else importJob_ = 0;
+  }));
+  // Se o motor recusou, não há resposta de sucesso: liberta-se a vez quando o pedido falhar.
+  connect(client_, &EngineClient::requestFailed, this, [this] { if (importJob_ == -1) importJob_ = 0; }, Qt::SingleShotConnection);
+}
+
+void EditorPage::pollImport() {
+  if (importJob_ <= 0) {
+    importTimer_.stop();
+    return;
+  }
+  client_->requestMedia(guarded([this](const QJsonObject& reply) {
+    for (const auto& entry : reply.value(QStringLiteral("jobs")).toArray()) {
+      const QJsonObject job = entry.toObject();
+      if (job.value(QStringLiteral("id")).toInt() != importJob_) continue;
+      const QString state = job.value(QStringLiteral("state")).toString();
+      if (state != QLatin1String("pronto") && state != QLatin1String("falhou")) return;
+      importTimer_.stop();
+      importJob_ = 0;
+      if (state == QLatin1String("falhou")) {
+        Q_EMIT notice(job.value(QStringLiteral("message")).toString());
+      } else if (document_.isOpen() && document_.id() == importScene_) {
+        document_.addNode(QStringLiteral("video"), QJsonObject{{"file", job.value(QStringLiteral("output")).toString()}});
+        Q_EMIT notice(QStringLiteral("Vídeo convertido e junto à cena."));
+      } else {
+        Q_EMIT notice(QStringLiteral("O vídeo foi convertido para a cena «%1», que já não está aberta: junte-o lá.").arg(importScene_));
+      }
+      return;
+    }
+  }));
 }
 
 void EditorPage::removeSelected() {

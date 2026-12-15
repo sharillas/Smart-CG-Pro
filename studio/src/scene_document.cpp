@@ -9,6 +9,7 @@ const int kMaxHistory = 200;
 QString baseFor(const QString& kind) {
   if (kind == QLatin1String("text")) return QStringLiteral("texto");
   if (kind == QLatin1String("image")) return QStringLiteral("imagem");
+  if (kind == QLatin1String("video")) return QStringLiteral("video");
   if (kind == QLatin1String("ellipse")) return QStringLiteral("elipse");
   return QStringLiteral("forma");
 }
@@ -163,7 +164,7 @@ QString SceneDocument::addNode(const QString& kind, const QJsonObject& values) {
     created.insert(QStringLiteral("fontSize"), qRound(sceneHeight * 0.06));
     created.insert(QStringLiteral("fontWeight"), 700);
     created.insert(QStringLiteral("color"), QStringLiteral("#FFFFFF"));
-  } else if (kind == QLatin1String("image")) {
+  } else if (kind == QLatin1String("image") || kind == QLatin1String("video")) {
     created.insert(QStringLiteral("x"), qRound(sceneWidth * 0.1));
     created.insert(QStringLiteral("y"), qRound(sceneHeight * 0.1));
   } else {

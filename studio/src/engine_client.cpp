@@ -213,6 +213,19 @@ void EngineClient::requestPresets(Reply onDone) {
   });
 }
 
+void EngineClient::importMedia(const QString& scene, const QString& file, Reply onDone) {
+  const QJsonObject body{{"scene", scene}, {"file", file}};
+  watch(send(QStringLiteral("/api/media"), &body), [onDone = std::move(onDone)](const QByteArray& reply) {
+    if (onDone) onDone(QJsonDocument::fromJson(reply).object());
+  });
+}
+
+void EngineClient::requestMedia(Reply onDone) {
+  watch(send(QStringLiteral("/api/media"), nullptr), [onDone = std::move(onDone)](const QByteArray& body) {
+    if (onDone) onDone(QJsonDocument::fromJson(body).object());
+  }, /*quiet=*/true);
+}
+
 void EngineClient::sceneCommand(const QJsonObject& body, Reply onDone) {
   queue_.append({QStringLiteral("/api/scenes"), body, std::move(onDone)});
   sendNext();

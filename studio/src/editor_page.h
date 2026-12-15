@@ -1,6 +1,8 @@
 #pragma once
 
+#include <QCheckBox>
 #include <QComboBox>
+#include <QFileInfo>
 #include <QDoubleSpinBox>
 #include <QElapsedTimer>
 #include <QFormLayout>
@@ -51,6 +53,7 @@ class EditorPage : public QWidget {
   std::function<bool(const QString& question)> confirm;
   std::function<Unsaved(const QString& sceneName)> askUnsaved;
   std::function<QString()> askImageFile;
+  std::function<QString()> askVideoFile;
 
   SceneDocument* document() { return &document_; }
   bool hasUnsavedChanges() const { return document_.dirty(); }
@@ -58,6 +61,11 @@ class EditorPage : public QWidget {
   void openScene(const QString& id);            // pergunta primeiro o que fazer às alterações por gravar
   void save(std::function<void()> then = {});   // `then` corre se a cena ficar gravada
   bool addImageFile(const QString& path);       // copia a imagem para a pasta da cena e junta-a como elemento
+  // Junta um vídeo: um HAP ou uma imagem de uma sequência (PNG, TGA, TIFF) copia-se para media/ da cena e junta-se já;
+  // qualquer outro (ProRes, H.264...) é convertido pelo motor e o elemento junta-se quando a conversão acabar.
+  // false se não foi possível começar (o motivo sai em notice).
+  bool addVideoFile(const QString& path);
+  bool importing() const { return importJob_ != 0; }
   // Antes de fechar o Studio: false se o utilizador quis ficar (ou se gravar falhou).
   bool confirmClose();
 
@@ -103,6 +111,11 @@ class EditorPage : public QWidget {
 
   void addNode(const QString& kind);
   void addImage();
+  void addVideo();
+  QString copyIntoScene(const QString& folder, const QString& path, const QString& fallbackBase);
+  bool addSequence(const QFileInfo& first);
+  void startImport(const QString& path);
+  void pollImport();
   void removeSelected();
   void moveSelected(int delta);
   void toggleVisible();
@@ -163,6 +176,12 @@ class EditorPage : public QWidget {
   QComboBox *fieldCombo_ = nullptr, *fontCombo_ = nullptr, *weightCombo_ = nullptr, *alignCombo_ = nullptr;
   QWidget *fillRow_ = nullptr, *colorRow_ = nullptr, *fileRow_ = nullptr;
   QLabel* fileLabel_ = nullptr;
+  QCheckBox* loopCheck_ = nullptr;
+  QComboBox* endCombo_ = nullptr;
+  QDoubleSpinBox* fpsSpin_ = nullptr;
+  QTimer importTimer_;
+  int importJob_ = 0;       // a conversão de vídeo que se espera (0: nenhuma)
+  QString importScene_;     // a cena a que o vídeo convertido se junta
 
   // Animação
   QLabel* animationTitle_ = nullptr;

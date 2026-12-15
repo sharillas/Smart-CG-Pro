@@ -42,6 +42,9 @@ class EngineClient : public QObject {
   void requestScene(const QString& id, Reply onDone);
   // Os presets que se podem escolher para uma cena nova (GET /api/presets).
   void requestPresets(Reply onDone);
+  // Importar um vídeo para HAP Alpha na pasta da cena (POST /api/media) e ver como vão as importações (GET /api/media).
+  void importMedia(const QString& scene, const QString& file, Reply onDone);
+  void requestMedia(Reply onDone);
   // Criar, gravar, duplicar e apagar cenas (POST /api/scenes): vai na mesma fila dos outros pedidos.
   void sceneCommand(const QJsonObject& body, Reply onDone = {});
   // Mostra um rascunho no palco (POST /api/editor). Só segue um pedido de cada vez: se chegarem vários
