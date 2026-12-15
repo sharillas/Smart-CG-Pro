@@ -65,6 +65,13 @@ TEST_CASE("o estado de uma saída SDI: tipo, formato, referência, placa e conta
   CHECK(j[0]["device"] == 1); CHECK(j[0]["late"] == 2); CHECK(j[0]["dropped"] == 3); CHECK(j[0]["display"] == 0);
   CHECK(j[1]["kind"] == "display"); CHECK(j[1]["format"] == ""); CHECK(j[1]["reference"] == ""); CHECK(j[1]["device"] == 0);
   CHECK(j[1]["late"] == 0); CHECK(j[1]["dropped"] == 0);
+  CHECK(j[0]["color"] == "rec709"); CHECK(j[0]["range"] == "full");   // por omissão o sinal passa como está
+  EngineStatus hdr;
+  OutputInfo info{"SDI", "fill+key", "ok", 0, "sdi"};
+  info.color = "pq"; info.range = "legal";
+  hdr.outputs.push_back(info);
+  const auto k = nlohmann::json::parse(statusJson(hdr))["outputs"];
+  CHECK(k[0]["color"] == "pq"); CHECK(k[0]["range"] == "legal");
 }
 
 TEST_CASE("o estado diz que saídas pedidas não abriram, e porquê") {

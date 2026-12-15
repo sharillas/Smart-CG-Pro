@@ -33,6 +33,7 @@ class IOutput {
   virtual int displayIndex() const { return 0; }  // número do ecrã; 0 se a saída não for um ecrã
   virtual int deviceIndex() const { return 0; }   // número da placa SDI; 0 se a saída não for SDI
   virtual std::string format() const { return {}; }  // "1080i50"; vazio se não se aplica
+  virtual OutputColor color() const { return {}; }    // a norma de cor e a gama do sinal que sai
 
   // Entre várias saídas, marca o ritmo a de maior prioridade: uma placa SDI antes de um ecrã, um ecrã antes do relógio.
   virtual int clockPriority() const { return kind() == OutputKind::Sdi ? 2 : kind() == OutputKind::Display ? 1 : 0; }

@@ -50,6 +50,7 @@ struct OutputInfo {
   std::string reference{};  // "locked" "unlocked"; vazio se a saída não tem referência
   int device = 0;           // número da placa SDI; 0 se a saída não for SDI
   std::uint64_t late = 0, dropped = 0;  // frames que saíram atrasados e frames que não saíram
+  std::string color = "rec709", range = "full";  // a norma de cor e a gama do sinal
 };
 
 struct EngineStatus {

@@ -45,6 +45,9 @@ bool saveOutputs(const std::filesystem::path& settingsFile, const std::vector<En
 // Devolve o motivo da recusa, em português, ou vazio se estiver bem; nesse caso `spec` fica preenchido,
 // com o número e o identificador da placa encontrada. Se vier "id", é ele que escolhe a placa: se essa
 // placa já não estiver ligada o pedido é recusado, em vez de ir para outra com o mesmo número.
+// Lê "color" (rec709, rec2020, hlg, pq) e "range" (full, legal) de uma saída, se vierem. Devolve o erro em português, ou "" se estiver bem.
+std::string parseColorFields(const nlohmann::json& entry, OutputColor& color);
+
 std::string parseSdiEntry(const nlohmann::json& entry, const SdiDevices& devices, SdiSpec& spec);
 
 // As placas SDI como a API as mostra em GET /api/sdi.

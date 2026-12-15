@@ -21,6 +21,7 @@ struct EngineConfig {
     double nullFps = 50;
     int display = 0;        // ecrã, a partir de 1
     OutputContent content = OutputContent::Fill;
+    OutputColor color{};    // a norma de cor e a gama do sinal de um ecrã (numa placa SDI vai em sdiSpec.color)
     bool sdi = false;       // placa SDI; o pedido está em sdiSpec
     SdiSpec sdiSpec{};
   };

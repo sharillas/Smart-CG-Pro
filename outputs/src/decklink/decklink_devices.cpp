@@ -75,6 +75,8 @@ BMDDisplayMode displayModeOf(const VideoFormat& format) {
   static const std::pair<std::string_view, BMDDisplayMode> kModes[] = {
       {"1080p50", bmdModeHD1080p50},   {"1080p5994", bmdModeHD1080p5994}, {"1080p60", bmdModeHD1080p6000}, {"1080p25", bmdModeHD1080p25},
       {"1080p2997", bmdModeHD1080p2997}, {"1080p30", bmdModeHD1080p30},   {"1080i50", bmdModeHD1080i50},   {"1080i5994", bmdModeHD1080i5994},
+      {"2160p50", bmdMode4K2160p50},   {"2160p5994", bmdMode4K2160p5994}, {"2160p60", bmdMode4K2160p60}, {"2160p25", bmdMode4K2160p25},
+      {"2160p2997", bmdMode4K2160p2997}, {"2160p30", bmdMode4K2160p30},
       {"720p50", bmdModeHD720p50},     {"720p5994", bmdModeHD720p5994},   {"720p60", bmdModeHD720p60},
   };
   for (const auto& [id, mode] : kModes)

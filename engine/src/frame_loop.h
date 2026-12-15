@@ -2,6 +2,7 @@
 
 #include <smartcg/core/commands.h>
 #include <smartcg/core/protocol.h>
+#include <smartcg/core/scope.h>
 #include <smartcg/outputs/output.h>
 
 #include <cstdint>
@@ -46,12 +47,15 @@ class FrameLoop {
   std::uint64_t stateVersion() const;                // sobe quando as camadas ou as saídas mudam
   std::vector<std::uint8_t> programPng(int width);   // o programa sobre xadrez; espera pelo frame seguinte; vazio se falhar
   std::vector<std::uint8_t> previewPng(int width);   // o mesmo, com o grafismo da antevisão (Command::Type::Preview)
-  std::vector<std::uint8_t> editorPng(int width);    // o mesmo, com o palco do editor (Command::Type::Editor)
+  std::vector<std::uint8_t> editorPng(int width);
+  // Um osciloscópio do programa (forma de onda, parada RGB ou vectorscópio), em PNG; vazio se falhar.
+  std::vector<std::uint8_t> scopePng(ScopeMode mode, int width);    // o mesmo, com o palco do editor (Command::Type::Editor)
   bool deviceLost() const;
   std::uint64_t framesDelivered() const;             // total de frames feitos; se parar de subir, o render parou
 
  private:
-  std::vector<std::uint8_t> png(int source, int width);  // 0 programa, 1 antevisão, 2 palco do editor
+  std::vector<std::uint8_t> png(int source, int width);
+  std::vector<std::uint8_t> grab(int source, int width, int& w, int& h);  // 0 programa, 1 antevisão, 2 palco do editor
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };

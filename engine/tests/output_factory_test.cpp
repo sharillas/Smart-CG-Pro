@@ -146,3 +146,49 @@ TEST_CASE("a descrição das placas para a API") {
   none.availability = SdiAvailability::NotBuilt;
   CHECK(json::parse(sdiDevicesJson(none))["reason"] == "not-built");
 }
+
+TEST_CASE("a norma de cor e a gama só se gravam quando não são as de omissão, e leem-se de volta") {
+  TempWorkspace ws; const auto file = ws.path() / "definicoes.json";
+  auto sdi = sdiOutput(1, "1080p50");
+  sdi.sdiSpec.color = {ColorSpace::Pq, SignalRange::Legal};
+  EngineConfig::OutputSpec display; display.display = 2; display.color = {ColorSpace::Hlg, SignalRange::Full};
+  EngineConfig::OutputSpec plain; plain.display = 3;
+  REQUIRE(saveOutputs(file, {display, sdi, plain}));
+  const json saved = json::parse(ws.read("definicoes.json"));
+  CHECK(saved["outputs"][0] == json{{"display", 2}, {"content", "fill"}, {"color", "hlg"}});
+  CHECK(saved["outputs"][1]["color"] == "pq"); CHECK(saved["outputs"][1]["range"] == "legal");
+  CHECK(saved["outputs"][2] == json{{"display", 3}, {"content", "fill"}});     // sem cor nem gama: igual ao que sempre foi
+
+  const auto read = readSavedOutputs(file);
+  REQUIRE(read.size() == 3);
+  CHECK(read[0].color == OutputColor{ColorSpace::Hlg, SignalRange::Full});
+  CHECK(read[1].sdiSpec.color == OutputColor{ColorSpace::Pq, SignalRange::Legal});
+  CHECK(read[2].color == OutputColor{});
+}
+
+TEST_CASE("uma cor ilegível nas definições não perde a saída") {
+  TempWorkspace ws; const auto file = ws.path() / "definicoes.json";
+  ws.write("definicoes.json", R"({"outputs":[{"display":1,"content":"fill","color":"dolby"},{"sdi":1,"format":"1080p50","range":"larga"}]})");
+  const auto read = readSavedOutputs(file);
+  REQUIRE(read.size() == 2);
+  CHECK(read[0].color == OutputColor{}); CHECK(read[1].sdiSpec.color == OutputColor{});
+}
+
+TEST_CASE("validação da norma de cor e da gama de uma saída") {
+  OutputColor color;
+  CHECK(parseColorFields(json{{"color", "rec2020"}, {"range", "legal"}}, color) == "");
+  CHECK(color == OutputColor{ColorSpace::Rec2020, SignalRange::Legal});
+  CHECK(parseColorFields(json::object(), color) == "");     // sem nada, fica como está
+  CHECK(color == OutputColor{ColorSpace::Rec2020, SignalRange::Legal});
+  CHECK(parseColorFields(json{{"color", "dolby"}}, color) == "\"color\" tem de ser rec709, rec2020, hlg ou pq");
+  CHECK(parseColorFields(json{{"color", 7}}, color) == "\"color\" tem de ser rec709, rec2020, hlg ou pq");
+  CHECK(parseColorFields(json{{"range", "larga"}}, color) == "\"range\" tem de ser full ou legal");
+
+  const SdiDevices devices = oneCard();
+  SdiSpec spec;
+  CHECK(parseSdiEntry(json{{"sdi", 1}, {"format", "1080p50"}, {"color", "hlg"}, {"range", "legal"}}, devices, spec) == "");
+  CHECK(spec.color == OutputColor{ColorSpace::Hlg, SignalRange::Legal});
+  CHECK(parseSdiEntry(json{{"sdi", 1}, {"format", "1080p50"}}, devices, spec) == "");
+  CHECK(spec.color == OutputColor{});                     // cada entrada começa pelas omissões
+  CHECK(parseSdiEntry(json{{"sdi", 1}, {"format", "1080p50"}, {"color", "dolby"}}, devices, spec) == "\"color\" tem de ser rec709, rec2020, hlg ou pq");
+}

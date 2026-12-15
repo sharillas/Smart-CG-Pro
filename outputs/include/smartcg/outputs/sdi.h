@@ -29,6 +29,7 @@ struct SdiSpec {
   KeyerMode keyer = KeyerMode::External;
   bool straight = false;           // cor por multiplicar pelo alfa; por omissão vai premultiplied
   int queue = 3;                   // frames agendados à frente, de kMinSdiQueue a kMaxSdiQueue
+  OutputColor color{};             // a norma de cor e a gama do sinal (por omissão Rec. 709 em gama total)
 };
 
 struct SdiDeviceInfo {

@@ -274,6 +274,7 @@ std::string DeckLinkOutput::name() const {
   return impl_->displayName + " · " + std::string(impl_->format.id) + (impl_->spec.keyer == KeyerMode::External ? " · key externo" : " · key interno");
 }
 
+OutputColor DeckLinkOutput::color() const { return impl_->spec.color; }
 OutputContent DeckLinkOutput::content() const { return impl_->spec.straight ? OutputContent::FillKeyStraight : OutputContent::FillKey; }
 FrameRate DeckLinkOutput::rate() const { return impl_->format.tick; }
 int DeckLinkOutput::deviceIndex() const { return impl_->deviceIndex; }
@@ -435,7 +436,7 @@ bool DeckLinkOutput::present(ID3D11ShaderResourceView* composite, bool waitForCl
     return true;
   }
 
-  s.pass.render(composite, s.readback->target(), s.readback->width(), s.readback->height(), content());
+  s.pass.render(composite, s.readback->target(), s.readback->width(), s.readback->height(), content(), s.spec.color);
   if (!s.readback->read(s.filling.bytes, s.pool->stride(), interlaced ? s.field : -1)) {
     s.pool->release(s.filling.frame);
     s.lose();  // a gráfica falhou

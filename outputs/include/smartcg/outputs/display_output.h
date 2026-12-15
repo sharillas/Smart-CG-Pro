@@ -31,11 +31,12 @@ FrameRate rateForRefresh(double refreshHz);
 // A saída perde-se se a janela for fechada, se o ecrã desaparecer ou mudar, ou se a gráfica falhar.
 class DisplayOutput : public IOutput {
  public:
-  DisplayOutput(GpuDevice& gpu, const DisplayInfo& display, OutputContent content);
+  DisplayOutput(GpuDevice& gpu, const DisplayInfo& display, OutputContent content, OutputColor color = {});
   ~DisplayOutput() override;
 
   std::string name() const override;
   OutputContent content() const override;
+  OutputColor color() const override;
   FrameRate rate() const override;
   OutputKind kind() const override { return OutputKind::Display; }
   int displayIndex() const override;

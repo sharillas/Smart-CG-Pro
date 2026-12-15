@@ -22,8 +22,8 @@ bool sameRequest(const Spec& a, const Spec& b) {
   if (a.null) return a.nullFps == b.nullFps;
   if (a.sdi)
     return sameCard(a.sdiSpec, b.sdiSpec) && a.sdiSpec.format == b.sdiSpec.format && a.sdiSpec.keyer == b.sdiSpec.keyer &&
-           a.sdiSpec.straight == b.sdiSpec.straight && a.sdiSpec.queue == b.sdiSpec.queue;
-  return a.display == b.display && a.content == b.content;
+           a.sdiSpec.straight == b.sdiSpec.straight && a.sdiSpec.queue == b.sdiSpec.queue && a.sdiSpec.color == b.sdiSpec.color;
+  return a.display == b.display && a.content == b.content && a.color == b.color;
 }
 
 }  // namespace

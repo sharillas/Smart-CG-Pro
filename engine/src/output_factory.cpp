@@ -41,6 +41,26 @@ const SdiDeviceInfo* deviceByIndex(const SdiDevices& devices, int index) {
 
 }  // namespace
 
+std::string parseColorFields(const json& entry, OutputColor& color) {
+  if (entry.contains("color")) {
+    if (!entry["color"].is_string()) return "\"color\" tem de ser rec709, rec2020, hlg ou pq";
+    try {
+      color.space = colorSpaceFromName(entry["color"].get<std::string>());
+    } catch (const std::invalid_argument&) {
+      return "\"color\" tem de ser rec709, rec2020, hlg ou pq";
+    }
+  }
+  if (entry.contains("range")) {
+    if (!entry["range"].is_string()) return "\"range\" tem de ser full ou legal";
+    try {
+      color.range = signalRangeFromName(entry["range"].get<std::string>());
+    } catch (const std::invalid_argument&) {
+      return "\"range\" tem de ser full ou legal";
+    }
+  }
+  return {};
+}
+
 SdiBackend systemSdi() { return {listSdiDevices, openSdiOutput}; }
 
 BuiltOutputs buildOutputs(GpuDevice& gpu, const std::vector<EngineConfig::OutputSpec>& specs, const SdiBackend& sdi) {
@@ -68,7 +88,7 @@ BuiltOutputs buildOutputs(GpuDevice& gpu, const std::vector<EngineConfig::Output
       built.problems.push_back("o ecrã " + std::to_string(spec.display) + " não existe");
       continue;
     }
-    auto output = std::make_unique<DisplayOutput>(gpu, *display, spec.content);
+    auto output = std::make_unique<DisplayOutput>(gpu, *display, spec.content, spec.color);
     if (!output->start()) {
       built.problems.push_back("não consegui abrir a saída no ecrã " + std::to_string(spec.display));
       continue;
@@ -98,6 +118,7 @@ std::vector<EngineConfig::OutputSpec> readSavedOutputs(const std::filesystem::pa
       spec.sdiSpec.straight = entry.value("alpha", json("premultiplied")) == "straight";
       if (entry.contains("queue") && entry["queue"].is_number_integer())
         spec.sdiSpec.queue = std::clamp(entry["queue"].get<int>(), kMinSdiQueue, kMaxSdiQueue);
+      if (!parseColorFields(entry, spec.sdiSpec.color).empty()) spec.sdiSpec.color = {};  // uma cor ilegível não perde a saída
       specs.push_back(spec);
       continue;
     }
@@ -109,6 +130,7 @@ std::vector<EngineConfig::OutputSpec> readSavedOutputs(const std::filesystem::pa
     } catch (const std::exception&) {
       continue;
     }
+    if (!parseColorFields(entry, spec.color).empty()) spec.color = {};
     if (spec.display >= 1) specs.push_back(spec);
   }
   return specs;
@@ -118,15 +140,23 @@ nlohmann::json outputsJson(const std::vector<EngineConfig::OutputSpec>& specs) {
   json outputs = json::array();
   for (const EngineConfig::OutputSpec& spec : specs) {
     if (spec.null) continue;
-    if (spec.sdi)
-      outputs.push_back({{"sdi", spec.sdiSpec.device},
-                         {"id", spec.sdiSpec.persistentId},
-                         {"format", spec.sdiSpec.format},
-                         {"keyer", spec.sdiSpec.keyer == KeyerMode::Internal ? "internal" : "external"},
-                         {"alpha", spec.sdiSpec.straight ? "straight" : "premultiplied"},
-                         {"queue", spec.sdiSpec.queue}});
-    else
-      outputs.push_back({{"display", spec.display}, {"content", std::string(nameOf(spec.content))}});
+    if (spec.sdi) {
+      json entry = {{"sdi", spec.sdiSpec.device},
+                    {"id", spec.sdiSpec.persistentId},
+                    {"format", spec.sdiSpec.format},
+                    {"keyer", spec.sdiSpec.keyer == KeyerMode::Internal ? "internal" : "external"},
+                    {"alpha", spec.sdiSpec.straight ? "straight" : "premultiplied"},
+                    {"queue", spec.sdiSpec.queue}};
+      // A norma e a gama só se escrevem quando não são as de omissão: um definicoes.json antigo continua igual.
+      if (spec.sdiSpec.color.space != ColorSpace::Rec709) entry["color"] = std::string(nameOf(spec.sdiSpec.color.space));
+      if (spec.sdiSpec.color.range != SignalRange::Full) entry["range"] = std::string(nameOf(spec.sdiSpec.color.range));
+      outputs.push_back(std::move(entry));
+    } else {
+      json entry = {{"display", spec.display}, {"content", std::string(nameOf(spec.content))}};
+      if (spec.color.space != ColorSpace::Rec709) entry["color"] = std::string(nameOf(spec.color.space));
+      if (spec.color.range != SignalRange::Full) entry["range"] = std::string(nameOf(spec.color.range));
+      outputs.push_back(std::move(entry));
+    }
   }
   return outputs;
 }
@@ -186,7 +216,7 @@ std::string parseSdiEntry(const json& entry, const SdiDevices& devices, SdiSpec&
       return "\"queue\" tem de estar entre " + std::to_string(kMinSdiQueue) + " e " + std::to_string(kMaxSdiQueue);
     spec.queue = queue.get<int>();
   }
-  return {};
+  return parseColorFields(entry, spec.color);
 }
 
 std::string sdiDevicesJson(const SdiDevices& devices) {

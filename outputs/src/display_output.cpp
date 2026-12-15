@@ -52,11 +52,12 @@ bool displayUnchanged(const DisplayInfo& display) {
 }  // namespace
 
 struct DisplayOutput::Impl {
-  Impl(GpuDevice& g, const DisplayInfo& d, OutputContent c) : gpu(g), display(d), content(c), pass(g) {}
+  Impl(GpuDevice& g, const DisplayInfo& d, OutputContent c, OutputColor k) : gpu(g), display(d), content(c), color(k), pass(g) {}
 
   GpuDevice& gpu;
   const DisplayInfo display;
   const OutputContent content;
+  const OutputColor color;
   OutputPass pass;
 
   std::thread thread;                 // a janela e a sua fila de mensagens
@@ -197,8 +198,8 @@ void DisplayOutput::Impl::lose() {
   if (const HWND window = hwnd) PostMessageW(window, WM_CLOSE, 0, 0);  // não deixar uma janela parada no ecrã
 }
 
-DisplayOutput::DisplayOutput(GpuDevice& gpu, const DisplayInfo& display, OutputContent content)
-    : impl_(std::make_unique<Impl>(gpu, display, content)) {}
+DisplayOutput::DisplayOutput(GpuDevice& gpu, const DisplayInfo& display, OutputContent content, OutputColor color)
+    : impl_(std::make_unique<Impl>(gpu, display, content, color)) {}
 
 DisplayOutput::~DisplayOutput() { stop(); }
 
@@ -208,6 +209,7 @@ std::string DisplayOutput::name() const {
 }
 
 OutputContent DisplayOutput::content() const { return impl_->content; }
+OutputColor DisplayOutput::color() const { return impl_->color; }
 FrameRate DisplayOutput::rate() const { return rateForRefresh(impl_->display.refreshHz); }
 bool DisplayOutput::lost() const { return impl_->lost; }
 OutputStats DisplayOutput::stats() const { return {impl_->delivered, impl_->dropped, 0, Reference::NotApplicable}; }
@@ -263,7 +265,7 @@ bool DisplayOutput::present(ID3D11ShaderResourceView* composite, bool waitForClo
       s.bufferWidth = width;
       s.bufferHeight = height;
     }
-    s.pass.render(composite, s.target.Get(), width, height, s.content);
+    s.pass.render(composite, s.target.Get(), width, height, s.content, s.color);
     const HRESULT presented = s.swapChain->Present(waitForClock ? 1 : 0, 0);
     if (FAILED(presented)) {  // gráfica removida ou driver reiniciado
       s.lose();

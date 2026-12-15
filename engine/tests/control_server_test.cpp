@@ -185,3 +185,26 @@ TEST_CASE("GET /api/outputs devolve as saídas pedidas, tal como se gravam") {
   REQUIRE(outputs.size() == 1);
   CHECK(outputs[0].toObject()["display"].toInt() == primary); CHECK(outputs[0].toObject()["content"].toString() == "key");
 }
+
+TEST_CASE("API: os osciloscópios do programa") {
+  EngineUnderTest engine;
+  engine.post("/api/playout", R"({"command":"play","scene":"oraculo-de-exemplo","layer":10})");
+  engine.waitForState(10, "hold");
+  for (const char* mode : {"waveform", "parade", "vector"}) {
+    const auto reply = engine.get(QString("/api/scope.png?mode=%1&width=400").arg(mode).toUtf8().constData());
+    CHECK(reply.status == 200);
+    CHECK(reply.body.startsWith("\x89PNG"));
+  }
+  CHECK(engine.get("/api/scope.png").status == 200);                   // sem pedido: forma de onda
+  CHECK(engine.get("/api/scope.png?mode=histograma").status == 400);
+  CHECK(engine.get("/api/scope.png?width=999999").status == 200);      // largura fora dos limites: ajusta-se
+}
+
+TEST_CASE("API: a norma de cor de uma saída tem de ser conhecida") {
+  EngineUnderTest engine;
+  const int primary = engine.getJson("/api/displays")["displays"][0]["index"].toInt();
+  const QByteArray bad = QStringLiteral(R"({"outputs":[{"display":%1,"content":"fill","color":"dolby"}]})").arg(primary).toUtf8();
+  CHECK(engine.post("/api/outputs", bad).status == 422);
+  const QByteArray badRange = QStringLiteral(R"({"outputs":[{"display":%1,"content":"fill","range":"larga"}]})").arg(primary).toUtf8();
+  CHECK(engine.post("/api/outputs", badRange).status == 422);
+}

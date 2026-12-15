@@ -32,6 +32,7 @@ class DeckLinkOutput final : public IOutput {
   OutputKind kind() const override { return OutputKind::Sdi; }
   int deviceIndex() const override;
   std::string format() const override;
+  OutputColor color() const override;
   bool start() override;
   void stop() override;
   bool present(ID3D11ShaderResourceView* composite, bool waitForClock) override;

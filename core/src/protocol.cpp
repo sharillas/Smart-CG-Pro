@@ -120,7 +120,8 @@ std::string statusJson(const EngineStatus& status) {
   for (const OutputInfo& output : status.outputs)
     outputs.push_back({{"name", output.name},       {"content", output.content},     {"status", output.status}, {"display", output.display},
                        {"kind", output.kind},       {"format", output.format},       {"reference", output.reference},
-                       {"device", output.device},   {"late", output.late},           {"dropped", output.dropped}});
+                       {"device", output.device},   {"late", output.late},           {"dropped", output.dropped},
+                       {"color", output.color},     {"range", output.range}});
 
   const ordered_json root = {
       {"name", "Smart CG Pro"},

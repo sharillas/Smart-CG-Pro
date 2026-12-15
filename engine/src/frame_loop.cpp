@@ -47,6 +47,8 @@ OutputInfo describe(const IOutput& output, bool lost) {
   info.format = output.format();
   info.reference = referenceName(stats.reference);
   info.device = output.deviceIndex();
+  info.color = std::string(nameOf(output.color().space));
+  info.range = std::string(nameOf(output.color().range));
   info.late = stats.late;
   info.dropped = stats.dropped;
   return info;
@@ -117,7 +119,7 @@ struct FrameLoop::Impl {
   std::condition_variable previewDone;
   Preview preview = Preview::Idle;
   int previewWidth = 0, previewHeight = 0;
-  int previewSource = 0;      // de onde é o pedido: 0 programa, 1 antevisão, 2 palco do editor
+  int previewSource = 0;      // de onde é o pedido: 0 programa, 1 antevisão, 2 palco do editor, 3 programa sem xadrez (para os osciloscópios)
   std::vector<std::uint8_t> previewPixels;
   ComPtr<ID3D11Texture2D> previewTarget, previewStaging;
   ComPtr<ID3D11RenderTargetView> previewView;
@@ -223,7 +225,7 @@ void FrameLoop::Impl::servePreview() {
       previewTargetHeight = previewHeight;
     }
     Compositor& source = previewSource == 2 ? stageRenderer.compositor() : previewSource == 1 ? cueRenderer.compositor() : renderer.compositor();
-    previewPass.render(source.result(), previewView.Get(), previewWidth, previewHeight, OutputContent::Preview);
+    previewPass.render(source.result(), previewView.Get(), previewWidth, previewHeight, previewSource == 3 ? OutputContent::Fill : OutputContent::Preview);
     context->CopyResource(previewStaging.Get(), previewTarget.Get());
     preview = Preview::Copying;
     return;
@@ -505,9 +507,25 @@ std::vector<std::uint8_t> FrameLoop::previewPng(int width) { return png(1, width
 std::vector<std::uint8_t> FrameLoop::editorPng(int width) { return png(2, width); }
 
 std::vector<std::uint8_t> FrameLoop::png(int source, int width) {
+  int w = 0, h = 0;
+  const std::vector<std::uint8_t> pixels = grab(source, width, w, h);
+  return encodePng(pixels, w, h);
+}
+
+std::vector<std::uint8_t> FrameLoop::scopePng(ScopeMode mode, int width) {
+  int w = 0, h = 0;
+  const std::vector<std::uint8_t> pixels = grab(3, 480, w, h);  // o programa a 480 de largura chega para as formas de onda
+  if (pixels.empty()) return {};
+  const int outWidth = std::clamp(width, 120, 1920);
+  const int outHeight = mode == ScopeMode::Vector ? outWidth : std::max(60, outWidth * 9 / 16);
+  return encodePng(renderScope(pixels.data(), w, h, mode, outWidth, outHeight), outWidth, outHeight);
+}
+
+// Pede ao fio de render o frame de uma origem, já em BGRA e ao tamanho pedido; vazio se falhar.
+std::vector<std::uint8_t> FrameLoop::grab(int source, int width, int& w, int& h) {
   Impl& s = *impl_;
-  const int w = std::clamp(width, 64, s.width);
-  const int h = std::max(1, static_cast<int>(std::lround(static_cast<double>(w) * s.height / s.width)));
+  w = std::clamp(width, 64, s.width);
+  h = std::max(1, static_cast<int>(std::lround(static_cast<double>(w) * s.height / s.width)));
 
   const std::lock_guard callers(s.previewCallers);
   std::vector<std::uint8_t> pixels;
@@ -522,7 +540,7 @@ std::vector<std::uint8_t> FrameLoop::png(int source, int width) {
     if (done && s.preview == Impl::Preview::Ready) pixels = s.previewPixels;
     s.preview = Impl::Preview::Idle;
   }
-  return encodePng(pixels, w, h);
+  return pixels;
 }
 
 }  // namespace smartcg

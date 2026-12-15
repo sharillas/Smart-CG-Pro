@@ -97,6 +97,7 @@ struct ControlServer::Impl {
   HttpReply presetList();
   HttpReply displays();
   HttpReply outputs(const HttpRequest& request);
+  HttpReply scope(const HttpRequest& request);
   HttpReply image(const HttpRequest& request, int source);
   HttpReply editor(const HttpRequest& request);
   HttpReply sceneCommand(const HttpRequest& request);
@@ -219,6 +220,7 @@ HttpReply ControlServer::Impl::outputs(const HttpRequest& request) {
     } catch (const std::invalid_argument& e) {
       return httpError(422, e.what());
     }
+    if (const std::string problem = parseColorFields(entry, spec.color); !problem.empty()) return httpError(422, problem);
     for (const EngineConfig::OutputSpec& other : specs)
       if (!other.sdi && other.display == spec.display) return httpError(422, "o ecrã " + std::to_string(spec.display) + " está repetido");
     specs.push_back(spec);
@@ -411,6 +413,29 @@ HttpReply ControlServer::Impl::image(const HttpRequest& request, int source) {
   return {200, "image/png", QByteArray(reinterpret_cast<const char*>(png.data()), static_cast<qsizetype>(png.size()))};
 }
 
+// GET /api/scope.png?mode=waveform|parade|vector&width=640: um osciloscópio do programa.
+HttpReply ControlServer::Impl::scope(const HttpRequest& request) {
+  ScopeMode mode = ScopeMode::Waveform;
+  const std::string asked = httpQueryValue(request.query, "mode");
+  if (!asked.empty()) {
+    try {
+      mode = scopeModeFromName(asked);
+    } catch (const std::invalid_argument& e) {
+      return httpError(400, e.what());
+    }
+  }
+  int width = 640;
+  try {
+    const std::string wide = httpQueryValue(request.query, "width");
+    if (!wide.empty()) width = std::stoi(wide);
+  } catch (const std::exception&) {
+    width = 640;
+  }
+  const std::vector<std::uint8_t> png = loop->scopePng(mode, width);
+  if (png.empty()) return httpError(503, "não consegui obter a imagem");
+  return {200, "image/png", QByteArray(reinterpret_cast<const char*>(png.data()), static_cast<qsizetype>(png.size()))};
+}
+
 ControlServer::ControlServer() : impl_(std::make_unique<Impl>()) {}
 
 ControlServer::~ControlServer() {
@@ -456,6 +481,7 @@ void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirect
   });
   s->http.route("GET", "/api/program.png", [s](const HttpRequest& request) { return s->image(request, 0); });
   s->http.route("GET", "/api/preview.png", [s](const HttpRequest& request) { return s->image(request, 1); });
+  s->http.route("GET", "/api/scope.png", [s](const HttpRequest& request) { return s->scope(request); });
   s->http.route("GET", "/api/editor.png", [s](const HttpRequest& request) { return s->image(request, 2); });
   s->http.route("POST", "/api/editor", [s](const HttpRequest& request) { return s->editor(request); });
   s->http.route("POST", "/api/scenes", [s](const HttpRequest& request) { return s->sceneCommand(request); });
