@@ -43,7 +43,8 @@ class MediaImporter {
  public:
   using Runner = std::function<int(const std::vector<std::string>& arguments, std::string& output)>;
   // `available` diz se há ffmpeg para correr; sem ele, submit recusa logo com a razão.
-  MediaImporter(Runner runner, std::function<bool()> available);
+  // `onStop` corre ao destruir, antes de esperar pelo fio: serve para interromper a conversão que estiver a meio.
+  MediaImporter(Runner runner, std::function<bool()> available, std::function<void()> onStop = {});
   ~MediaImporter();
   MediaImporter(const MediaImporter&) = delete;
   MediaImporter& operator=(const MediaImporter&) = delete;
@@ -63,6 +64,7 @@ class MediaImporter {
   };
   Runner runner_;
   std::function<bool()> available_;
+  std::function<void()> onStop_;
   mutable std::mutex mutex_;
   std::condition_variable wake_;
   std::deque<Pending> queue_;

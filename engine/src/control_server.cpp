@@ -22,6 +22,7 @@
 #include "http_server.h"
 #include "journal_writer.h"
 #include "log.h"
+#include "media_service.h"
 #include "output_factory.h"
 
 namespace smartcg {
@@ -53,6 +54,7 @@ struct ControlServer::Impl {
   DataService* data = nullptr;
   PresetLibrary* presets = nullptr;
   std::unique_ptr<SceneStore> sceneStore;  // as cenas do lado de quem as edita
+  std::unique_ptr<MediaImporter> importer;  // as importações de vídeo, uma de cada vez e fora do fio do ar
   std::uint64_t rundownRevision = 0;  // a do último alinhamento enviado pelo WebSocket
   std::filesystem::path settingsFile;
 
@@ -102,6 +104,8 @@ struct ControlServer::Impl {
   HttpReply rundownCommand(const HttpRequest& request, bool projects);
   HttpReply linksCommand(const HttpRequest& request);
   HttpReply dataCommand(const HttpRequest& request);
+  HttpReply mediaCommand(const HttpRequest& request);
+  HttpReply mediaJobs();
 };
 
 HttpReply ControlServer::Impl::playout(const HttpRequest& request) {
@@ -253,6 +257,31 @@ HttpReply ControlServer::Impl::linksCommand(const HttpRequest& request) {
     return jsonReply(links->statusJson());
   } catch (const json::exception&) {
     return httpError(400, "o pedido não é JSON válido");
+  }
+}
+
+// GET /api/media: se há ffmpeg e as importações (as últimas 50), da mais antiga para a mais recente.
+HttpReply ControlServer::Impl::mediaJobs() {
+  ordered_json list = ordered_json::array();
+  for (const ImportJob& job : importer->jobs())
+    list.push_back({{"id", job.id}, {"scene", job.scene}, {"input", job.input}, {"state", importStateName(job.state)}, {"output", job.output}, {"message", job.message}});
+  return jsonReply(dump({{"ffmpeg", !ffmpegProgram().isEmpty()}, {"jobs", std::move(list)}}));
+}
+
+// POST /api/media: {"scene":"id","file":"C:/videos/stinger.mov"} converte o vídeo para HAP Alpha em <cena>/media/.
+// A resposta traz o número da tarefa; o resultado vê-se em GET /api/media. O ficheiro importado usa-se num nó "video".
+HttpReply ControlServer::Impl::mediaCommand(const HttpRequest& request) {
+  const json body = json::parse(request.body, nullptr, /*allow_exceptions=*/false);
+  if (body.is_discarded() || !body.is_object() || !body.value("scene", json()).is_string() || !body.value("file", json()).is_string())
+    return httpError(400, "o pedido tem de ter \"scene\" (o id da cena) e \"file\" (o vídeo a importar)");
+  const std::string scene = body["scene"].get<std::string>();
+  const auto ids = library->ids();
+  if (std::find(ids.begin(), ids.end(), scene) == ids.end()) return httpError(404, "não há nenhuma cena com o id \"" + scene + "\"");
+  try {
+    const int job = importer->submit(scene, library->dirOf(scene), std::filesystem::path(widen(body["file"].get<std::string>())));
+    return jsonReply(dump({{"ok", true}, {"job", job}}));
+  } catch (const MediaError& e) {
+    return httpError(400, e.what());
   }
 }
 
@@ -415,6 +444,7 @@ void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirect
   s->presets = &presets;
   s->sceneStore = std::make_unique<SceneStore>(workspace, [](const std::filesystem::path& file, const std::string& content) { return writeFileAtomically(file, content); });
   s->settingsFile = workspace / "definicoes.json";
+  s->importer = makeMediaImporter();
 
   s->http.route("GET", "/api/state", [s](const HttpRequest&) { return jsonReply(statusJson(s->loop->status())); });
   s->http.route("GET", "/api/scenes", [s](const HttpRequest&) { return s->scenes(); });
@@ -438,6 +468,8 @@ void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirect
     return jsonReply(s->data->statusJson(httpQueryValue(request.query, "values") == "1"));
   });
   s->http.route("POST", "/api/data", [s](const HttpRequest& request) { return s->dataCommand(request); });
+  s->http.route("GET", "/api/media", [s](const HttpRequest&) { return s->mediaJobs(); });
+  s->http.route("POST", "/api/media", [s](const HttpRequest& request) { return s->mediaCommand(request); });
   s->http.route("GET", "/api/projects", [s](const HttpRequest&) { return jsonReply(s->rundown->desk().projectsJson()); });
   s->http.route("POST", "/api/projects", [s](const HttpRequest& request) { return s->rundownCommand(request, true); });
   s->http.route("POST", "/api/playout", [s](const HttpRequest& request) { return s->playout(request); });

@@ -84,7 +84,8 @@ const char* importStateName(ImportState state) {
   return "falhou";
 }
 
-MediaImporter::MediaImporter(Runner runner, std::function<bool()> available) : runner_(std::move(runner)), available_(std::move(available)) {
+MediaImporter::MediaImporter(Runner runner, std::function<bool()> available, std::function<void()> onStop)
+    : runner_(std::move(runner)), available_(std::move(available)), onStop_(std::move(onStop)) {
   worker_ = std::thread([this] { work(); });
 }
 
@@ -93,6 +94,7 @@ MediaImporter::~MediaImporter() {
     const std::lock_guard<std::mutex> lock(mutex_);
     stop_ = true;
   }
+  if (onStop_) onStop_();
   wake_.notify_all();
   worker_.join();
 }

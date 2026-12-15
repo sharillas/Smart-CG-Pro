@@ -11,6 +11,7 @@ add_library(smartcg_engine_lib STATIC
   src/journal_writer.cpp
   src/links_service.cpp
   src/log.cpp
+  src/media_service.cpp
   src/monitor_feed.cpp
   src/output_factory.cpp
   src/outputs_manager.cpp
@@ -42,6 +43,7 @@ add_executable(smartcg_engine_tests
   tests/frame_loop_test.cpp
   tests/links_api_test.cpp
   tests/links_service_test.cpp
+  tests/media_api_test.cpp
   tests/output_factory_test.cpp
   tests/outputs_manager_test.cpp
   tests/playout_director_test.cpp

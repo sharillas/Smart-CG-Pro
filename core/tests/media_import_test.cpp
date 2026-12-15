@@ -42,7 +42,7 @@ TEST_CASE("importName deixa só o que é seguro num nome de ficheiro") {
   CHECK(importName("C:/videos/Stinger Final (v2).mov") == "Stinger_Final__v2_");
   CHECK(importName("abertura-01_b.mxf") == "abertura-01_b");
   CHECK(importName("???.mov") == "video");
-  CHECK(importName("ação.mov") == "a____o");
+  CHECK(importName(fs::path(u8"ação.mov")) == "a____o");  // dois bytes por letra acentuada, em UTF-8
 }
 
 TEST_CASE("os argumentos do ffmpeg pedem HAP Alpha com Snappy, sem áudio, e acabam no ficheiro de saída") {
@@ -127,4 +127,20 @@ TEST_CASE("as importações correm uma de cada vez, pela ordem em que chegaram")
   finished(importer, a); finished(importer, b);
   CHECK(most == 1);
   CHECK(order == std::vector<std::string>{"um", "dois"});
+}
+
+TEST_CASE("ao destruir, o onStop interrompe a conversão que estiver a meio") {
+  TempDir t; touch(t.dir / "longo.mov");
+  std::atomic<bool> stop{false}, started{false};
+  {
+    MediaImporter importer([&](const std::vector<std::string>&, std::string&) {
+      started = true;
+      for (int i = 0; i < 1000 && !stop; i++) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      return 1;
+    }, [] { return true; }, [&] { stop = true; });
+    importer.submit("c", t.dir / "cena", t.dir / "longo.mov");
+    for (int i = 0; i < 200 && !started; i++) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    CHECK(started);
+  }                                                    // se o onStop não corresse, isto esperava 10 s
+  CHECK(stop);
 }
