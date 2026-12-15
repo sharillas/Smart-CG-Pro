@@ -14,6 +14,7 @@ add_library(smartcg_core STATIC
   src/links.cpp
   src/osc.cpp
   src/media.cpp
+  src/media_import.cpp
   src/monitor_frame.cpp
   src/mov.cpp
   src/playout_shadow.cpp
@@ -87,6 +88,7 @@ add_executable(smartcg_core_tests
   tests/track_test.cpp
   tests/version_test.cpp
   tests/video_format_test.cpp
+  tests/media_import_test.cpp
   tests/video_source_test.cpp
 )
 target_link_libraries(smartcg_core_tests PRIVATE smartcg_core smartcg_test_support)
