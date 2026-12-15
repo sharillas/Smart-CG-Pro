@@ -1,5 +1,7 @@
 #include <doctest/doctest.h>
 #include <smartcg/render/output_pass.h>
+#include <cstdlib>
+#include <string>
 
 #include "render_helpers.h"
 
@@ -85,4 +87,63 @@ TEST_CASE("os nomes novos") {
   CHECK(contentFromName("fill+key-straight") == OutputContent::FillKeyStraight);
   CHECK(nameOf(OutputContent::FillKey) == "fill+key");
   CHECK(nameOf(OutputContent::FillKeyStraight) == "fill+key-straight");
+}
+
+// A cor do sinal: o shader tem de dar o mesmo que a referência em C++ (smartcg::convertSignal), com a folga do 8 bits.
+namespace {
+void checkColor(const char* hex, ColorSpace space, SignalRange range, OutputContent content = OutputContent::Fill) {
+  auto gpu = GpuDevice::create(true);
+  Compositor c(gpu, 64, 36);
+  OutputPass pass(gpu);
+  const auto color = parseColor(hex);
+  c.begin();
+  c.drawRect({0, 0, 64, 36}, color, 0);
+  c.end();
+  const auto out = pixel(renderTo(gpu, pass, c, 64, 36, content, OutputColor{space, range}), 64, 32, 18);
+  const Rgb expected = convertSignal({static_cast<float>(std::strtol(std::string(hex + 1, 2).c_str(), nullptr, 16)) / 255.0f,
+                                      static_cast<float>(std::strtol(std::string(hex + 3, 2).c_str(), nullptr, 16)) / 255.0f,
+                                      static_cast<float>(std::strtol(std::string(hex + 5, 2).c_str(), nullptr, 16)) / 255.0f},
+                                     space, range);
+  INFO(hex << " " << nameOf(space) << " " << nameOf(range));
+  CHECK(out[2] == doctest::Approx(expected.r * 255.0f).epsilon(0.015));
+  CHECK(out[1] == doctest::Approx(expected.g * 255.0f).epsilon(0.015));
+  CHECK(out[0] == doctest::Approx(expected.b * 255.0f).epsilon(0.015));
+  CHECK(out[3] == 255);
+}
+}  // namespace
+
+TEST_CASE("o shader de saída dá a cor da referência em todas as normas") {
+  for (ColorSpace space : {ColorSpace::Rec709, ColorSpace::Rec2020, ColorSpace::Hlg, ColorSpace::Pq})
+    for (const char* hex : {"#FFFFFF", "#808080", "#FF0000", "#12355B", "#3FC1F2", "#000000"}) checkColor(hex, space, SignalRange::Full);
+}
+
+TEST_CASE("a gama legal põe o preto em 16 e o branco em 235, também no straight") {
+  checkColor("#000000", ColorSpace::Rec709, SignalRange::Legal);
+  checkColor("#FFFFFF", ColorSpace::Rec709, SignalRange::Legal);
+  checkColor("#12355B", ColorSpace::Pq, SignalRange::Legal);
+  checkColor("#FFFFFF", ColorSpace::Rec709, SignalRange::Legal, OutputContent::FillStraight);
+  auto gpu = GpuDevice::create(true);
+  Compositor c(gpu, 64, 36);
+  OutputPass pass(gpu);
+  c.begin();
+  c.drawRect({0, 0, 32, 36}, parseColor("#FFFFFF"), 0);
+  c.end();
+  const auto key = renderTo(gpu, pass, c, 64, 36, OutputContent::Key, OutputColor{ColorSpace::Pq, SignalRange::Legal});
+  CHECK(pixel(key, 64, 10, 18)[1] == 235);  // o key leva só a gama, nunca a norma de cor
+  CHECK(pixel(key, 64, 50, 18)[1] == 16);
+}
+
+TEST_CASE("a norma de cor não mexe no alfa do fill+key nem no xadrez da antevisão") {
+  auto gpu = GpuDevice::create(true);
+  Compositor c(gpu, 64, 36);
+  OutputPass pass(gpu);
+  c.begin();
+  c.drawRect({0, 0, 32, 36, 0.5f}, parseColor("#FFFFFF"), 0);
+  c.end();
+  const auto fillKey = pixel(renderTo(gpu, pass, c, 64, 36, OutputContent::FillKeyStraight, OutputColor{ColorSpace::Pq, SignalRange::Full}), 64, 10, 18);
+  CHECK(fillKey[3] == doctest::Approx(128).epsilon(0.02));
+  CHECK(fillKey[2] == doctest::Approx(148).epsilon(0.02));  // 58 % do sinal
+  const auto plain = pixel(renderTo(gpu, pass, c, 64, 36, OutputContent::Preview), 64, 50, 18);
+  const auto hdr = pixel(renderTo(gpu, pass, c, 64, 36, OutputContent::Preview, OutputColor{ColorSpace::Pq, SignalRange::Legal}), 64, 50, 18);
+  CHECK(plain == hdr);
 }

@@ -96,7 +96,7 @@ inline bool matchesGolden(const std::vector<std::uint8_t>& bgra, int width, int 
 
 // Desenha a composição num alvo BGRA de 8 bits com o conteúdo pedido e devolve os píxeis.
 inline std::vector<std::uint8_t> renderTo(smartcg::GpuDevice& gpu, smartcg::OutputPass& pass, smartcg::Compositor& compositor, int width,
-                                          int height, smartcg::OutputContent content) {
+                                          int height, smartcg::OutputContent content, smartcg::OutputColor color = {}) {
   D3D11_TEXTURE2D_DESC desc{};
   desc.Width = static_cast<UINT>(width);
   desc.Height = static_cast<UINT>(height);
@@ -109,6 +109,6 @@ inline std::vector<std::uint8_t> renderTo(smartcg::GpuDevice& gpu, smartcg::Outp
   Microsoft::WRL::ComPtr<ID3D11RenderTargetView> view;
   REQUIRE(SUCCEEDED(gpu.device()->CreateTexture2D(&desc, nullptr, &target)));
   REQUIRE(SUCCEEDED(gpu.device()->CreateRenderTargetView(target.Get(), nullptr, &view)));
-  pass.render(compositor.result(), view.Get(), width, height, content);
+  pass.render(compositor.result(), view.Get(), width, height, content, color);
   return smartcg::readBgra8(gpu, target.Get());
 }
