@@ -1,3 +1,4 @@
+#include <QComboBox>
 #include <QJsonDocument>
 #include <QLabel>
 #include <QPushButton>
@@ -37,6 +38,8 @@ class SystemPageTest : public QObject {
   void asFontesDizemQuantasSaoEQualFalha();
   void osBotoesPedemAoMotorQueRelejaOsFicheiros();
   void oMosDizSeEstaLigadoOndeEscutaEOQueFezPorUltimo();
+  void aEntradaSdiDizOEstadoEOferecePlacasSemPerderAEscolha();
+  void osBotoesDaEntradaPedemAoMotor();
 };
 
 void SystemPageTest::semLigacoesTudoApareceDesligadoESemAvisos() {
@@ -144,6 +147,55 @@ void SystemPageTest::oMosDizSeEstaLigadoOndeEscutaEOQueFezPorUltimo() {
   rig.page.showMos(json(R"j({"enabled":true,"upper":{"port":10541,"listening":false,"error":"Address already in use"},"lower":{},"problems":[],"alignments":[],"events":[]})j"));
   QVERIFY(rig.label("linkMos")->text().contains(QStringLiteral("a porta 10541 não abriu: Address already in use")));
   QVERIFY(rig.label("linkProblems")->isHidden());
+}
+
+void SystemPageTest::aEntradaSdiDizOEstadoEOferecePlacasSemPerderAEscolha() {
+  Rig rig;
+  const auto status = [&] { return rig.label("inputStatus")->text(); };
+  auto* combo = rig.page.findChild<QComboBox*>(QStringLiteral("inputDevice"));
+  auto* open = rig.page.findChild<QPushButton*>(QStringLiteral("openInput"));
+  auto* close = rig.page.findChild<QPushButton*>(QStringLiteral("closeInput"));
+  rig.page.showInput(json(R"j({"open":false,"requested":null,"availability":"not-built","devices":[],"problem":""})j"));
+  QVERIFY2(status().contains(QStringLiteral("não inclui suporte")), qPrintable(status()));
+  QVERIFY(!open->isEnabled()); QVERIFY(!close->isEnabled());
+  rig.page.showInput(json(R"j({"open":false,"requested":null,"availability":"driver-missing","devices":[],"problem":""})j"));
+  QVERIFY(status().contains(QStringLiteral("Desktop Video")));
+  rig.page.showInput(json(R"j({"open":false,"requested":null,"availability":"ok","devices":[],"problem":""})j"));
+  QVERIFY(status().contains(QStringLiteral("não há placas")));
+
+  const char* const two = R"j({"open":false,"requested":null,"availability":"ok","problem":"",
+    "devices":[{"device":1,"name":"DeckLink Duo 2 (1)","id":111},{"device":2,"name":"DeckLink Duo 2 (3)","id":222}]})j";
+  rig.page.showInput(json(two));
+  QCOMPARE(combo->count(), 2);
+  QVERIFY(open->isEnabled()); QVERIFY(!close->isEnabled());
+  combo->setCurrentIndex(1);
+  rig.page.showInput(json(two));                       // a lista não mudou: a escolha do operador fica
+  QCOMPARE(combo->currentIndex(), 1);
+
+  rig.page.showInput(json(R"j({"open":true,"name":"DeckLink Duo 2 (3)","signal":true,"format":"1080i50","requested":{"device":2,"id":222},
+    "availability":"ok","problem":"","devices":[{"device":1,"name":"DeckLink Duo 2 (1)","id":111},{"device":2,"name":"DeckLink Duo 2 (3)","id":222}]})j"));
+  QCOMPARE(status(), QStringLiteral("DeckLink Duo 2 (3): a receber 1080i50"));
+  QVERIFY(close->isEnabled());
+  rig.page.showInput(json(R"j({"open":true,"name":"DeckLink Duo 2 (3)","signal":false,"requested":{"device":2,"id":222},"availability":"ok","problem":"","devices":[]})j"));
+  QCOMPARE(status(), QStringLiteral("DeckLink Duo 2 (3): sem sinal"));
+  rig.page.showInput(json(R"j({"open":false,"requested":{"device":2,"id":222},"availability":"ok","problem":"a placa foi retirada","devices":[]})j"));
+  QVERIFY2(status().contains(QStringLiteral("não abriu: a placa foi retirada")), qPrintable(status()));
+  QVERIFY(close->isEnabled());                         // continua pedida: dá para a esquecer
+}
+
+void SystemPageTest::osBotoesDaEntradaPedemAoMotor() {
+  Rig rig;
+  rig.page.showInput(json(R"j({"open":false,"requested":null,"availability":"ok","problem":"",
+    "devices":[{"device":1,"name":"A","id":111},{"device":2,"name":"B","id":222}]})j"));
+  rig.page.findChild<QComboBox*>(QStringLiteral("inputDevice"))->setCurrentIndex(1);
+  rig.page.findChild<QPushButton*>(QStringLiteral("openInput"))->click();
+  QTRY_COMPARE(rig.fake.lastPath(), QStringLiteral("/api/input"));
+  const QJsonObject wanted = rig.fake.lastPostBody()[QStringLiteral("input")].toObject();
+  QCOMPARE(wanted[QStringLiteral("device")].toInt(), 2);
+  QCOMPARE(static_cast<qint64>(wanted[QStringLiteral("id")].toDouble()), qint64(222));
+  rig.page.showInput(json(R"j({"open":true,"name":"B","signal":true,"requested":{"device":2,"id":222},"availability":"ok","problem":"","devices":[]})j"));
+  rig.page.findChild<QPushButton*>(QStringLiteral("closeInput"))->click();
+  QTRY_VERIFY(rig.fake.lastPostBody()[QStringLiteral("input")].isNull());
 }
 
 QTEST_MAIN(SystemPageTest)

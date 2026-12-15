@@ -67,6 +67,9 @@ class EngineClient : public QObject {
   void requestData();     // o estado das fontes de dados
   void requestMos();      // o estado do dispositivo MOS (redação)
   void reloadMos();       // o motor volta a ler mos.json
+  void requestInput();    // a entrada SDI de fundo dos monitores e as placas que a podem dar
+  void openInput(int device, qint64 persistentId);  // abre essa entrada; falhar aparece em requestFailed
+  void closeInput();
   void reloadLinks();     // o motor volta a ler ligacoes.json
   void reloadData();      // o motor volta a ler fontes.json
   void requestOutputs();  // as saídas tal como foram pedidas (com o keyer e a fila das placas)
@@ -85,6 +88,7 @@ class EngineClient : public QObject {
   void linksReceived(const QJsonObject& links);
   void dataReceived(const QJsonObject& data);
   void mosReceived(const QJsonObject& mos);
+  void inputReceived(const QJsonObject& input);
   void outputsReceived(const QJsonArray& outputs);
   void programReceived(const QImage& image);
   void scopeReceived(const QImage& image);

@@ -106,13 +106,50 @@ SystemPage::SystemPage(EngineClient* client, const QString& workspace, QWidget* 
   linksGrid->addLayout(buttons, linksRow, 1);
   linksGrid->setColumnStretch(1, 1);
   root->addWidget(links);
+
+  // A entrada SDI que serve de fundo ao Programa e à Antevisão nos monitores (nunca vai para as saídas).
+  auto* inputPanel = ui::panel();
+  auto* inputGrid = new QGridLayout(inputPanel);
+  inputGrid->setContentsMargins(20, 18, 20, 18);
+  inputGrid->setHorizontalSpacing(24);
+  inputGrid->setVerticalSpacing(10);
+  inputGrid->addWidget(ui::label(QStringLiteral("Entrada de vídeo nos monitores"), "title"), 0, 0, 1, 2);
+  inputGrid->addWidget(ui::label(QStringLiteral("Estado"), "muted"), 1, 0);
+  input_ = ui::label(QStringLiteral("—"), "value");
+  input_->setObjectName(QStringLiteral("inputStatus"));
+  input_->setWordWrap(true);
+  inputGrid->addWidget(input_, 1, 1);
+  inputGrid->addWidget(ui::label(QStringLiteral("Entrada"), "muted"), 2, 0);
+  auto* inputRow = new QHBoxLayout;
+  inputDevice_ = new QComboBox;
+  inputDevice_->setObjectName(QStringLiteral("inputDevice"));
+  inputDevice_->setMinimumWidth(260);
+  openInput_ = new QPushButton(QStringLiteral("Usar como fundo"));
+  openInput_->setObjectName(QStringLiteral("openInput"));
+  closeInput_ = new QPushButton(QStringLiteral("Fechar a entrada"));
+  closeInput_->setObjectName(QStringLiteral("closeInput"));
+  inputRow->addWidget(inputDevice_);
+  inputRow->addWidget(openInput_);
+  inputRow->addWidget(closeInput_);
+  inputRow->addStretch();
+  inputGrid->addLayout(inputRow, 2, 1);
+  inputGrid->setColumnStretch(1, 1);
+  root->addWidget(inputPanel);
   root->addStretch();
+  openInput_->setEnabled(false);
+  closeInput_->setEnabled(false);
 
   connect(open, &QPushButton::clicked, this, [workspace] { QDesktopServices::openUrl(QUrl::fromLocalFile(workspace)); });
   connect(reloadLinks, &QPushButton::clicked, client, &EngineClient::reloadLinks);
   connect(reloadData, &QPushButton::clicked, client, &EngineClient::reloadData);
   connect(reloadMos, &QPushButton::clicked, client, &EngineClient::reloadMos);
   connect(client, &EngineClient::linksReceived, this, [this](const QJsonObject& value) { showLinks(value); });
+  connect(openInput_, &QPushButton::clicked, this, [this, client] {
+    if (inputDevice_->currentIndex() < 0) return;
+    client->openInput(inputDevice_->currentData().toInt(), inputDevice_->currentData(Qt::UserRole + 1).toLongLong());
+  });
+  connect(closeInput_, &QPushButton::clicked, client, &EngineClient::closeInput);
+  connect(client, &EngineClient::inputReceived, this, [this](const QJsonObject& value) { showInput(value); });
   connect(client, &EngineClient::mosReceived, this, [this](const QJsonObject& value) { showMos(value); });
   connect(client, &EngineClient::dataReceived, this, [this](const QJsonObject& value) { showData(value); });
   // Com a página à vista, o estado das ligações atualiza-se de dois em dois segundos.
@@ -122,6 +159,7 @@ SystemPage::SystemPage(EngineClient* client, const QString& workspace, QWidget* 
     client->requestLinks();
     client->requestData();
     client->requestMos();
+    client->requestInput();
   });
   refresh->start(2000);
   connect(client, &EngineClient::stateChanged, this, [this](const QJsonObject& state) { showState(state); });
@@ -192,6 +230,46 @@ void SystemPage::showMos(const QJsonObject& mos) {
     lastMos_->setText(QStringLiteral("%1: %2").arg(last.value(key("what")).toString(),
                                                    result == QLatin1String("ok") ? QStringLiteral("cumprida") : QStringLiteral("recusada (%1)").arg(result)));
   }
+}
+
+void SystemPage::showInput(const QJsonObject& input) {
+  const QString availability = input.value(key("availability")).toString();
+  const QJsonArray devices = input.value(key("devices")).toArray();
+  // A lista só se refaz se as placas mudaram: refazê-la de dois em dois segundos tirava ao operador a escolha que estava a fazer.
+  QStringList wanted;
+  for (const QJsonValue& value : devices) wanted << QStringLiteral("%1|%2").arg(value.toObject().value(key("device")).toInt()).arg(value.toObject().value(key("id")).toDouble(), 0, 'f', 0);
+  QStringList current;
+  for (int i = 0; i < inputDevice_->count(); i++)
+    current << QStringLiteral("%1|%2").arg(inputDevice_->itemData(i).toInt()).arg(inputDevice_->itemData(i, Qt::UserRole + 1).toDouble(), 0, 'f', 0);
+  if (wanted != current) {
+    inputDevice_->clear();
+    for (const QJsonValue& value : devices) {
+      const QJsonObject device = value.toObject();
+      inputDevice_->addItem(device.value(key("name")).toString(), device.value(key("device")).toInt());
+      inputDevice_->setItemData(inputDevice_->count() - 1, static_cast<qlonglong>(device.value(key("id")).toDouble()), Qt::UserRole + 1);
+    }
+  }
+  const bool open = input.value(key("open")).toBool();
+  const QString problem = input.value(key("problem")).toString();
+  QString text;
+  if (open) {
+    const QString format = input.value(key("format")).toString();
+    text = input.value(key("signal")).toBool() ? QStringLiteral("%1: a receber%2").arg(input.value(key("name")).toString(), format.isEmpty() ? QString() : QStringLiteral(" ") + format)
+                                               : QStringLiteral("%1: sem sinal").arg(input.value(key("name")).toString());
+  } else if (!problem.isEmpty()) {
+    text = QStringLiteral("não abriu: %1").arg(problem);
+  } else if (availability == QLatin1String("not-built")) {
+    text = QStringLiteral("esta compilação não inclui suporte DeckLink");
+  } else if (availability == QLatin1String("driver-missing")) {
+    text = QStringLiteral("o controlador Desktop Video da Blackmagic não está instalado");
+  } else if (devices.isEmpty()) {
+    text = QStringLiteral("fechada; não há placas com entrada");
+  } else {
+    text = QStringLiteral("fechada");
+  }
+  input_->setText(text);
+  openInput_->setEnabled(inputDevice_->count() > 0);
+  closeInput_->setEnabled(open || !input.value(key("requested")).isNull());
 }
 
 void SystemPage::showProblems() {

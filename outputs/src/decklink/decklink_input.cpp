@@ -219,8 +219,15 @@ void DeckLinkInputImpl::frameArrived(IDeckLinkVideoInputFrame* frame) {
     signal_ = false;
     return;
   }
+  // Nas versões novas do SDK os bytes do frame vêm do buffer de vídeo, que se abre para leitura enquanto se converte.
+  ComPtr<IDeckLinkVideoBuffer> buffer;
+  if (FAILED(frame->QueryInterface(IID_PPV_ARGS(&buffer))) || FAILED(buffer->StartAccess(bmdBufferAccessRead))) return;
+  struct AccessGuard {
+    IDeckLinkVideoBuffer* buffer;
+    ~AccessGuard() { buffer->EndAccess(bmdBufferAccessRead); }
+  } guard{buffer.Get()};
   void* bytes = nullptr;
-  if (FAILED(frame->GetBytes(&bytes)) || !bytes) return;
+  if (FAILED(buffer->GetBytes(&bytes)) || !bytes) return;
   const int width = static_cast<int>(frame->GetWidth()), height = static_cast<int>(frame->GetHeight());
   const int rowBytes = static_cast<int>(frame->GetRowBytes());
   const int step = inputStep(width, kMaxInputWidth);

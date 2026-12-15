@@ -54,10 +54,12 @@ if(NOT SMARTCG_CORE_ONLY)
     -Engine $<TARGET_FILE:smartcg-engine> -Sequencia ${CMAKE_SOURCE_DIR}/render/tests/data/seq)
   add_test(NAME e2e_cor COMMAND ${_powershell} ${CMAKE_SOURCE_DIR}/tests/e2e/cor.ps1
     -Engine $<TARGET_FILE:smartcg-engine>)
+  add_test(NAME e2e_mos COMMAND ${_powershell} ${CMAKE_SOURCE_DIR}/tests/e2e/mos.ps1
+    -Engine $<TARGET_FILE:smartcg-engine> -Exemplos ${CMAKE_SOURCE_DIR}/exemplos)
   # A pasta bin do Qt (Qt6_DIR é .../lib/cmake/Qt6).
   get_filename_component(SMARTCG_QT_BIN "${Qt6_DIR}/../../../bin" ABSOLUTE)
   # O ctest corre-os a partir de qualquer consola: o Qt vai no PATH do teste, para o motor nunca arrancar sem DLL.
-  set_tests_properties(e2e_oraculo e2e_restauro e2e_alinhamento e2e_editor e2e_svg e2e_ligacoes e2e_video e2e_cor PROPERTIES
+  set_tests_properties(e2e_oraculo e2e_restauro e2e_alinhamento e2e_editor e2e_svg e2e_ligacoes e2e_video e2e_cor e2e_mos PROPERTIES
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${SMARTCG_QT_BIN}")
   find_program(NODE_EXECUTABLE node)
   if(NODE_EXECUTABLE)

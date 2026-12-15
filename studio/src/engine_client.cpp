@@ -127,6 +127,20 @@ void EngineClient::reloadMos() {
   watch(send(QStringLiteral("/api/mos"), &body), [this](const QByteArray& reply) { Q_EMIT mosReceived(QJsonDocument::fromJson(reply).object()); });
 }
 
+void EngineClient::requestInput() {
+  watch(send(QStringLiteral("/api/input"), nullptr), [this](const QByteArray& body) { Q_EMIT inputReceived(QJsonDocument::fromJson(body).object()); }, true);
+}
+
+void EngineClient::openInput(int device, qint64 persistentId) {
+  const QJsonObject body{{QStringLiteral("input"), QJsonObject{{QStringLiteral("device"), device}, {QStringLiteral("id"), persistentId}}}};
+  watch(send(QStringLiteral("/api/input"), &body), [this](const QByteArray& reply) { Q_EMIT inputReceived(QJsonDocument::fromJson(reply).object()); });
+}
+
+void EngineClient::closeInput() {
+  const QJsonObject body{{QStringLiteral("input"), QJsonValue(QJsonValue::Null)}};
+  watch(send(QStringLiteral("/api/input"), &body), [this](const QByteArray& reply) { Q_EMIT inputReceived(QJsonDocument::fromJson(reply).object()); });
+}
+
 void EngineClient::reloadLinks() {
   const QJsonObject body{{QStringLiteral("command"), QStringLiteral("reload")}};
   watch(send(QStringLiteral("/api/links"), &body), [this](const QByteArray& reply) { Q_EMIT linksReceived(QJsonDocument::fromJson(reply).object()); });

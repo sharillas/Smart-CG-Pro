@@ -68,8 +68,8 @@ void OutputPass::draw(ID3D11ShaderResourceView* composite, ID3D11ShaderResourceV
   context->RSSetViewports(1, &viewport);
   // Onde a composição não chega: preto opaco; nos conteúdos com alfa, transparente (o keyer não deve tapar nada aí).
   const bool withAlpha = content == OutputContent::FillKey || content == OutputContent::FillKeyStraight;
-  const float background[4] = {0, 0, 0, withAlpha ? 0.0f : 1.0f};
-  context->ClearRenderTargetView(target, background);
+  const float clear[4] = {0, 0, 0, withAlpha ? 0.0f : 1.0f};
+  context->ClearRenderTargetView(target, clear);
   if (!composite) {
     context->OMSetRenderTargets(0, nullptr, nullptr);
     return;
