@@ -5,6 +5,7 @@
 #include <smartcg/core/tga.h>
 
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 
 namespace smartcg {
@@ -153,6 +154,18 @@ std::vector<fs::path> listSequence(const fs::path& path) {
   }
   if (files.empty()) throw MediaError("a pasta " + path.filename().string() + " não tem imagens PNG, TGA ou TIFF");
   return files;
+}
+
+std::int64_t videoFrameAt(double age, double fps, std::int64_t frameCount, bool loop, bool holdLast) {
+  if (frameCount < 1 || !(fps > 0) || !(age == age)) return -1;
+  if (age < 0) age = 0;
+  // O pequeno acrescento evita que 25 frames de 0,04 s, somados, deem 24,999999... e fiquem um frame atrasados.
+  const double position = std::floor(age * fps + 1e-6);
+  if (position >= 9.0e15) return loop ? 0 : (holdLast ? frameCount - 1 : -1);
+  const auto index = static_cast<std::int64_t>(position);
+  if (loop) return index % frameCount;
+  if (index >= frameCount) return holdLast ? frameCount - 1 : -1;
+  return index;
 }
 
 std::unique_ptr<IVideoSource> openVideoSource(const fs::path& path, double sequenceFps, const ImageDecoder& decoder) {

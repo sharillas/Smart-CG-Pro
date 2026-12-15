@@ -29,6 +29,11 @@ class IVideoSource {
 // Descodifica um ficheiro de imagem que o núcleo não sabe ler (o PNG, por exemplo). Devolve falso se também não sabe.
 using ImageDecoder = std::function<bool(const std::filesystem::path&, VideoFrame&)>;
 
+// O frame a mostrar `age` segundos depois de a camada ser tomada (o relógio é o das frames de saída, nunca o do
+// relógio da parede). Com loop dá a volta; sem loop, depois do último frame fica nele (`holdLast`) ou devolve -1,
+// que quer dizer "não desenhar". Também -1 se não houver frames ou a cadência for inválida.
+std::int64_t videoFrameAt(double age, double fps, std::int64_t frameCount, bool loop, bool holdLast);
+
 // Abre um vídeo: uma pasta ou um ficheiro .png/.tga (sequência, à cadência `sequenceFps`) ou um .mov HAP.
 // Lança MediaError, dizendo porquê (por exemplo, que um .mov ProRes tem de ser importado primeiro).
 std::unique_ptr<IVideoSource> openVideoSource(const std::filesystem::path& path, double sequenceFps, const ImageDecoder& decoder);

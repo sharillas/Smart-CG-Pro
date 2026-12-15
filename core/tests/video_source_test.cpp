@@ -83,3 +83,20 @@ TEST_CASE("vídeos: um MOV HAP abre-se e um MOV de outro codec manda importar") 
   CHECK_THROWS_AS(openVideoSource(data / "nao-existe.mov", 25, {}), MediaError);
   CHECK_THROWS_AS(openVideoSource(data / "hap_dxt1.mov.nada", 25, {}), MediaError);
 }
+
+TEST_CASE("videoFrameAt: o frame vem do tempo da camada, com loop, fim parado ou fim escondido") {
+  CHECK(videoFrameAt(0, 25, 10, false, true) == 0);
+  CHECK(videoFrameAt(0.039, 25, 10, false, true) == 0);
+  CHECK(videoFrameAt(0.04, 25, 10, false, true) == 1);
+  CHECK(videoFrameAt(9 * 0.04, 25, 10, false, true) == 9);                     // 9 × 0,04 não pode ficar em 8
+  double t = 0; for (int i = 0; i < 7; i++) t += 0.04;                        // somado aos bocados, como o motor faz
+  CHECK(videoFrameAt(t, 25, 10, false, true) == 7);
+  CHECK(videoFrameAt(100, 25, 10, false, true) == 9);                          // fim parado no último
+  CHECK(videoFrameAt(100, 25, 10, false, false) == -1);                        // fim escondido
+  CHECK(videoFrameAt(0.4, 25, 10, true, false) == 0);                          // loop: dá a volta
+  CHECK(videoFrameAt(0.44, 25, 10, true, false) == 1);
+  CHECK(videoFrameAt(1e12, 25, 10, true, false) >= 0);
+  CHECK(videoFrameAt(-3, 25, 10, false, true) == 0);                           // tempo negativo é o início
+  CHECK(videoFrameAt(1, 25, 0, true, true) == -1);                             // sem frames
+  CHECK(videoFrameAt(1, 0, 10, true, true) == -1);                             // sem cadência
+}
