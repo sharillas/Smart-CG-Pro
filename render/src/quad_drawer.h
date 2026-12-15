@@ -19,7 +19,8 @@ class QuadDrawer {
   // Prepara o pipeline: geometria, vertex shader, constantes, amostrador e rasterizador.
   void bind();
   // Desenha um retângulo. Não aloca memória.
-  void draw(const DrawConstants& constants, ID3D11PixelShader* shader, ID3D11ShaderResourceView* texture);
+  // `second`, se vier, vai para a textura 1 do shader (a 0 é `texture`).
+  void draw(const DrawConstants& constants, ID3D11PixelShader* shader, ID3D11ShaderResourceView* texture, ID3D11ShaderResourceView* second = nullptr);
   // Só se desenha dentro deste retângulo (em píxeis do alvo), até clearClip. bind() começa sem recorte.
   void setClip(float left, float top, float right, float bottom);
   void clearClip();

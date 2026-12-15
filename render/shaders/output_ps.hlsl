@@ -1,6 +1,7 @@
 #include "quad_common.hlsli"
 
 Texture2D g_composite : register(t0);
+Texture2D g_background : register(t1);  // só no modo 6: o vídeo de uma entrada, por baixo do grafismo
 SamplerState g_sampler : register(s0);
 
 // A mesma conta de smartcg::convertSignal (core/src/color.cpp): o teste do render compara as duas.
@@ -36,7 +37,8 @@ float3 convertSignal(float3 v, int space, int range) {
 }
 
 // Converte a composição (premultiplied) para o sinal de uma saída.
-// g_target.z = modo (0 fill, 1 fill straight, 2 key, 3 antevisão, 4 fill com alfa, 5 fill straight com alfa);
+// g_target.z = modo (0 fill, 1 fill straight, 2 key, 3 antevisão, 4 fill com alfa, 5 fill straight com alfa,
+// 6 grafismo sobre o vídeo da entrada, sem conversão de cor: é só para os monitores);
 // g_color.x = lado do xadrez em píxeis do alvo; g_color.y = norma de cor; g_color.z = gama (0 total, 1 legal).
 float4 main(VSOut i) : SV_Target {
   float4 c = saturate(g_composite.Sample(g_sampler, i.uv));
@@ -49,6 +51,7 @@ float4 main(VSOut i) : SV_Target {
   if (mode == 2) return float4(convertSignal(c.aaa, 0, range), 1.0);
   if (mode == 4) return float4(convertSignal(c.rgb, space, range), c.a);
   if (mode == 5) return float4(convertSignal(straight, space, range), c.a);
+  if (mode == 6) return float4(c.rgb + g_background.Sample(g_sampler, i.uv).rgb * (1.0 - c.a), 1.0);
 
   float2 cell = floor(i.local / max(g_color.x, 1.0));
   float odd = fmod(cell.x + cell.y, 2.0);

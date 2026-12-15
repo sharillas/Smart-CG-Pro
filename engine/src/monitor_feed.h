@@ -29,7 +29,8 @@ class MonitorFeed {
 
   bool busy(int index) const { return images_[static_cast<std::size_t>(index)].copying; }
   // Desenha `composite` na imagem `index` e pede a cópia; ignorado enquanto a anterior não tiver sido lida.
-  void capture(int index, ID3D11ShaderResourceView* composite);
+  // Com `background` (o vídeo de uma entrada SDI) o grafismo vai por cima dele e a imagem sai opaca.
+  void capture(int index, ID3D11ShaderResourceView* composite, ID3D11ShaderResourceView* background = nullptr);
   // Passa para a zona as imagens cuja cópia já acabou.
   void collect();
 

@@ -112,3 +112,22 @@ inline std::vector<std::uint8_t> renderTo(smartcg::GpuDevice& gpu, smartcg::Outp
   pass.render(compositor.result(), view.Get(), width, height, content, color);
   return smartcg::readBgra8(gpu, target.Get());
 }
+
+// O mesmo, com a composição por cima do vídeo de `background` (a antevisão dos monitores sobre uma entrada SDI).
+inline std::vector<std::uint8_t> renderOverVideoTo(smartcg::GpuDevice& gpu, smartcg::OutputPass& pass, smartcg::Compositor& compositor,
+                                                   smartcg::Compositor& background, int width, int height) {
+  D3D11_TEXTURE2D_DESC desc{};
+  desc.Width = static_cast<UINT>(width);
+  desc.Height = static_cast<UINT>(height);
+  desc.MipLevels = 1;
+  desc.ArraySize = 1;
+  desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+  desc.SampleDesc.Count = 1;
+  desc.BindFlags = D3D11_BIND_RENDER_TARGET;
+  Microsoft::WRL::ComPtr<ID3D11Texture2D> target;
+  Microsoft::WRL::ComPtr<ID3D11RenderTargetView> view;
+  REQUIRE(SUCCEEDED(gpu.device()->CreateTexture2D(&desc, nullptr, &target)));
+  REQUIRE(SUCCEEDED(gpu.device()->CreateRenderTargetView(target.Get(), nullptr, &view)));
+  pass.renderOverVideo(compositor.result(), background.result(), view.Get(), width, height);
+  return smartcg::readBgra8(gpu, target.Get());
+}

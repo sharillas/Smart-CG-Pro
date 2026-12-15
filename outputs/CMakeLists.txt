@@ -11,6 +11,7 @@ target_link_libraries(smartcg_outputs PUBLIC smartcg_render user32 gdi32 winmm)
 if(SMARTCG_HAVE_DECKLINK)
   target_sources(smartcg_outputs PRIVATE
     src/decklink/decklink_devices.cpp
+    src/decklink/decklink_input.cpp
     src/decklink/decklink_output.cpp
     src/decklink/frame_pool.cpp
     src/decklink/sdi_decklink.cpp
@@ -24,6 +25,7 @@ endif()
 add_executable(smartcg_outputs_tests
   tests/main.cpp
   tests/display_output_test.cpp
+  tests/input_slot_test.cpp
   tests/null_output_test.cpp
   tests/sdi_test.cpp
 )
@@ -34,6 +36,6 @@ if(SMARTCG_HAVE_DECKLINK)
     tests/decklink_devices_test.cpp
     tests/decklink_output_test.cpp
   )
-  target_include_directories(smartcg_outputs_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 endif()
+target_include_directories(smartcg_outputs_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 add_test(NAME outputs COMMAND smartcg_outputs_tests)

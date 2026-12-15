@@ -40,6 +40,7 @@ add_library(smartcg_core STATIC
   src/video_format.cpp
   src/video_source.cpp
   src/xml.cpp
+  src/yuv.cpp
 )
 target_include_directories(smartcg_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -100,6 +101,7 @@ add_executable(smartcg_core_tests
   tests/media_import_test.cpp
   tests/video_source_test.cpp
   tests/xml_test.cpp
+  tests/yuv_test.cpp
 )
 target_link_libraries(smartcg_core_tests PRIVATE smartcg_core smartcg_test_support)
 add_test(NAME core COMMAND smartcg_core_tests)

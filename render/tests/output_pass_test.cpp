@@ -55,6 +55,17 @@ TEST_CASE("antevisão: grafismo opaco tapa o xadrez; saída mais pequena reduz a
   CHECK(scope.count() == 0);
 }
 
+TEST_CASE("sobre o vídeo da entrada: o grafismo opaco tapa-o, o vazio deixa-o ver, e o meio-transparente mistura") {
+  auto gpu = GpuDevice::create(true); Compositor c(gpu, 640, 360), video(gpu, 640, 360); OutputPass pass(gpu);
+  video.begin(); video.drawRect({0, 0, 640, 360}, parseColor("#0000FF"), 0); video.end();   // a entrada: azul
+  c.begin(); c.drawRect({0, 0, 160, 360}, parseColor("#FF0000"), 0); c.drawRect({160, 0, 160, 360, 0.5f}, parseColor("#FF0000"), 0); c.end();
+  auto out = renderOverVideoTo(gpu, pass, c, video, 640, 360);
+  CHECK(pixel(out, 640, 80, 180) == std::array<int,4>{0, 0, 255, 255});         // opaco: só vermelho (B, G, R, A)
+  CHECK(pixel(out, 640, 560, 180) == std::array<int,4>{255, 0, 0, 255});        // vazio: o vídeo (azul)
+  const auto mixed = pixel(out, 640, 240, 180);                                  // 50% vermelho premultiplied + 50% do azul
+  CHECK(mixed[0] == doctest::Approx(128).epsilon(0.02)); CHECK(mixed[2] == doctest::Approx(128).epsilon(0.02)); CHECK(mixed[3] == 255);
+}
+
 TEST_CASE("fill+key: cor premultiplied e alfa no mesmo frame; fora do grafismo é transparente") {
   auto gpu = GpuDevice::create(true); Compositor c(gpu, 640, 360); OutputPass pass(gpu);
   c.begin(); c.drawRect({0, 0, 320, 360, 0.5f}, parseColor("#FF0000"), 0); c.end();

@@ -167,6 +167,24 @@ bool saveOutputs(const std::filesystem::path& settingsFile, const std::vector<En
   return writeFileAtomically(settingsFile, root.dump(2));
 }
 
+std::optional<SdiInputSpec> readSavedInput(const std::filesystem::path& settingsFile) {
+  const json root = readSettings(settingsFile);
+  const auto found = root.find("input");
+  if (found == root.end() || !found->is_object()) return std::nullopt;
+  SdiInputSpec spec;
+  if (const auto device = found->find("device"); device != found->end() && device->is_number_integer()) spec.device = device->get<int>();
+  else return std::nullopt;
+  if (const auto id = found->find("id"); id != found->end() && id->is_number_integer()) spec.persistentId = id->get<std::int64_t>();
+  return spec;
+}
+
+bool saveInput(const std::filesystem::path& settingsFile, const std::optional<SdiInputSpec>& input) {
+  json root = readSettings(settingsFile);
+  if (input) root["input"] = {{"device", input->device}, {"id", input->persistentId}};
+  else root.erase("input");
+  return writeFileAtomically(settingsFile, root.dump(2));
+}
+
 std::string parseSdiEntry(const json& entry, const SdiDevices& devices, SdiSpec& spec) {
   spec = SdiSpec{};
   if (!entry.is_object() || !entry.contains("sdi") || !entry["sdi"].is_number_integer()) return "\"sdi\" tem de ser o número da placa";

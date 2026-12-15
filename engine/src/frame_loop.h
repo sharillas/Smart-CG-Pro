@@ -4,6 +4,7 @@
 #include <smartcg/core/protocol.h>
 #include <smartcg/core/scope.h>
 #include <smartcg/outputs/output.h>
+#include <smartcg/outputs/sdi_input.h>
 
 #include <cstdint>
 #include <functional>
@@ -32,6 +33,16 @@ class FrameLoop {
   // O mesmo, ficando com as saídas atuais que `keep` aceitar: essas não são fechadas nem perdem frames, e ficam
   // primeiro, pela ordem em que estavam; `added` vêm a seguir. `keep` corre no fio de render, entre dois frames.
   void setOutputs(std::vector<std::unique_ptr<IOutput>> added, std::function<bool(const IOutput&)> keep);
+
+  // A entrada SDI que serve de fundo ao Programa e à Antevisão nos monitores do Studio (nunca vai para as saídas).
+  // Troca-se entre dois frames; nullptr fecha-a. A antiga fecha-se aqui, fora do fio de render.
+  void setInput(std::unique_ptr<ISdiInput> input);
+  struct InputInfo {
+    bool open = false;
+    std::string name;
+    SdiInputStatus status;
+  };
+  InputInfo inputInfo() const;  // de qualquer fio
 
   // Saídas pedidas que não abriram, e porquê: ficam no estado até serem trocadas por outra lista.
   void setOutputProblems(std::vector<std::string> problems);

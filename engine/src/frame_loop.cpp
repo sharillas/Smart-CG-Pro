@@ -80,7 +80,19 @@ struct FrameLoop::Impl {
   LayerSlot stage{};          // o palco do editor: uma cena parada no instante pedido
   bool stageDirty = true, stageToFeed = false;
   MonitorFeed feed;
-  Clock::time_point lastProgramCapture{};
+  Clock::time_point lastProgramCapture{}, lastCueCapture{};
+
+  // A entrada SDI de fundo dos monitores. O ponteiro e a geração (sobe a cada troca) mudam com inputMutex;
+  // o resto é só do fio de render.
+  mutable std::mutex inputMutex;
+  std::shared_ptr<ISdiInput> input;
+  std::uint64_t inputGeneration = 0;
+  std::uint64_t inputSeenGeneration = 0, inputSeenSequence = 0;
+  SdiInputFrame inputFrame;
+  ComPtr<ID3D11Texture2D> inputTexture;
+  ComPtr<ID3D11ShaderResourceView> inputView;
+  int inputWidth = 0, inputHeight = 0;
+  ID3D11ShaderResourceView* uploadInput();  // o fundo a usar neste frame, ou nullptr se não há entrada com sinal
   std::vector<Command> scratch;
   std::vector<std::pair<LayerState, std::uint64_t>> lastSeen;  // estado e revisão publicados, por camada
   std::vector<char> lastLost;                                   // saída perdida, como foi publicado
@@ -253,18 +265,66 @@ void FrameLoop::Impl::servePreview() {
 void FrameLoop::Impl::serveMonitors() {
   feed.collect();
   const auto now = Clock::now();
+  ID3D11ShaderResourceView* background = uploadInput();
   if (now - lastProgramCapture >= kMonitorInterval && !feed.busy(0)) {
-    feed.capture(0, renderer.compositor().result());
+    feed.capture(0, renderer.compositor().result(), background);
     lastProgramCapture = now;
   }
-  if (cueToFeed && !feed.busy(1)) {
-    feed.capture(1, cueRenderer.compositor().result());
+  // Com vídeo por baixo a antevisão mexe sempre; sem ele só quando muda.
+  if ((cueToFeed || (background && now - lastCueCapture >= kMonitorInterval)) && !feed.busy(1)) {
+    feed.capture(1, cueRenderer.compositor().result(), background);
+    lastCueCapture = now;
     cueToFeed = false;
   }
   if (stageToFeed && !feed.busy(2)) {
     feed.capture(2, stageRenderer.compositor().result());
     stageToFeed = false;
   }
+}
+
+// Passa o último frame da entrada para a gráfica e devolve a textura; nullptr se não há entrada, ou se não chega sinal.
+ID3D11ShaderResourceView* FrameLoop::Impl::uploadInput() {
+  std::shared_ptr<ISdiInput> current;
+  std::uint64_t generation;
+  {
+    const std::lock_guard lock(inputMutex);
+    current = input;
+    generation = inputGeneration;
+  }
+  if (generation != inputSeenGeneration) {  // outra entrada (ou nenhuma): o que havia da anterior já não serve
+    inputSeenGeneration = generation;
+    inputSeenSequence = 0;
+    inputView.Reset();
+    inputTexture.Reset();
+    inputWidth = inputHeight = 0;
+  }
+  if (!current) return nullptr;
+  if (current->copyLatest(inputFrame, inputSeenSequence)) {
+    inputSeenSequence = inputFrame.sequence;
+    if (!inputTexture || inputWidth != inputFrame.width || inputHeight != inputFrame.height) {
+      inputView.Reset();
+      inputTexture.Reset();
+      D3D11_TEXTURE2D_DESC desc{};
+      desc.Width = static_cast<UINT>(inputFrame.width);
+      desc.Height = static_cast<UINT>(inputFrame.height);
+      desc.MipLevels = 1;
+      desc.ArraySize = 1;
+      desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+      desc.SampleDesc.Count = 1;
+      desc.Usage = D3D11_USAGE_DEFAULT;
+      desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+      if (FAILED(gpu.device()->CreateTexture2D(&desc, nullptr, &inputTexture)) ||
+          FAILED(gpu.device()->CreateShaderResourceView(inputTexture.Get(), nullptr, &inputView))) {
+        inputView.Reset();
+        inputTexture.Reset();
+        return nullptr;
+      }
+      inputWidth = inputFrame.width;
+      inputHeight = inputFrame.height;
+    }
+    gpu.context()->UpdateSubresource(inputTexture.Get(), 0, nullptr, inputFrame.bgra.data(), static_cast<UINT>(inputFrame.width) * 4, 0);
+  }
+  return inputView && current->status().signal ? inputView.Get() : nullptr;
 }
 
 void FrameLoop::Impl::publishOutputs() {
@@ -442,6 +502,31 @@ void FrameLoop::setOutputs(std::vector<std::unique_ptr<IOutput>> added, std::fun
     impl_->retired.clear();
   }
   old.clear();  // fecha as saídas que saíram, fora do fio de render
+}
+
+void FrameLoop::setInput(std::unique_ptr<ISdiInput> input) {
+  std::shared_ptr<ISdiInput> old;
+  {
+    const std::lock_guard lock(impl_->inputMutex);
+    old = std::move(impl_->input);
+    impl_->input = std::move(input);
+    impl_->inputGeneration++;
+  }
+  old.reset();  // fecha a entrada que saiu (se o fio de render não a tiver ainda na mão)
+}
+
+FrameLoop::InputInfo FrameLoop::inputInfo() const {
+  std::shared_ptr<ISdiInput> current;
+  {
+    const std::lock_guard lock(impl_->inputMutex);
+    current = impl_->input;
+  }
+  InputInfo info;
+  if (!current) return info;
+  info.open = true;
+  info.name = current->name();
+  info.status = current->status();
+  return info;
 }
 
 void FrameLoop::setOutputProblems(std::vector<std::string> problems) {

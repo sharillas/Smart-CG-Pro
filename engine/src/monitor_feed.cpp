@@ -66,10 +66,11 @@ MonitorFeed::~MonitorFeed() {
   if (mapping_) CloseHandle(static_cast<HANDLE>(mapping_));
 }
 
-void MonitorFeed::capture(int index, ID3D11ShaderResourceView* composite) {
+void MonitorFeed::capture(int index, ID3D11ShaderResourceView* composite, ID3D11ShaderResourceView* background) {
   Image& image = images_[static_cast<std::size_t>(index)];
   if (!base_ || image.copying || !composite) return;
-  pass_.render(composite, image.view.Get(), width_, height_, OutputContent::FillKey);
+  if (background) pass_.renderOverVideo(composite, background, image.view.Get(), width_, height_);
+  else pass_.render(composite, image.view.Get(), width_, height_, OutputContent::FillKey);
   gpu_.context()->CopyResource(image.staging.Get(), image.target.Get());
   image.copying = true;
 }

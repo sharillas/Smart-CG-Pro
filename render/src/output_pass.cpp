@@ -50,6 +50,16 @@ OutputPass::~OutputPass() = default;
 
 void OutputPass::render(ID3D11ShaderResourceView* composite, ID3D11RenderTargetView* target, int targetWidth, int targetHeight,
                         OutputContent content, OutputColor color) {
+  draw(composite, nullptr, target, targetWidth, targetHeight, content, color);
+}
+
+void OutputPass::renderOverVideo(ID3D11ShaderResourceView* composite, ID3D11ShaderResourceView* background, ID3D11RenderTargetView* target,
+                                 int targetWidth, int targetHeight) {
+  draw(composite, background, target, targetWidth, targetHeight, OutputContent::Preview, {});
+}
+
+void OutputPass::draw(ID3D11ShaderResourceView* composite, ID3D11ShaderResourceView* background, ID3D11RenderTargetView* target, int targetWidth,
+                      int targetHeight, OutputContent content, OutputColor color) {
   if (!target || targetWidth <= 0 || targetHeight <= 0) return;
   ID3D11DeviceContext* context = gpu_.context();
 
@@ -76,13 +86,13 @@ void OutputPass::render(ID3D11ShaderResourceView* composite, ID3D11RenderTargetV
 
   const DrawConstants constants{
       {(static_cast<float>(targetWidth) - width) * 0.5f, (static_cast<float>(targetHeight) - height) * 0.5f, width, height},
-      {static_cast<float>(targetWidth), static_cast<float>(targetHeight), static_cast<float>(static_cast<int>(content)), 0},
+      {static_cast<float>(targetWidth), static_cast<float>(targetHeight), background ? 6.0f : static_cast<float>(static_cast<int>(content)), 0},
       {48.0f * width / 1920.0f, static_cast<float>(static_cast<int>(color.space)), static_cast<float>(static_cast<int>(color.range)),
        0},  // o xadrez acompanha o tamanho: 48 px num quadro de 1920; depois a norma de cor e a gama
   };
   context->OMSetBlendState(opaque_.Get(), nullptr, 0xFFFFFFFF);
   quad_->bind();
-  quad_->draw(constants, shader_.Get(), composite);
+  quad_->draw(constants, shader_.Get(), composite, background);
   quad_->unbindTexture();
   context->OMSetRenderTargets(0, nullptr, nullptr);
 }

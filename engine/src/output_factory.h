@@ -3,10 +3,12 @@
 #include <nlohmann/json.hpp>
 #include <smartcg/outputs/output.h>
 #include <smartcg/outputs/sdi.h>
+#include <smartcg/outputs/sdi_input.h>
 
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -40,6 +42,11 @@ nlohmann::json outputsJson(const std::vector<EngineConfig::OutputSpec>& specs);
 
 // Grava as saídas (ecrãs e placas SDI) em definicoes.json, sem mexer no resto do ficheiro.
 bool saveOutputs(const std::filesystem::path& settingsFile, const std::vector<EngineConfig::OutputSpec>& specs);
+
+// A entrada SDI de fundo dos monitores, em definicoes.json: {"input":{"device":3,"id":1234}}. Sem "input", não há.
+std::optional<SdiInputSpec> readSavedInput(const std::filesystem::path& settingsFile);
+// Grava (ou, com nullopt, tira) a entrada, sem mexer no resto do ficheiro.
+bool saveInput(const std::filesystem::path& settingsFile, const std::optional<SdiInputSpec>& input);
 
 // Lê e valida um pedido de saída SDI ({"sdi":1,"format":"1080i50", …}) contra as placas que existem.
 // Devolve o motivo da recusa, em português, ou vazio se estiver bem; nesse caso `spec` fica preenchido,

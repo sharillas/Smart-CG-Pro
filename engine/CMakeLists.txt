@@ -8,6 +8,7 @@ add_library(smartcg_engine_lib STATIC
   src/engine_config.cpp
   src/frame_loop.cpp
   src/http_server.cpp
+  src/input_service.cpp
   src/journal_writer.cpp
   src/links_service.cpp
   src/log.cpp
@@ -42,6 +43,8 @@ add_executable(smartcg_engine_tests
   tests/editor_api_test.cpp
   tests/engine_config_test.cpp
   tests/frame_loop_test.cpp
+  tests/input_api_test.cpp
+  tests/input_service_test.cpp
   tests/links_api_test.cpp
   tests/links_service_test.cpp
   tests/media_api_test.cpp

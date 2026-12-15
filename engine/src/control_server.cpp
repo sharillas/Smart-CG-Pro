@@ -52,6 +52,7 @@ struct ControlServer::Impl {
   RundownService* rundown = nullptr;
   LinksService* links = nullptr;
   MosService* mos = nullptr;
+  InputService* input = nullptr;
   DataService* data = nullptr;
   PresetLibrary* presets = nullptr;
   std::unique_ptr<SceneStore> sceneStore;  // as cenas do lado de quem as edita
@@ -471,10 +472,11 @@ bool ControlServer::listen(int port, QString* error) {
 }
 
 void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director, OutputsManager& outputs, RundownService& rundown,
-                           PresetLibrary& presets, const std::filesystem::path& workspace, LinksService& links, DataService& data, MosService& mos) {
+                           PresetLibrary& presets, const std::filesystem::path& workspace, LinksService& links, DataService& data, MosService& mos, InputService& input) {
   Impl* s = impl_.get();
   s->links = &links;
   s->mos = &mos;
+  s->input = &input;
   s->data = &data;
   s->outputsManager = &outputs;
   s->loop = &loop;
@@ -505,6 +507,12 @@ void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirect
   s->http.route("POST", "/api/rundown", [s](const HttpRequest& request) { return s->rundownCommand(request, false); });
   s->http.route("GET", "/api/links", [s](const HttpRequest&) { return jsonReply(s->links->statusJson()); });
   s->http.route("POST", "/api/links", [s](const HttpRequest& request) { return s->linksCommand(request); });
+  s->http.route("GET", "/api/input", [s](const HttpRequest&) { return jsonReply(s->input->json()); });
+  s->http.route("POST", "/api/input", [s](const HttpRequest& request) {
+    const InputService::Result result = s->input->apply(request.body);
+    if (result.status != 200) return httpError(result.status, result.error);
+    return jsonReply(s->input->json());
+  });
   s->http.route("GET", "/api/mos", [s](const HttpRequest&) { return jsonReply(s->mos->statusJson()); });
   s->http.route("POST", "/api/mos", [s](const HttpRequest& request) { return s->mosCommand(request); });
   s->http.route("GET", "/api/data", [s](const HttpRequest& request) {

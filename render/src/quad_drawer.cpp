@@ -66,7 +66,7 @@ void QuadDrawer::bind() {
   context->OMSetDepthStencilState(nullptr, 0);
 }
 
-void QuadDrawer::draw(const DrawConstants& constants, ID3D11PixelShader* shader, ID3D11ShaderResourceView* texture) {
+void QuadDrawer::draw(const DrawConstants& constants, ID3D11PixelShader* shader, ID3D11ShaderResourceView* texture, ID3D11ShaderResourceView* second) {
   ID3D11DeviceContext* context = gpu_.context();
   D3D11_MAPPED_SUBRESOURCE mapped{};
   if (FAILED(context->Map(constants_.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) return;
@@ -74,6 +74,7 @@ void QuadDrawer::draw(const DrawConstants& constants, ID3D11PixelShader* shader,
   context->Unmap(constants_.Get(), 0);
   context->PSSetShader(shader, nullptr, 0);
   context->PSSetShaderResources(0, 1, &texture);
+  if (second) context->PSSetShaderResources(1, 1, &second);
   context->Draw(4, 0);
 }
 
@@ -89,8 +90,8 @@ void QuadDrawer::clearClip() {
 }
 
 void QuadDrawer::unbindTexture() {
-  ID3D11ShaderResourceView* none = nullptr;
-  gpu_.context()->PSSetShaderResources(0, 1, &none);
+  ID3D11ShaderResourceView* none[2] = {nullptr, nullptr};
+  gpu_.context()->PSSetShaderResources(0, 2, none);
 }
 
 }  // namespace smartcg

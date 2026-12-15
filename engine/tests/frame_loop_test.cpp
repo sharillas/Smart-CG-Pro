@@ -441,3 +441,71 @@ TEST_CASE("o palco do editor é um terceiro grafismo: não aparece no programa, 
   REQUIRE(waitUntil([&] { return loop.editorPng(480) == emptyStage; }, 2.0));
   loop.stop();
 }
+
+namespace {
+
+// Uma entrada SDI a fingir: um frame de uma cor só, 16:9, com sinal à vontade do teste.
+class FakeInput final : public ISdiInput {
+ public:
+  explicit FakeInput(std::atomic<bool>* destroyed = nullptr) : destroyed_(destroyed) {}
+  ~FakeInput() override { if (destroyed_) *destroyed_ = true; }
+  std::string name() const override { return "Entrada de teste"; }
+  SdiInputStatus status() const override { return {signal, "1080i50", sequence_.load()}; }
+  bool copyLatest(SdiInputFrame& out, std::uint64_t after) override {
+    if (sequence_ <= after) return false;
+    out.width = 64; out.height = 36; out.sequence = sequence_;
+    out.bgra.resize(64 * 36 * 4);
+    for (std::size_t i = 0; i < out.bgra.size(); i += 4) { out.bgra[i] = 200; out.bgra[i + 1] = 100; out.bgra[i + 2] = 50; out.bgra[i + 3] = 255; }
+    return true;
+  }
+  void next() { sequence_++; }
+  std::atomic<bool> signal{true};
+
+ private:
+  std::atomic<std::uint64_t> sequence_{1};
+  std::atomic<bool>* destroyed_;
+};
+
+}  // namespace
+
+TEST_CASE("uma entrada SDI é o fundo do Programa e da Antevisão nos monitores, e só nos monitores") {
+  auto gpu = GpuDevice::create(true);
+  FrameLoop loop(gpu, 1920, 1080);
+  loop.setOutputs(single(std::make_unique<NullOutput>(kRate50))); loop.start();
+  MonitorZone zone(loop.status().monitorsName);
+  const int all = zone.layout.width * zone.layout.height;
+  int painted = -1;
+  REQUIRE(waitUntil([&] { painted = zone.painted(0); return painted >= 0; }, 2.0));
+  CHECK(painted == 0);                                     // sem entrada: transparente
+  CHECK_FALSE(loop.inputInfo().open);
+
+  std::atomic<bool> destroyed{false};
+  auto input = std::make_unique<FakeInput>(&destroyed);
+  FakeInput* fake = input.get();
+  const auto programBefore = loop.programPng(480);
+  loop.setInput(std::move(input));
+  CHECK(loop.inputInfo().open);
+  CHECK(loop.inputInfo().name == "Entrada de teste");
+  CHECK(loop.inputInfo().status.signal);
+  // O Programa e a Antevisão passam a ter vídeo em todos os píxeis, mesmo sem nada no ar nem na antevisão.
+  REQUIRE(waitUntil([&] { painted = zone.painted(0); return painted == all; }, 3.0));
+  CHECK(zone.pixels[0] == 200); CHECK(zone.pixels[1] == 100); CHECK(zone.pixels[2] == 50); CHECK(zone.pixels[3] == 255);
+  REQUIRE(waitUntil([&] { painted = zone.painted(1); return painted == all; }, 3.0));
+  int updates = 0;
+  QElapsedTimer timer; timer.start();
+  while (timer.elapsed() < 600) { if (zone.painted(1) >= 0) updates++; QThread::msleep(2); }
+  CHECK(updates >= 5);                                     // a antevisão acompanha o vídeo sem ninguém lhe mexer
+  CHECK(zone.painted(2) <= 0);                             // o palco do editor não leva vídeo
+  CHECK(loop.programPng(480) == programBefore);            // o que o Studio pede como PNG e as saídas não o levam
+
+  // Sem sinal, os monitores voltam a ser transparentes.
+  fake->signal = false;
+  fake->next();
+  REQUIRE(waitUntil([&] { painted = zone.painted(0); return painted == 0; }, 3.0));
+
+  // Fechar a entrada fecha-a mesmo.
+  loop.setInput(nullptr);
+  CHECK_FALSE(loop.inputInfo().open);
+  REQUIRE(waitUntil([&] { return destroyed.load(); }, 2.0));
+  loop.stop();
+}

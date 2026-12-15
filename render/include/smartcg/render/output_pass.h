@@ -45,7 +45,15 @@ class OutputPass {
   void render(ID3D11ShaderResourceView* composite, ID3D11RenderTargetView* target, int targetWidth, int targetHeight, OutputContent content,
               OutputColor color = {});
 
+  // Para os monitores: a composição sobre `background` (vídeo de uma entrada, BGRA opaco, ajustado ao mesmo retângulo), em vez
+  // de sobre o xadrez. Sai opaco e sem conversão de cor.
+  void renderOverVideo(ID3D11ShaderResourceView* composite, ID3D11ShaderResourceView* background, ID3D11RenderTargetView* target, int targetWidth,
+                       int targetHeight);
+
  private:
+  void draw(ID3D11ShaderResourceView* composite, ID3D11ShaderResourceView* background, ID3D11RenderTargetView* target, int targetWidth,
+            int targetHeight, OutputContent content, OutputColor color);
+
   GpuDevice& gpu_;
   std::unique_ptr<QuadDrawer> quad_;
   Microsoft::WRL::ComPtr<ID3D11PixelShader> shader_;
