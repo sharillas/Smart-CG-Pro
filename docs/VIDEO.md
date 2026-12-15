@@ -36,4 +36,4 @@ O vídeo começa quando o grafismo entra no ar e conta em frames de saída, nunc
 - **Sem áudio.** O som dos vídeos (misturador, áudio embebido na SDI, monitorização) fica para uma versão seguinte; o `ffmpeg` importa só a imagem.
 - Os formatos HAP com a variante de 16 bits ou outros compressores além do Snappy não se tocam; o motor diz qual é o problema ao carregar a cena.
 - A conversão para HAP Alpha tem perdas.
-- Não foi ensaiado com a placa DeckLink nem com material de produção; ver [`DECISOES-FASE-7.md`](DECISOES-FASE-7.md).
+- Ensaiado numa placa DeckLink, com vários HAP em simultâneo e com a importação pelo `ffmpeg` do instalador; o que falta validar está em [`DECISOES-FASE-7.md`](DECISOES-FASE-7.md).

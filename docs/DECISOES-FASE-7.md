@@ -19,9 +19,16 @@ O que ficou decidido ao fechar a fase 7 (versão 0.7.0), e o que ainda não est�
 - Uma sequência de imagens grande ocupa disco (sem compressão de vídeo) e lê-se frame a frame do disco: use um disco rápido.
 - Sem `ffmpeg` junto ao motor não se importam ProRes, DNxHR, H.264…; o HAP e as sequências funcionam.
 
+## Validado em equipamento
+
+O utilizador ensaiou, depois de fechar a fase (15 de dezembro de 2026):
+
+- A saída SDI com vídeo em movimento numa placa DeckLink.
+- Vários vídeos HAP em simultâneo.
+- A importação com o `ffmpeg` LGPL do instalador.
+- Stingers reais, que ficaram bem.
+
 ## Por validar
 
-- Saída SDI com vídeo em movimento numa placa DeckLink verdadeira (os testes usam a saída nula e as capturas do programa).
-- Desempenho com vários vídeos HAP em camadas diferentes, em 1080p50 e na máquina de produção.
-- A importação com um `ffmpeg` LGPL do instalador (os testes usam um `ffmpeg` simulado no motor e um verdadeiro no ambiente de desenvolvimento).
-- Material real: stingers de ProRes 4444 e DNxHR 444 vindos de programas de edição.
+- Desempenho de muitos vídeos HAP em camadas diferentes em 1080p50 durante horas seguidas.
+- Stingers de ProRes 4444 e DNxHR 444 de outros programas de edição, além dos já ensaiados.

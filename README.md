@@ -223,7 +223,7 @@ ctest --test-dir build-core
 | 4 | Janela de operação completa (alinhamento, antevisão e programa) | Feito |
 | 5 | Editor de cenas, com PNG e SVG, e ligação ao Illustrator | Feito (0.5.0); o script do Illustrator por validar num Illustrator |
 | 6 | Fontes de dados, Companion, OSC, RossTalk e tally | Feito (0.6.0); o módulo do Companion por validar num Companion real |
-| 7 | Vídeo para oráculos animados (HAP, sequências de imagens, importação de ProRes e outros); o áudio fica para depois | Feito (0.7.0); por validar com a placa e com material real |
+| 7 | Vídeo para oráculos animados (HAP, sequências de imagens, importação de ProRes e outros); o áudio fica para depois | Feito e validado na placa DeckLink (0.7.0) |
 | 8 | Cor e UHD | |
 | 9 | Integrações: MOS, antevisão sobre uma entrada SDI, Bluefish | |
 
