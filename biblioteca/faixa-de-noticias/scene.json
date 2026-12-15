@@ -1,0 +1,439 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "faixa-de-noticias",
+  "name": "Faixa de notícias",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Rótulo",
+      "type": "text",
+      "default": "DIRETO"
+    },
+    {
+      "id": "f1",
+      "title": "Manchete",
+      "type": "text",
+      "default": "Governo anuncia novas medidas"
+    },
+    {
+      "id": "f2",
+      "title": "Apoio",
+      "type": "text",
+      "default": "Medidas entram em vigor na próxima segunda-feira"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Rótulo",
+      "x": 120,
+      "y": 860,
+      "width": 250,
+      "height": 120,
+      "fill": "#D7263D"
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Rótulo do aviso",
+      "x": 245,
+      "y": 898,
+      "text": "DIRETO",
+      "fontFamily": "Segoe UI",
+      "fontSize": 38,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "align": "center",
+      "maxWidth": 220
+    },
+    {
+      "id": "n2",
+      "kind": "rect",
+      "name": "Barra",
+      "x": 370,
+      "y": 860,
+      "width": 1430,
+      "height": 120,
+      "fill": "#FFFFFF",
+      "opacity": 0.97
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Manchete",
+      "x": 404,
+      "y": 866,
+      "text": "Governo anuncia novas medidas",
+      "fontFamily": "Segoe UI",
+      "fontSize": 46,
+      "fontWeight": 800,
+      "color": "#14181F",
+      "field": "f1",
+      "maxWidth": 1360
+    },
+    {
+      "id": "n4",
+      "kind": "text",
+      "name": "Apoio",
+      "x": 406,
+      "y": 926,
+      "text": "Medidas entram em vigor na próxima segunda-feira",
+      "fontFamily": "Segoe UI",
+      "fontSize": 30,
+      "fontWeight": 400,
+      "color": "#4A4D55",
+      "field": "f2",
+      "maxWidth": 1360
+    },
+    {
+      "id": "n5",
+      "kind": "rect",
+      "name": "Filete",
+      "x": 120,
+      "y": 980,
+      "width": 1680,
+      "height": 6,
+      "fill": "#D7263D"
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 1.0,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.35,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n0",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -300
+            },
+            {
+              "t": 0.35,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.35,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -300
+            },
+            {
+              "t": 0.35,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.15,
+              "v": 1
+            },
+            {
+              "t": 0.6,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.85,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -120
+            },
+            {
+              "t": 0.5,
+              "v": -120
+            },
+            {
+              "t": 0.85,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.7,
+              "v": 0
+            },
+            {
+              "t": 1.0,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n5",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.3,
+              "v": 1
+            },
+            {
+              "t": 0.8,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.69,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.39,
+              "v": 1
+            },
+            {
+              "t": 0.69,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n0",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.39,
+              "v": 0
+            },
+            {
+              "t": 0.69,
+              "v": -300,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.39,
+              "v": 1
+            },
+            {
+              "t": 0.69,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.39,
+              "v": 0
+            },
+            {
+              "t": 0.69,
+              "v": -300,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.24,
+              "v": 0
+            },
+            {
+              "t": 0.54,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.09,
+              "v": 1
+            },
+            {
+              "t": 0.39,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.09,
+              "v": 0
+            },
+            {
+              "t": 0.39,
+              "v": -120,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.3,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n5",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.12,
+              "v": 0
+            },
+            {
+              "t": 0.42,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

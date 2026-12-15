@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
+#include <smartcg/core/pose.h>
 #include <smartcg/core/preset_library.h>
 #include <smartcg/core/scene_json.h>
 #include <smartcg/core/scene_store.h>
@@ -151,5 +152,29 @@ TEST_CASE("todos os presets da biblioteca que se instala são lidos pelo motor, 
     CHECK_FALSE(scene.nodes.empty());
     CHECK_FALSE(scene.fields.empty());
     for (const auto& node : scene.nodes) CHECK(node.kind != NodeKind::Image);  // nada que dependa de ficheiros
+  }
+}
+
+TEST_CASE("nos presets da biblioteca a entrada acaba em repouso e a saída começa em repouso") {
+  PresetLibrary library(BIBLIOTECA_DIR, fs::path(BIBLIOTECA_DIR) / "nao-existe");
+  for (const auto& preset : library.list()) {
+    CAPTURE(preset.id);
+    const Scene scene = parseScene(library.read(preset.id));
+    CHECK(scene.in.duration > 0);
+    CHECK(scene.out.duration > 0);
+    for (const Node& node : scene.nodes) {
+      CAPTURE(node.id);
+      const Pose end = poseOf(scene, node.id, SegmentKind::In, scene.in.duration);
+      CHECK(end.opacity == doctest::Approx(1)); CHECK(end.offsetX == doctest::Approx(0)); CHECK(end.offsetY == doctest::Approx(0));
+      CHECK(end.scale == doctest::Approx(1));
+      CHECK(end.clipLeft == 0); CHECK(end.clipRight == 0); CHECK(end.clipTop == 0); CHECK(end.clipBottom == 0);
+      const Pose start = poseOf(scene, node.id, SegmentKind::Out, 0);
+      CHECK(start.opacity == doctest::Approx(1)); CHECK(start.offsetX == doctest::Approx(0)); CHECK(start.offsetY == doctest::Approx(0));
+      CHECK(start.clipLeft == 0); CHECK(start.clipRight == 0); CHECK(start.clipTop == 0); CHECK(start.clipBottom == 0);
+      // E no fim da saída não fica nada à vista (senão o grafismo desaparecia de repente).
+      const Pose gone = poseOf(scene, node.id, SegmentKind::Out, scene.out.duration);
+      const bool hidden = gone.opacity <= 0 || gone.clipLeft >= 1 || gone.clipRight >= 1 || gone.clipTop >= 1 || gone.clipBottom >= 1;
+      CHECK(hidden);
+    }
   }
 }

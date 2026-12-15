@@ -1,0 +1,306 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "estatistica",
+  "name": "Estatística",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Valor",
+      "type": "text",
+      "default": "78%"
+    },
+    {
+      "id": "f1",
+      "title": "Legenda",
+      "type": "text",
+      "default": "Taxa de ocupação"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Véu",
+      "x": 100,
+      "y": 440,
+      "width": 940,
+      "height": 360,
+      "fill": "#000000",
+      "opacity": 0.4
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Valor",
+      "x": 150,
+      "y": 450,
+      "text": "78%",
+      "fontFamily": "Segoe UI",
+      "fontSize": 220,
+      "fontWeight": 800,
+      "color": "#F2B705",
+      "field": "f0",
+      "maxWidth": 860
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Legenda",
+      "x": 158,
+      "y": 700,
+      "text": "Taxa de ocupação",
+      "fontFamily": "Segoe UI",
+      "fontSize": 46,
+      "fontWeight": 600,
+      "color": "#FFFFFF",
+      "field": "f1",
+      "maxWidth": 860
+    },
+    {
+      "id": "n3",
+      "kind": "rect",
+      "name": "Traço",
+      "x": 158,
+      "y": 770,
+      "width": 700,
+      "height": 8,
+      "fill": "#F2B705"
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.95,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "clipTop",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.15,
+              "v": 1
+            },
+            {
+              "t": 0.65,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 80
+            },
+            {
+              "t": 0.15,
+              "v": 80
+            },
+            {
+              "t": 0.65,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipTop",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.4,
+              "v": 1
+            },
+            {
+              "t": 0.8,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 30
+            },
+            {
+              "t": 0.4,
+              "v": 30
+            },
+            {
+              "t": 0.8,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.55,
+              "v": 1
+            },
+            {
+              "t": 0.95,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.69,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.39,
+              "v": 1
+            },
+            {
+              "t": 0.69,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "clipTop",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.18,
+              "v": 0
+            },
+            {
+              "t": 0.48,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.18,
+              "v": 0
+            },
+            {
+              "t": 0.48,
+              "v": 80,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipTop",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.09,
+              "v": 0
+            },
+            {
+              "t": 0.39,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.09,
+              "v": 0
+            },
+            {
+              "t": 0.39,
+              "v": 30,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

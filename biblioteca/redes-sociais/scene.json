@@ -1,0 +1,351 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "redes-sociais",
+  "name": "Redes sociais",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Rede",
+      "type": "text",
+      "default": "INSTAGRAM"
+    },
+    {
+      "id": "f1",
+      "title": "Utilizador",
+      "type": "text",
+      "default": "o_seu_utilizador"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Pílula",
+      "x": 120,
+      "y": 900,
+      "width": 620,
+      "height": 96,
+      "fill": "#101626",
+      "radius": 48,
+      "opacity": 0.96
+    },
+    {
+      "id": "n1",
+      "kind": "ellipse",
+      "name": "Círculo",
+      "x": 120,
+      "y": 900,
+      "width": 96,
+      "height": 96,
+      "fill": "#1D9BF0"
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Arroba",
+      "x": 168,
+      "y": 920,
+      "text": "@",
+      "fontFamily": "Segoe UI",
+      "fontSize": 52,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "align": "center",
+      "maxWidth": 80
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Rede",
+      "x": 244,
+      "y": 908,
+      "text": "INSTAGRAM",
+      "fontFamily": "Segoe UI",
+      "fontSize": 22,
+      "fontWeight": 700,
+      "color": "#9AA3B5",
+      "field": "f0",
+      "maxWidth": 460
+    },
+    {
+      "id": "n4",
+      "kind": "text",
+      "name": "Utilizador",
+      "x": 244,
+      "y": 934,
+      "text": "o_seu_utilizador",
+      "fontFamily": "Segoe UI",
+      "fontSize": 40,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f1",
+      "maxWidth": 470
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.78,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.12,
+              "v": 1
+            },
+            {
+              "t": 0.57,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.25,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.25,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 0
+            },
+            {
+              "t": 0.7,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 24
+            },
+            {
+              "t": 0.4,
+              "v": 24
+            },
+            {
+              "t": 0.7,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.48,
+              "v": 0
+            },
+            {
+              "t": 0.78,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -80
+            },
+            {
+              "t": 0.48,
+              "v": -80
+            },
+            {
+              "t": 0.78,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.618,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.126,
+              "v": 0
+            },
+            {
+              "t": 0.426,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.318,
+              "v": 1
+            },
+            {
+              "t": 0.618,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.318,
+              "v": 1
+            },
+            {
+              "t": 0.618,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.048,
+              "v": 1
+            },
+            {
+              "t": 0.348,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.048,
+              "v": 0
+            },
+            {
+              "t": 0.348,
+              "v": 24,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.3,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": -80,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

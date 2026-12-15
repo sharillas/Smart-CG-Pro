@@ -1,0 +1,307 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "capitulo",
+  "name": "Capítulo",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Número",
+      "type": "text",
+      "default": "01"
+    },
+    {
+      "id": "f1",
+      "title": "Título",
+      "type": "text",
+      "default": "O começo"
+    },
+    {
+      "id": "f2",
+      "title": "Subtítulo",
+      "type": "text",
+      "default": "Onde tudo começou"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "text",
+      "name": "Número",
+      "x": 160,
+      "y": 380,
+      "text": "01",
+      "fontFamily": "Segoe UI",
+      "fontSize": 260,
+      "fontWeight": 800,
+      "color": "#3FC1F2",
+      "field": "f0",
+      "maxWidth": 300
+    },
+    {
+      "id": "n1",
+      "kind": "rect",
+      "name": "Linha",
+      "x": 470,
+      "y": 400,
+      "width": 6,
+      "height": 250,
+      "fill": "#FFFFFF"
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Título",
+      "x": 510,
+      "y": 420,
+      "text": "O começo",
+      "fontFamily": "Segoe UI",
+      "fontSize": 96,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "field": "f1",
+      "maxWidth": 1200
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Subtítulo",
+      "x": 514,
+      "y": 548,
+      "text": "Onde tudo começou",
+      "fontFamily": "Segoe UI",
+      "fontSize": 44,
+      "fontWeight": 400,
+      "color": "#D9D9D9",
+      "field": "f2",
+      "maxWidth": 1200
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 1.05,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.5,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n0",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -300
+            },
+            {
+              "t": 0.5,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "clipBottom",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.25,
+              "v": 1
+            },
+            {
+              "t": 0.65,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.45,
+              "v": 1
+            },
+            {
+              "t": 0.9,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "clipTop",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.7,
+              "v": 1
+            },
+            {
+              "t": 1.05,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 30
+            },
+            {
+              "t": 0.7,
+              "v": 30
+            },
+            {
+              "t": 1.05,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.63,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.33,
+              "v": 1
+            },
+            {
+              "t": 0.63,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n0",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.33,
+              "v": 0
+            },
+            {
+              "t": 0.63,
+              "v": -300,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "clipBottom",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.24,
+              "v": 0
+            },
+            {
+              "t": 0.54,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.09,
+              "v": 0
+            },
+            {
+              "t": 0.39,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "clipTop",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 30,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

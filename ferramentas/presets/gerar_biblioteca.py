@@ -26,6 +26,7 @@ class Cena:
         self.pasta, self.nome, self.categoria, self.descricao, self.ordem = pasta, nome, categoria, descricao, ordem
         self.campos, self.nos = [], []
         self.entrada, self.saida = ("subir", 0.4), ("subir", 0.4)
+        self.entradas, self.saidas = {}, {}  # animação por elemento: id -> [(tipo, atraso, duração, distância)]
 
     def campo(self, titulo, valor):
         identificador = "f%d" % len(self.campos)
@@ -36,6 +37,7 @@ class Cena:
         no = {"id": "n%d" % len(self.nos), "kind": tipo, "name": nome}
         no.update(extra)
         self.nos.append(no)
+        return no["id"]
 
     def rect(self, nome, x, y, w, h, cor, raio=None, opacidade=None):
         extra = {"x": x, "y": y, "width": w, "height": h, "fill": cor}
@@ -43,10 +45,10 @@ class Cena:
             extra["radius"] = raio
         if opacidade is not None:
             extra["opacity"] = opacidade
-        self._no("rect", nome, extra)
+        return self._no("rect", nome, extra)
 
     def elipse(self, nome, x, y, w, h, cor):
-        self._no("ellipse", nome, {"x": x, "y": y, "width": w, "height": h, "fill": cor})
+        return self._no("ellipse", nome, {"x": x, "y": y, "width": w, "height": h, "fill": cor})
 
     def texto(self, nome, x, y, valor, tamanho, peso, cor, titulo=None, alinhar=None, largura=None):
         """Um texto. Com `titulo` é um campo que o operador preenche; sem ele, é texto fixo."""
@@ -57,11 +59,69 @@ class Cena:
             extra["align"] = alinhar
         if largura:
             extra["maxWidth"] = largura
-        self._no("text", nome, extra)
+        return self._no("text", nome, extra)
 
     def animar(self, entrada, saida=None, duracao=0.4):
         self.entrada = (entrada, duracao)
         self.saida = (saida or entrada, duracao)
+
+    # --- Animação elemento a elemento -------------------------------------------------------------------------
+    # Cada elemento entra e sai por si, com o seu atraso: é o que dá o efeito de cascata. Tipos:
+    #   fade; da-esquerda, da-direita, de-baixo, de-cima (deslizam e aparecem);
+    #   revela-direita (abre da esquerda para a direita), revela-esquerda, revela-cima (abre de baixo para cima),
+    #   revela-baixo (abre de cima para baixo); sobe (revela-cima mais um pequeno deslize, para textos).
+    def entra(self, ids, tipo, atraso=0.0, duracao=0.4, passo=0.0, distancia=None):
+        for i, no in enumerate([ids] if isinstance(ids, str) else ids):
+            self.entradas.setdefault(no, []).append((tipo, round(atraso + i * passo, 3), duracao, distancia))
+
+    def sai(self, ids, tipo, atraso=0.0, duracao=0.3, passo=0.0, distancia=None):
+        for i, no in enumerate([ids] if isinstance(ids, str) else ids):
+            self.saidas.setdefault(no, []).append((tipo, round(atraso + i * passo, 3), duracao, distancia))
+
+    def espelhar(self, duracao=0.3):
+        """A saída de cada elemento é a sua entrada ao contrário, pela ordem inversa: o último a entrar é o primeiro a sair."""
+        fim = max(a + d for lista in self.entradas.values() for (_, a, d, _) in lista)
+        for no, lista in self.entradas.items():
+            if no in self.saidas:
+                continue
+            for tipo, atraso, dur, dist in lista:
+                self.saidas.setdefault(no, []).append((tipo, round((fim - atraso - dur) * 0.6, 3), duracao, dist))
+
+    @staticmethod
+    def _faixas_no(no, tipo, atraso, dur, dist, entrando):
+        """As pistas de um elemento para um tipo de animação. Entrar vai do escondido ao repouso; sair, ao contrário."""
+        suave = "easeOut" if entrando else "easeIn"
+
+        def pista(prop, escondido, repouso):
+            de, para = (escondido, repouso) if entrando else (repouso, escondido)
+            teclas = [{"t": 0, "v": de}]
+            if atraso > 0:
+                teclas.append({"t": atraso, "v": de})
+            teclas.append({"t": round(atraso + dur, 3), "v": para, "ease": suave})
+            return {"node": no, "property": prop, "keys": teclas}
+
+        deslocamentos = {"da-esquerda": ("offsetX", -(dist or 260)), "da-direita": ("offsetX", dist or 260),
+                         "de-baixo": ("offsetY", dist or 90), "de-cima": ("offsetY", -(dist or 90))}
+        cortes = {"revela-direita": "clipRight", "revela-esquerda": "clipLeft", "revela-cima": "clipTop", "revela-baixo": "clipBottom"}
+        if tipo == "fade":
+            return [pista("opacity", 0, 1)]
+        if tipo in deslocamentos:
+            prop, valor = deslocamentos[tipo]
+            return [pista("opacity", 0, 1), pista(prop, valor, 0)]
+        if tipo in cortes:
+            return [pista(cortes[tipo], 1, 0)]
+        if tipo == "sobe":
+            return [pista("clipTop", 1, 0), pista("offsetY", dist or 46, 0)]
+        raise ValueError(tipo)
+
+    def _segmento_por_no(self, entrando):
+        animacoes = self.entradas if entrando else self.saidas
+        faixas, fim = [], 0.0
+        for no in self.nos:
+            for tipo, atraso, dur, dist in animacoes.get(no["id"]) or [("fade", 0.0, 0.3, None)]:
+                faixas.extend(self._faixas_no(no["id"], tipo, atraso, dur, dist, entrando))
+                fim = max(fim, atraso + dur)
+        return {"duration": round(fim, 3), "tracks": faixas}
 
     def _segmento(self, tipo, duracao, entrando):
         def pista(prop, de, para, suave):
@@ -89,8 +149,9 @@ class Cena:
         cena = {
             "format": "smartcg.scene", "version": 1, "id": self.pasta, "name": self.nome, "width": W, "height": H,
             "defaultLayer": 10, "fields": self.campos, "nodes": self.nos,
-            "segments": {"in": self._segmento(self.entrada[0], self.entrada[1], True),
-                         "out": self._segmento(self.saida[0], self.saida[1], False)},
+            "segments": ({"in": self._segmento_por_no(True), "out": self._segmento_por_no(False)} if self.entradas else
+                         {"in": self._segmento(self.entrada[0], self.entrada[1], True),
+                          "out": self._segmento(self.saida[0], self.saida[1], False)}),
         }
         ficha = {"category": self.categoria, "description": self.descricao, "order": self.ordem}
         for nome, conteudo in (("scene.json", cena), ("preset.json", ficha)):
@@ -264,11 +325,274 @@ def titulos():
     yield c
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Animados: cada elemento entra e sai por si, em cascata (ver Cena.entra e Cena.espelhar).
+# ---------------------------------------------------------------------------------------------------------------
+
+def oraculos_animados():
+    c = Cena("barra-que-abre", "Barra que abre", ORACULOS, "Uma linha abre, o painel sobe a partir dela e o nome e o cargo entram a seguir.", 110)
+    linha = c.rect("Linha", 120, 902, 1200, 6, "#3FC1F2")
+    painel = c.rect("Painel", 120, 806, 1200, 96, "#0F2238")
+    nome = c.texto("Nome", 156, 818, "Maria Antónia Lopes", 56, 700, "#FFFFFF", "Nome", largura=1120)
+    faixa = c.rect("Faixa do cargo", 120, 908, 760, 62, "#3FC1F2")
+    cargo = c.texto("Cargo", 156, 917, "Diretora de Produção", 34, 600, "#0F2238", "Cargo", largura=700)
+    c.entra(linha, "revela-direita", 0, 0.35)
+    c.entra(painel, "revela-cima", 0.15, 0.35)
+    c.entra(nome, "da-esquerda", 0.4, 0.4, distancia=120)
+    c.entra(faixa, "revela-direita", 0.35, 0.3)
+    c.entra(cargo, "fade", 0.55, 0.3)
+    c.espelhar()
+    yield c
+
+    c = Cena("blocos-em-cascata", "Blocos em cascata", ORACULOS, "Dois blocos deslizam da esquerda, um atrás do outro: branco para o nome, laranja para o cargo.", 120)
+    risca = c.rect("Risca", 100, 800, 14, 170, "#E4572E")
+    bloco = c.rect("Bloco do nome", 114, 800, 940, 100, "#FFFFFF")
+    nome = c.texto("Nome", 150, 810, "Ricardo Santos", 60, 700, "#14181F", "Nome", largura=860)
+    bloco2 = c.rect("Bloco do cargo", 114, 900, 700, 70, "#E4572E")
+    cargo = c.texto("Cargo", 150, 912, "Repórter no local", 36, 600, "#FFFFFF", "Cargo", largura=640)
+    c.entra(risca, "revela-baixo", 0, 0.3)
+    c.entra(bloco, "da-esquerda", 0.1, 0.4, distancia=420)
+    c.entra(nome, "da-esquerda", 0.28, 0.4, distancia=200)
+    c.entra(bloco2, "da-esquerda", 0.22, 0.4, distancia=420)
+    c.entra(cargo, "da-esquerda", 0.4, 0.4, distancia=200)
+    c.espelhar()
+    yield c
+
+    c = Cena("linha-e-texto", "Linha e texto", ORACULOS, "Só texto sobre um véu escuro: o nome sobe de dentro de uma linha que se desenha.", 130)
+    veu = c.rect("Véu", 100, 806, 1000, 190, "#000000", None, 0.38)
+    nome = c.texto("Nome", 140, 820, "Teresa Almeida", 66, 700, "#FFFFFF", "Nome", largura=920)
+    linha = c.rect("Linha", 140, 912, 760, 4, "#FFFFFF")
+    cargo = c.texto("Cargo", 140, 928, "Presidente da Câmara Municipal", 32, 400, "#E4E4E4", "Cargo", largura=920)
+    c.entra(veu, "fade", 0, 0.35)
+    c.entra(linha, "revela-direita", 0.1, 0.45)
+    c.entra(nome, "sobe", 0.3, 0.4)
+    c.entra(cargo, "sobe", 0.5, 0.4, distancia=30)
+    c.espelhar()
+    yield c
+
+    c = Cena("pilula-expansiva", "Pílula expansiva", ORACULOS, "Um círculo com as iniciais aparece e a pílula abre a partir dele, com o nome e o cargo.", 140)
+    pilula = c.rect("Pílula", 120, 850, 1000, 120, "#7C5CFF", 60)
+    circulo = c.elipse("Círculo", 120, 850, 120, 120, "#FFFFFF")
+    iniciais = c.texto("Iniciais", 180, 880, "JM", 52, 800, "#7C5CFF", "Iniciais", "center", 100)
+    nome = c.texto("Nome", 272, 860, "João Martins", 50, 700, "#FFFFFF", "Nome", largura=800)
+    cargo = c.texto("Cargo", 274, 920, "Treinador principal", 30, 400, "#E6E0FF", "Cargo", largura=800)
+    c.entra([circulo, iniciais], "fade", 0, 0.25)
+    c.entra(pilula, "revela-direita", 0.15, 0.5)
+    c.entra(nome, "da-esquerda", 0.4, 0.35, distancia=80)
+    c.entra(cargo, "da-esquerda", 0.5, 0.35, distancia=80)
+    c.espelhar()
+    yield c
+
+    c = Cena("duas-barras", "Duas barras", ORACULOS, "Duas barras de lados opostos: a escura do nome vem da esquerda e a laranja do cargo vem da direita.", 150)
+    barra = c.rect("Barra do nome", 120, 800, 900, 96, "#14181F")
+    nome = c.texto("Nome", 156, 810, "Pedro Carvalho", 58, 700, "#FFFFFF", "Nome", largura=830)
+    barra2 = c.rect("Barra do cargo", 220, 896, 900, 70, "#E4572E")
+    cargo = c.texto("Cargo", 256, 907, "Selecionador nacional", 34, 600, "#FFFFFF", "Cargo", largura=830)
+    c.entra(barra, "da-esquerda", 0, 0.4, distancia=500)
+    c.entra(nome, "fade", 0.3, 0.3)
+    c.entra(barra2, "da-direita", 0.12, 0.4, distancia=500)
+    c.entra(cargo, "fade", 0.42, 0.3)
+    c.espelhar()
+    yield c
+
+    c = Cena("listras-de-cor", "Listras de cor", ORACULOS, "Três listras de cor abrem uma a seguir à outra e o painel escuro desce por baixo delas.", 160)
+    listras = [c.rect("Listra %d" % (i + 1), 120, 790 + i * 12, 1100, 8, cor) for i, cor in enumerate(("#E4572E", "#F2B705", "#3FC1F2"))]
+    painel = c.rect("Painel", 120, 830, 1100, 150, "#0B0F1A", None, 0.95)
+    nome = c.texto("Nome", 160, 846, "Dra. Helena Faria", 58, 700, "#FFFFFF", "Nome", largura=1020)
+    cargo = c.texto("Cargo", 162, 920, "Investigadora principal", 34, 400, "#F2B705", "Cargo", largura=1020)
+    c.entra(listras, "revela-direita", 0, 0.3, passo=0.08)
+    c.entra(painel, "revela-baixo", 0.2, 0.35)
+    c.entra(nome, "de-baixo", 0.45, 0.35, distancia=40)
+    c.entra(cargo, "de-baixo", 0.55, 0.35, distancia=40)
+    c.espelhar()
+    yield c
+
+    c = Cena("terco-central", "Terço central", ORACULOS, "Nome e cargo centrados, com duas linhas que se abrem do meio para os lados.", 170)
+    veu = c.rect("Véu", 460, 800, 1000, 200, "#000000", None, 0.42)
+    nome = c.texto("Nome", 960, 818, "Ana Rodrigues", 66, 700, "#FFFFFF", "Nome", "center", 900)
+    esquerda = c.rect("Linha esquerda", 560, 916, 400, 4, "#F2B705")
+    direita = c.rect("Linha direita", 960, 916, 400, 4, "#F2B705")
+    cargo = c.texto("Cargo", 960, 932, "Chefe de redação", 34, 400, "#EDEDED", "Cargo", "center", 900)
+    c.entra(veu, "fade", 0, 0.3)
+    c.entra(esquerda, "revela-esquerda", 0.1, 0.4)
+    c.entra(direita, "revela-direita", 0.1, 0.4)
+    c.entra(nome, "sobe", 0.3, 0.4)
+    c.entra(cargo, "sobe", 0.5, 0.4, distancia=30)
+    c.espelhar()
+    yield c
+
+    c = Cena("nome-grande", "Nome grande", ORACULOS, "Nome em letras grandes sobre um bloco de cor que se abre, com uma etiqueta branca por baixo.", 180)
+    bloco = c.rect("Bloco", 120, 770, 1500, 150, "#E4572E")
+    nome = c.texto("Nome", 160, 778, "Joana Pereira", 104, 800, "#FFFFFF", "Nome", largura=1420)
+    etiqueta = c.rect("Etiqueta", 120, 920, 640, 60, "#FFFFFF")
+    cargo = c.texto("Cargo", 150, 927, "REALIZADORA", 32, 800, "#14181F", "Cargo", largura=580)
+    c.entra(bloco, "revela-direita", 0, 0.45)
+    c.entra(nome, "da-esquerda", 0.2, 0.45, distancia=160)
+    c.entra(etiqueta, "revela-direita", 0.4, 0.3)
+    c.entra(cargo, "fade", 0.55, 0.25)
+    c.espelhar()
+    yield c
+
+
+def marcadores_animados():
+    c = Cena("marcador-cascata", "Marcador em cascata", MARCADORES, "Como o marcador clássico, mas cada peça entra por si: o fundo abre, as equipas deslizam e o tempo cai.", 110)
+    fundo = c.rect("Fundo", 80, 60, 800, 96, "#101626", 12)
+    casa = c.texto("Equipa da casa", 350, 85, "CASA", 40, 700, "#FFFFFF", "Equipa da casa", "right", 240)
+    caixa1 = c.rect("Caixa golos casa", 370, 70, 70, 76, "#FFFFFF", 8)
+    golos1 = c.texto("Golos da casa", 405, 76, "0", 52, 800, "#101626", "Golos da casa", "center", 60)
+    caixa2 = c.rect("Caixa golos visitante", 460, 70, 70, 76, "#FFFFFF", 8)
+    golos2 = c.texto("Golos do visitante", 495, 76, "0", 52, 800, "#101626", "Golos do visitante", "center", 60)
+    fora = c.texto("Equipa visitante", 550, 85, "VISITANTE", 40, 700, "#FFFFFF", "Equipa visitante", None, 210)
+    tempo = c.rect("Caixa tempo", 770, 70, 100, 76, "#E4572E", 8)
+    texto = c.texto("Tempo", 820, 90, "00:00", 34, 800, "#FFFFFF", "Tempo", "center", 90)
+    c.entra(fundo, "revela-direita", 0, 0.4)
+    c.entra(casa, "da-esquerda", 0.25, 0.3, distancia=120)
+    c.entra([caixa1, golos1, caixa2, golos2], "fade", 0.4, 0.25)
+    c.entra(fora, "da-direita", 0.3, 0.3, distancia=120)
+    c.entra([tempo, texto], "de-cima", 0.5, 0.3, distancia=100)
+    c.espelhar()
+    yield c
+
+    c = Cena("marcador-lateral", "Marcador lateral", MARCADORES, "Quadro vertical no lado esquerdo, com uma linha por equipa e o tempo numa etiqueta por cima.", 120)
+    etiqueta = c.rect("Etiqueta do tempo", 80, 372, 200, 48, "#E4572E", 8)
+    tempo = c.texto("Tempo", 180, 380, "00:00", 30, 800, "#FFFFFF", "Tempo", "center", 180)
+    ids = []
+    for i, (campo, nome, golos) in enumerate((("Equipa da casa", "CASA", "Golos da casa"), ("Equipa visitante", "VISITANTE", "Golos do visitante"))):
+        y = 424 + i * 84
+        fundo = c.rect("Linha %d" % (i + 1), 80, y, 480, 80, "#101626", 8)
+        listra = c.rect("Cor %d" % (i + 1), 80, y, 12, 80, "#3FC1F2" if i == 0 else "#F2B705")
+        equipa = c.texto(campo, 112, y + 18, nome, 38, 700, "#FFFFFF", campo, None, 330)
+        caixa = c.rect("Caixa %d" % (i + 1), 480, y, 80, 80, "#FFFFFF", 8)
+        valor = c.texto(golos, 520, y + 12, "0", 52, 800, "#101626", golos, "center", 70)
+        ids.append((fundo, listra, equipa, caixa, valor))
+    c.entra([etiqueta, tempo], "de-cima", 0, 0.3, distancia=60)
+    for i, grupo in enumerate(ids):
+        c.entra(grupo[:2], "da-esquerda", 0.15 + i * 0.12, 0.4, distancia=300)
+        c.entra(grupo[2], "da-esquerda", 0.3 + i * 0.12, 0.35, distancia=140)
+        c.entra(grupo[3:], "fade", 0.5 + i * 0.12, 0.25)
+    c.espelhar()
+    yield c
+
+    c = Cena("marcador-de-cantos", "Marcador de cantos", MARCADORES, "Uma equipa em cada canto de cima e o tempo ao meio; cada bloco vem do seu lado.", 130)
+    esquerda = c.rect("Bloco da casa", 80, 60, 480, 90, "#101626", 10)
+    cor1 = c.rect("Cor da casa", 80, 60, 12, 90, "#3FC1F2")
+    casa = c.texto("Equipa da casa", 112, 80, "CASA", 40, 700, "#FFFFFF", "Equipa da casa", None, 290)
+    caixa1 = c.rect("Caixa golos casa", 470, 60, 90, 90, "#FFFFFF", 10)
+    golos1 = c.texto("Golos da casa", 515, 74, "0", 58, 800, "#101626", "Golos da casa", "center", 80)
+    centro = c.rect("Tempo", 860, 60, 200, 90, "#E4572E", 10)
+    tempo = c.texto("Hora do jogo", 960, 82, "00:00", 44, 800, "#FFFFFF", "Tempo", "center", 180)
+    direita = c.rect("Bloco do visitante", 1360, 60, 480, 90, "#101626", 10)
+    cor2 = c.rect("Cor do visitante", 1828, 60, 12, 90, "#F2B705")
+    fora = c.texto("Equipa visitante", 1808, 80, "VISITANTE", 40, 700, "#FFFFFF", "Equipa visitante", "right", 290)
+    caixa2 = c.rect("Caixa golos visitante", 1360, 60, 90, 90, "#FFFFFF", 10)
+    golos2 = c.texto("Golos do visitante", 1405, 74, "0", 58, 800, "#101626", "Golos do visitante", "center", 80)
+    c.entra([esquerda, cor1, casa, caixa1, golos1], "da-esquerda", 0.1, 0.45, passo=0.04, distancia=600)
+    c.entra([direita, cor2, fora, caixa2, golos2], "da-direita", 0.1, 0.45, passo=0.04, distancia=600)
+    c.entra([centro, tempo], "de-cima", 0, 0.35, distancia=140)
+    c.espelhar()
+    yield c
+
+
+def titulos_animados():
+    c = Cena("titulo-com-regua", "Título com régua", TITULOS, "Título e subtítulo à esquerda, com uma régua vertical de cor que se desenha primeiro.", 110)
+    veu = c.rect("Véu", 100, 410, 1300, 250, "#000000", None, 0.45)
+    regua = c.rect("Régua", 130, 430, 12, 210, "#3FC1F2")
+    titulo = c.texto("Título", 172, 428, "Festival de Verão", 96, 800, "#FFFFFF", "Título", largura=1180)
+    sub = c.texto("Subtítulo", 176, 556, "Parque da Cidade · 14 a 16 de julho", 42, 400, "#E4E4E4", "Subtítulo", largura=1180)
+    c.entra(veu, "fade", 0, 0.3)
+    c.entra(regua, "revela-baixo", 0.1, 0.4)
+    c.entra(titulo, "revela-direita", 0.35, 0.45)
+    c.entra(sub, "sobe", 0.6, 0.4, distancia=30)
+    c.espelhar()
+    yield c
+
+    c = Cena("faixa-de-noticias", "Faixa de notícias", TITULOS, "Rótulo vermelho, barra branca com o título e uma linha de apoio, e um filete vermelho por baixo.", 120)
+    rotulo = c.rect("Rótulo", 120, 860, 250, 120, "#D7263D")
+    rtexto = c.texto("Rótulo do aviso", 245, 898, "DIRETO", 38, 800, "#FFFFFF", "Rótulo", "center", 220)
+    barra = c.rect("Barra", 370, 860, 1430, 120, "#FFFFFF", None, 0.97)
+    manchete = c.texto("Manchete", 404, 866, "Governo anuncia novas medidas", 46, 800, "#14181F", "Manchete", largura=1360)
+    apoio = c.texto("Apoio", 406, 926, "Medidas entram em vigor na próxima segunda-feira", 30, 400, "#4A4D55", "Apoio", largura=1360)
+    filete = c.rect("Filete", 120, 980, 1680, 6, "#D7263D")
+    c.entra([rotulo, rtexto], "da-esquerda", 0, 0.35, distancia=300)
+    c.entra(barra, "revela-direita", 0.15, 0.45)
+    c.entra(manchete, "da-esquerda", 0.5, 0.35, distancia=120)
+    c.entra(apoio, "fade", 0.7, 0.3)
+    c.entra(filete, "revela-direita", 0.3, 0.5)
+    c.espelhar()
+    yield c
+
+    c = Cena("capitulo", "Capítulo", TITULOS, "Um número grande, uma linha e o título do capítulo: o número entra da esquerda e o título abre-se.", 130)
+    numero = c.texto("Número", 160, 380, "01", 260, 800, "#3FC1F2", "Número", largura=300)
+    linha = c.rect("Linha", 470, 400, 6, 250, "#FFFFFF")
+    titulo = c.texto("Título", 510, 420, "O começo", 96, 800, "#FFFFFF", "Título", largura=1200)
+    sub = c.texto("Subtítulo", 514, 548, "Onde tudo começou", 44, 400, "#D9D9D9", "Subtítulo", largura=1200)
+    c.entra(numero, "da-esquerda", 0, 0.5, distancia=300)
+    c.entra(linha, "revela-baixo", 0.25, 0.4)
+    c.entra(titulo, "revela-direita", 0.45, 0.45)
+    c.entra(sub, "sobe", 0.7, 0.35, distancia=30)
+    c.espelhar()
+    yield c
+
+    c = Cena("classificacao-animada", "Classificação animada", TITULOS, "Quadro à direita com cinco linhas que entram em cascata, cada uma com a sua posição, nome e valor.", 140)
+    quadro = c.rect("Quadro", 1240, 180, 580, 560, "#101626", 14, 0.96)
+    cabeca = c.texto("Título", 1274, 200, "CLASSIFICAÇÃO", 32, 800, "#F2B705", "Título", largura=500)
+    linhas = []
+    nomes = (("Equipa A", "42"), ("Equipa B", "40"), ("Equipa C", "38"), ("Equipa D", "33"), ("Equipa E", "30"))
+    for i, (nome, valor) in enumerate(nomes):
+        y = 260 + i * 86
+        faixa = c.rect("Linha %d" % (i + 1), 1260, y, 540, 74, "#1B2540" if i % 2 == 0 else "#151D33", 8)
+        pos = c.texto("Posição %d" % (i + 1), 1306, y + 14, str(i + 1), 40, 800, "#3FC1F2")
+        equipa = c.texto("Nome %d" % (i + 1), 1360, y + 18, nome, 36, 600, "#FFFFFF", "Linha %d · nome" % (i + 1), None, 330)
+        pontos = c.texto("Valor %d" % (i + 1), 1770, y + 14, valor, 40, 800, "#F2B705", "Linha %d · valor" % (i + 1), "right", 110)
+        linhas.append((faixa, pos, equipa, pontos))
+    c.entra([quadro, cabeca], "da-direita", 0, 0.4, distancia=200)
+    for i, grupo in enumerate(linhas):
+        c.entra(grupo, "da-direita", 0.25 + i * 0.09, 0.35, distancia=260)
+    c.espelhar()
+    yield c
+
+    c = Cena("estatistica", "Estatística", TITULOS, "Um número enorme que sobe, uma legenda e um traço que se desenha por baixo.", 150)
+    veu = c.rect("Véu", 100, 440, 940, 360, "#000000", None, 0.4)
+    numero = c.texto("Valor", 150, 450, "78%", 220, 800, "#F2B705", "Valor", largura=860)
+    legenda = c.texto("Legenda", 158, 700, "Taxa de ocupação", 46, 600, "#FFFFFF", "Legenda", largura=860)
+    traco = c.rect("Traço", 158, 770, 700, 8, "#F2B705")
+    c.entra(veu, "fade", 0, 0.3)
+    c.entra(numero, "sobe", 0.15, 0.5, distancia=80)
+    c.entra(legenda, "sobe", 0.4, 0.4, distancia=30)
+    c.entra(traco, "revela-direita", 0.55, 0.4)
+    c.espelhar()
+    yield c
+
+    c = Cena("creditos", "Créditos", TITULOS, "Dois pares de função e nome, centrados, que entram um a um.", 160)
+    veu = c.rect("Véu", 460, 340, 1000, 400, "#000000", None, 0.45)
+    f1 = c.texto("Função 1", 960, 372, "REALIZAÇÃO", 30, 700, "#F2B705", "Função 1", "center", 900)
+    n1 = c.texto("Nome 1", 960, 416, "Maria Antónia Lopes", 70, 700, "#FFFFFF", "Nome 1", "center", 900)
+    f2 = c.texto("Função 2", 960, 552, "PRODUÇÃO", 30, 700, "#F2B705", "Função 2", "center", 900)
+    n2 = c.texto("Nome 2", 960, 596, "Ricardo Santos", 70, 700, "#FFFFFF", "Nome 2", "center", 900)
+    c.entra(veu, "fade", 0, 0.3)
+    c.entra([f1, n1, f2, n2], "sobe", 0.2, 0.4, passo=0.18, distancia=36)
+    c.espelhar()
+    yield c
+
+    c = Cena("redes-sociais", "Redes sociais", TITULOS, "Pílula no canto inferior esquerdo com a rede e o utilizador; abre a partir de um círculo.", 170)
+    pilula = c.rect("Pílula", 120, 900, 620, 96, "#101626", 48, 0.96)
+    circulo = c.elipse("Círculo", 120, 900, 96, 96, "#1D9BF0")
+    arroba = c.texto("Arroba", 168, 920, "@", 52, 800, "#FFFFFF", None, "center", 80)
+    rede = c.texto("Rede", 244, 908, "INSTAGRAM", 22, 700, "#9AA3B5", "Rede", largura=460)
+    utilizador = c.texto("Utilizador", 244, 934, "o_seu_utilizador", 40, 700, "#FFFFFF", "Utilizador", largura=470)
+    c.entra([circulo, arroba], "fade", 0, 0.25)
+    c.entra(pilula, "revela-direita", 0.12, 0.45)
+    c.entra(rede, "de-baixo", 0.4, 0.3, distancia=24)
+    c.entra(utilizador, "da-esquerda", 0.48, 0.3, distancia=80)
+    c.espelhar()
+    yield c
+
+
 def main():
     if RAIZ.exists():
         shutil.rmtree(RAIZ)
     total = 0
-    for grupo in (oraculos, marcadores, titulos):
+    for grupo in (oraculos, marcadores, titulos, oraculos_animados, marcadores_animados, titulos_animados):
         for cena in grupo():
             cena.escrever()
             total += 1

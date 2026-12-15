@@ -1,0 +1,352 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "terco-central",
+  "name": "Terço central",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Nome",
+      "type": "text",
+      "default": "Ana Rodrigues"
+    },
+    {
+      "id": "f1",
+      "title": "Cargo",
+      "type": "text",
+      "default": "Chefe de redação"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Véu",
+      "x": 460,
+      "y": 800,
+      "width": 1000,
+      "height": 200,
+      "fill": "#000000",
+      "opacity": 0.42
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Nome",
+      "x": 960,
+      "y": 818,
+      "text": "Ana Rodrigues",
+      "fontFamily": "Segoe UI",
+      "fontSize": 66,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "align": "center",
+      "maxWidth": 900
+    },
+    {
+      "id": "n2",
+      "kind": "rect",
+      "name": "Linha esquerda",
+      "x": 560,
+      "y": 916,
+      "width": 400,
+      "height": 4,
+      "fill": "#F2B705"
+    },
+    {
+      "id": "n3",
+      "kind": "rect",
+      "name": "Linha direita",
+      "x": 960,
+      "y": 916,
+      "width": 400,
+      "height": 4,
+      "fill": "#F2B705"
+    },
+    {
+      "id": "n4",
+      "kind": "text",
+      "name": "Cargo",
+      "x": 960,
+      "y": 932,
+      "text": "Chefe de redação",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 400,
+      "color": "#EDEDED",
+      "field": "f1",
+      "align": "center",
+      "maxWidth": 900
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.9,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "clipTop",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.3,
+              "v": 1
+            },
+            {
+              "t": 0.7,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 46
+            },
+            {
+              "t": 0.3,
+              "v": 46
+            },
+            {
+              "t": 0.7,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipLeft",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.1,
+              "v": 1
+            },
+            {
+              "t": 0.5,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.1,
+              "v": 1
+            },
+            {
+              "t": 0.5,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "clipTop",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.5,
+              "v": 1
+            },
+            {
+              "t": 0.9,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 30
+            },
+            {
+              "t": 0.5,
+              "v": 30
+            },
+            {
+              "t": 0.9,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.66,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.36,
+              "v": 1
+            },
+            {
+              "t": 0.66,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "clipTop",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.12,
+              "v": 0
+            },
+            {
+              "t": 0.42,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.12,
+              "v": 0
+            },
+            {
+              "t": 0.42,
+              "v": 46,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipLeft",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.24,
+              "v": 0
+            },
+            {
+              "t": 0.54,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.24,
+              "v": 0
+            },
+            {
+              "t": 0.54,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "clipTop",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 30,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

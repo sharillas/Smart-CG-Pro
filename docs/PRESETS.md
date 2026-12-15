@@ -45,6 +45,33 @@ com a animação de que o género precisa; no Editor muda-se.
 | Local e data | Legenda no canto inferior esquerdo com o local e a data. | Local, Data |
 | Lista de quatro | Quadro à direita com um título e quatro linhas de nome e valor. | Título, Linha 1 · nome, Linha 1 · valor, Linha 2 · nome, Linha 2 · valor, Linha 3 · nome, Linha 3 · valor, Linha 4 · nome, Linha 4 · valor |
 
+### Animados
+
+Estes entram e saem elemento a elemento: cada peça tem o seu atraso, por isso as linhas abrem, os blocos deslizam em
+cascata e os textos sobem de dentro de uma linha. A saída é a entrada ao contrário, pela ordem inversa: o último a
+entrar é o primeiro a sair. Todos os campos são editáveis.
+
+| Preset | O que é | Campos |
+|---|---|---|
+| Barra que abre | Uma linha abre, o painel sobe a partir dela e o nome e o cargo entram a seguir. | Nome, Cargo |
+| Blocos em cascata | Dois blocos deslizam da esquerda, um atrás do outro: branco para o nome, laranja para o cargo. | Nome, Cargo |
+| Linha e texto | Só texto sobre um véu escuro: o nome sobe de dentro de uma linha que se desenha. | Nome, Cargo |
+| Pílula expansiva | Um círculo com as iniciais aparece e a pílula abre a partir dele. | Iniciais, Nome, Cargo |
+| Duas barras | A barra escura do nome vem da esquerda e a laranja do cargo vem da direita. | Nome, Cargo |
+| Listras de cor | Três listras de cor abrem uma a seguir à outra e o painel escuro desce por baixo delas. | Nome, Cargo |
+| Terço central | Nome e cargo centrados, com duas linhas que se abrem do meio para os lados. | Nome, Cargo |
+| Nome grande | Nome em letras grandes sobre um bloco de cor que se abre, com uma etiqueta branca por baixo. | Nome, Cargo |
+| Marcador em cascata | O marcador clássico com cada peça a entrar por si: o fundo abre, as equipas deslizam e o tempo cai. | Equipa da casa, Golos da casa, Golos do visitante, Equipa visitante, Tempo |
+| Marcador lateral | Quadro vertical à esquerda, uma linha por equipa, com o tempo numa etiqueta por cima. | Tempo, Equipa da casa, Golos da casa, Equipa visitante, Golos do visitante |
+| Marcador de cantos | Uma equipa em cada canto de cima e o tempo ao meio; cada bloco vem do seu lado. | Equipa da casa, Golos da casa, Tempo, Equipa visitante, Golos do visitante |
+| Título com régua | Título e subtítulo com uma régua vertical de cor que se desenha primeiro. | Título, Subtítulo |
+| Faixa de notícias | Rótulo vermelho, barra branca com a manchete e uma linha de apoio, e um filete por baixo. | Rótulo, Manchete, Apoio |
+| Capítulo | Um número grande, uma linha e o título do capítulo. | Número, Título, Subtítulo |
+| Classificação animada | Quadro à direita com cinco linhas que entram em cascata. | Título e, por linha, nome e valor |
+| Estatística | Um número enorme que sobe, uma legenda e um traço que se desenha por baixo. | Valor, Legenda |
+| Créditos | Dois pares de função e nome, centrados, que entram um a um. | Função 1, Nome 1, Função 2, Nome 2 |
+| Redes sociais | Pílula no canto inferior esquerdo com a rede e o utilizador; abre a partir de um círculo. | Rede, Utilizador |
+
 Os textos de exemplo são genéricos (CASA, VISITANTE, "Nome do local"): trocam-se pelos campos, no Operar.
 
 ## Porque não há presets do vMix, do SPX-GC ou do Loopic

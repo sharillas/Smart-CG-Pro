@@ -1,0 +1,398 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "listras-de-cor",
+  "name": "Listras de cor",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Nome",
+      "type": "text",
+      "default": "Dra. Helena Faria"
+    },
+    {
+      "id": "f1",
+      "title": "Cargo",
+      "type": "text",
+      "default": "Investigadora principal"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Listra 1",
+      "x": 120,
+      "y": 790,
+      "width": 1100,
+      "height": 8,
+      "fill": "#E4572E"
+    },
+    {
+      "id": "n1",
+      "kind": "rect",
+      "name": "Listra 2",
+      "x": 120,
+      "y": 802,
+      "width": 1100,
+      "height": 8,
+      "fill": "#F2B705"
+    },
+    {
+      "id": "n2",
+      "kind": "rect",
+      "name": "Listra 3",
+      "x": 120,
+      "y": 814,
+      "width": 1100,
+      "height": 8,
+      "fill": "#3FC1F2"
+    },
+    {
+      "id": "n3",
+      "kind": "rect",
+      "name": "Painel",
+      "x": 120,
+      "y": 830,
+      "width": 1100,
+      "height": 150,
+      "fill": "#0B0F1A",
+      "opacity": 0.95
+    },
+    {
+      "id": "n4",
+      "kind": "text",
+      "name": "Nome",
+      "x": 160,
+      "y": 846,
+      "text": "Dra. Helena Faria",
+      "fontFamily": "Segoe UI",
+      "fontSize": 58,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "maxWidth": 1020
+    },
+    {
+      "id": "n5",
+      "kind": "text",
+      "name": "Cargo",
+      "x": 162,
+      "y": 920,
+      "text": "Investigadora principal",
+      "fontFamily": "Segoe UI",
+      "fontSize": 34,
+      "fontWeight": 400,
+      "color": "#F2B705",
+      "field": "f1",
+      "maxWidth": 1020
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.9,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.3,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.08,
+              "v": 1
+            },
+            {
+              "t": 0.38,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.16,
+              "v": 1
+            },
+            {
+              "t": 0.46,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "clipBottom",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.2,
+              "v": 1
+            },
+            {
+              "t": 0.55,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.45,
+              "v": 0
+            },
+            {
+              "t": 0.8,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 40
+            },
+            {
+              "t": 0.45,
+              "v": 40
+            },
+            {
+              "t": 0.8,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n5",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.55,
+              "v": 0
+            },
+            {
+              "t": 0.9,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n5",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 40
+            },
+            {
+              "t": 0.55,
+              "v": 40
+            },
+            {
+              "t": 0.9,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.66,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.36,
+              "v": 0
+            },
+            {
+              "t": 0.66,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.312,
+              "v": 0
+            },
+            {
+              "t": 0.612,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.264,
+              "v": 0
+            },
+            {
+              "t": 0.564,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "clipBottom",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.21,
+              "v": 0
+            },
+            {
+              "t": 0.51,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.06,
+              "v": 1
+            },
+            {
+              "t": 0.36,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.06,
+              "v": 0
+            },
+            {
+              "t": 0.36,
+              "v": 40,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n5",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.3,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n5",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 40,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

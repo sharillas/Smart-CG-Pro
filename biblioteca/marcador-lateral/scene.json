@@ -1,0 +1,939 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "marcador-lateral",
+  "name": "Marcador lateral",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Tempo",
+      "type": "text",
+      "default": "00:00"
+    },
+    {
+      "id": "f1",
+      "title": "Equipa da casa",
+      "type": "text",
+      "default": "CASA"
+    },
+    {
+      "id": "f2",
+      "title": "Golos da casa",
+      "type": "text",
+      "default": "0"
+    },
+    {
+      "id": "f3",
+      "title": "Equipa visitante",
+      "type": "text",
+      "default": "VISITANTE"
+    },
+    {
+      "id": "f4",
+      "title": "Golos do visitante",
+      "type": "text",
+      "default": "0"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Etiqueta do tempo",
+      "x": 80,
+      "y": 372,
+      "width": 200,
+      "height": 48,
+      "fill": "#E4572E",
+      "radius": 8
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Tempo",
+      "x": 180,
+      "y": 380,
+      "text": "00:00",
+      "fontFamily": "Segoe UI",
+      "fontSize": 30,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "align": "center",
+      "maxWidth": 180
+    },
+    {
+      "id": "n2",
+      "kind": "rect",
+      "name": "Linha 1",
+      "x": 80,
+      "y": 424,
+      "width": 480,
+      "height": 80,
+      "fill": "#101626",
+      "radius": 8
+    },
+    {
+      "id": "n3",
+      "kind": "rect",
+      "name": "Cor 1",
+      "x": 80,
+      "y": 424,
+      "width": 12,
+      "height": 80,
+      "fill": "#3FC1F2"
+    },
+    {
+      "id": "n4",
+      "kind": "text",
+      "name": "Equipa da casa",
+      "x": 112,
+      "y": 442,
+      "text": "CASA",
+      "fontFamily": "Segoe UI",
+      "fontSize": 38,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f1",
+      "maxWidth": 330
+    },
+    {
+      "id": "n5",
+      "kind": "rect",
+      "name": "Caixa 1",
+      "x": 480,
+      "y": 424,
+      "width": 80,
+      "height": 80,
+      "fill": "#FFFFFF",
+      "radius": 8
+    },
+    {
+      "id": "n6",
+      "kind": "text",
+      "name": "Golos da casa",
+      "x": 520,
+      "y": 436,
+      "text": "0",
+      "fontFamily": "Segoe UI",
+      "fontSize": 52,
+      "fontWeight": 800,
+      "color": "#101626",
+      "field": "f2",
+      "align": "center",
+      "maxWidth": 70
+    },
+    {
+      "id": "n7",
+      "kind": "rect",
+      "name": "Linha 2",
+      "x": 80,
+      "y": 508,
+      "width": 480,
+      "height": 80,
+      "fill": "#101626",
+      "radius": 8
+    },
+    {
+      "id": "n8",
+      "kind": "rect",
+      "name": "Cor 2",
+      "x": 80,
+      "y": 508,
+      "width": 12,
+      "height": 80,
+      "fill": "#F2B705"
+    },
+    {
+      "id": "n9",
+      "kind": "text",
+      "name": "Equipa visitante",
+      "x": 112,
+      "y": 526,
+      "text": "VISITANTE",
+      "fontFamily": "Segoe UI",
+      "fontSize": 38,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f3",
+      "maxWidth": 330
+    },
+    {
+      "id": "n10",
+      "kind": "rect",
+      "name": "Caixa 2",
+      "x": 480,
+      "y": 508,
+      "width": 80,
+      "height": 80,
+      "fill": "#FFFFFF",
+      "radius": 8
+    },
+    {
+      "id": "n11",
+      "kind": "text",
+      "name": "Golos do visitante",
+      "x": 520,
+      "y": 520,
+      "text": "0",
+      "fontFamily": "Segoe UI",
+      "fontSize": 52,
+      "fontWeight": 800,
+      "color": "#101626",
+      "field": "f4",
+      "align": "center",
+      "maxWidth": 70
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.87,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n0",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": -60
+            },
+            {
+              "t": 0.3,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": -60
+            },
+            {
+              "t": 0.3,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.15,
+              "v": 0
+            },
+            {
+              "t": 0.55,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -300
+            },
+            {
+              "t": 0.15,
+              "v": -300
+            },
+            {
+              "t": 0.55,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.15,
+              "v": 0
+            },
+            {
+              "t": 0.55,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -300
+            },
+            {
+              "t": 0.15,
+              "v": -300
+            },
+            {
+              "t": 0.55,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 0
+            },
+            {
+              "t": 0.65,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -140
+            },
+            {
+              "t": 0.3,
+              "v": -140
+            },
+            {
+              "t": 0.65,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n5",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.75,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n6",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.75,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n7",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.27,
+              "v": 0
+            },
+            {
+              "t": 0.67,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n7",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -300
+            },
+            {
+              "t": 0.27,
+              "v": -300
+            },
+            {
+              "t": 0.67,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n8",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.27,
+              "v": 0
+            },
+            {
+              "t": 0.67,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n8",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -300
+            },
+            {
+              "t": 0.27,
+              "v": -300
+            },
+            {
+              "t": 0.67,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n9",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.42,
+              "v": 0
+            },
+            {
+              "t": 0.77,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n9",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -140
+            },
+            {
+              "t": 0.42,
+              "v": -140
+            },
+            {
+              "t": 0.77,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n10",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.62,
+              "v": 0
+            },
+            {
+              "t": 0.87,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n11",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.62,
+              "v": 0
+            },
+            {
+              "t": 0.87,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.642,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.342,
+              "v": 1
+            },
+            {
+              "t": 0.642,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n0",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.342,
+              "v": 0
+            },
+            {
+              "t": 0.642,
+              "v": -60,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.342,
+              "v": 1
+            },
+            {
+              "t": 0.642,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.342,
+              "v": 0
+            },
+            {
+              "t": 0.642,
+              "v": -60,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.192,
+              "v": 1
+            },
+            {
+              "t": 0.492,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.192,
+              "v": 0
+            },
+            {
+              "t": 0.492,
+              "v": -300,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.192,
+              "v": 1
+            },
+            {
+              "t": 0.492,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.192,
+              "v": 0
+            },
+            {
+              "t": 0.492,
+              "v": -300,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.132,
+              "v": 1
+            },
+            {
+              "t": 0.432,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.132,
+              "v": 0
+            },
+            {
+              "t": 0.432,
+              "v": -140,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n5",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.072,
+              "v": 1
+            },
+            {
+              "t": 0.372,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n6",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.072,
+              "v": 1
+            },
+            {
+              "t": 0.372,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n7",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.12,
+              "v": 1
+            },
+            {
+              "t": 0.42,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n7",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.12,
+              "v": 0
+            },
+            {
+              "t": 0.42,
+              "v": -300,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n8",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.12,
+              "v": 1
+            },
+            {
+              "t": 0.42,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n8",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.12,
+              "v": 0
+            },
+            {
+              "t": 0.42,
+              "v": -300,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n9",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.06,
+              "v": 1
+            },
+            {
+              "t": 0.36,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n9",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.06,
+              "v": 0
+            },
+            {
+              "t": 0.36,
+              "v": -140,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n10",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.3,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n11",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.3,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

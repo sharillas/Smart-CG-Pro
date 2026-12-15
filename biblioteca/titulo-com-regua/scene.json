@@ -1,0 +1,264 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "titulo-com-regua",
+  "name": "Título com régua",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Título",
+      "type": "text",
+      "default": "Festival de Verão"
+    },
+    {
+      "id": "f1",
+      "title": "Subtítulo",
+      "type": "text",
+      "default": "Parque da Cidade · 14 a 16 de julho"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Véu",
+      "x": 100,
+      "y": 410,
+      "width": 1300,
+      "height": 250,
+      "fill": "#000000",
+      "opacity": 0.45
+    },
+    {
+      "id": "n1",
+      "kind": "rect",
+      "name": "Régua",
+      "x": 130,
+      "y": 430,
+      "width": 12,
+      "height": 210,
+      "fill": "#3FC1F2"
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Título",
+      "x": 172,
+      "y": 428,
+      "text": "Festival de Verão",
+      "fontFamily": "Segoe UI",
+      "fontSize": 96,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "maxWidth": 1180
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Subtítulo",
+      "x": 176,
+      "y": 556,
+      "text": "Parque da Cidade · 14 a 16 de julho",
+      "fontFamily": "Segoe UI",
+      "fontSize": 42,
+      "fontWeight": 400,
+      "color": "#E4E4E4",
+      "field": "f1",
+      "maxWidth": 1180
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 1.0,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "clipBottom",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.1,
+              "v": 1
+            },
+            {
+              "t": 0.5,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.35,
+              "v": 1
+            },
+            {
+              "t": 0.8,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "clipTop",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.6,
+              "v": 1
+            },
+            {
+              "t": 1.0,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 30
+            },
+            {
+              "t": 0.6,
+              "v": 30
+            },
+            {
+              "t": 1.0,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.72,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.42,
+              "v": 1
+            },
+            {
+              "t": 0.72,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "clipBottom",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 0
+            },
+            {
+              "t": 0.6,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.12,
+              "v": 0
+            },
+            {
+              "t": 0.42,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "clipTop",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "offsetY",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 30,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,357 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "pilula-expansiva",
+  "name": "Pílula expansiva",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Iniciais",
+      "type": "text",
+      "default": "JM"
+    },
+    {
+      "id": "f1",
+      "title": "Nome",
+      "type": "text",
+      "default": "João Martins"
+    },
+    {
+      "id": "f2",
+      "title": "Cargo",
+      "type": "text",
+      "default": "Treinador principal"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Pílula",
+      "x": 120,
+      "y": 850,
+      "width": 1000,
+      "height": 120,
+      "fill": "#7C5CFF",
+      "radius": 60
+    },
+    {
+      "id": "n1",
+      "kind": "ellipse",
+      "name": "Círculo",
+      "x": 120,
+      "y": 850,
+      "width": 120,
+      "height": 120,
+      "fill": "#FFFFFF"
+    },
+    {
+      "id": "n2",
+      "kind": "text",
+      "name": "Iniciais",
+      "x": 180,
+      "y": 880,
+      "text": "JM",
+      "fontFamily": "Segoe UI",
+      "fontSize": 52,
+      "fontWeight": 800,
+      "color": "#7C5CFF",
+      "field": "f0",
+      "align": "center",
+      "maxWidth": 100
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Nome",
+      "x": 272,
+      "y": 860,
+      "text": "João Martins",
+      "fontFamily": "Segoe UI",
+      "fontSize": 50,
+      "fontWeight": 700,
+      "color": "#FFFFFF",
+      "field": "f1",
+      "maxWidth": 800
+    },
+    {
+      "id": "n4",
+      "kind": "text",
+      "name": "Cargo",
+      "x": 274,
+      "y": 920,
+      "text": "Treinador principal",
+      "fontFamily": "Segoe UI",
+      "fontSize": 30,
+      "fontWeight": 400,
+      "color": "#E6E0FF",
+      "field": "f2",
+      "maxWidth": 800
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 0.85,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.15,
+              "v": 1
+            },
+            {
+              "t": 0.65,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.25,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.25,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 0
+            },
+            {
+              "t": 0.75,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -80
+            },
+            {
+              "t": 0.4,
+              "v": -80
+            },
+            {
+              "t": 0.75,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.5,
+              "v": 0
+            },
+            {
+              "t": 0.85,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": -80
+            },
+            {
+              "t": 0.5,
+              "v": -80
+            },
+            {
+              "t": 0.85,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.66,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.12,
+              "v": 0
+            },
+            {
+              "t": 0.42,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.36,
+              "v": 1
+            },
+            {
+              "t": 0.66,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.36,
+              "v": 1
+            },
+            {
+              "t": 0.66,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.06,
+              "v": 1
+            },
+            {
+              "t": 0.36,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.06,
+              "v": 0
+            },
+            {
+              "t": 0.36,
+              "v": -80,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.3,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": -80,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
