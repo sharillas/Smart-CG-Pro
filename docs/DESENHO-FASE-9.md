@@ -18,7 +18,8 @@ Versão 0.9.0. O que traz: o Smart CG Pro passa a falar **MOS** com um sistema d
 ### Antevisão sobre uma entrada SDI
 
 9. Uma placa DeckLink com entrada pode fornecer o sinal de fundo da **antevisão** (e do programa nos monitores do Studio): em vez do xadrez, o grafismo vê-se sobre a imagem da câmara. É só para o operador ver: nunca chega às saídas.
-10. A entrada abre-se à escolha (`POST /api/input`), com deteção automática do formato, e fecha-se com `{"input":null}`. Fica gravada em `definicoes.json`. Só se pode usar uma placa em que a entrada não esteja ocupada pela saída (na Duo 2 as quatro ligações SDI são independentes: a entrada 1 e a 2 servem para isto; a saída usa as outras duas, ver [`VALIDACAO-DECKLINK.md`](VALIDACAO-DECKLINK.md)).
+10. A entrada abre-se à escolha (`POST /api/input`), com deteção automática do formato, e fecha-se com `{"input":null}`. Fica gravada em `definicoes.json`. A entrada tem de ser de uma placa (ou de um par de conectores) que a saída não esteja a usar; o que a placa permite depende do modelo e fica por validar no equipamento.
+
 11. O formato da entrada não tem de ser o da saída: a imagem é escalada ao tamanho da composição, sem a deformar.
 12. Sem validação possível no cloud (o SDK só existe no PC): feito, por validar na placa.
 

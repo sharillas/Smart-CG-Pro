@@ -341,6 +341,26 @@ std::string RundownDesk::command(std::string_view bodyText, double now) {
   return dump(reply);
 }
 
+void RundownDesk::changeRundown(const std::string& project, const std::string& rundown, const std::function<void(Rundown&)>& change) {
+  if (!isOpen(project, rundown)) {
+    Rundown copy = store_.load(project, rundown);
+    change(copy);
+    store_.save(project, rundown, copy);
+    revision_++;
+    return;
+  }
+  Rundown copy = rundown_;
+  change(copy);
+  store_.save(project_, rundownId_, copy);
+  rundown_ = std::move(copy);
+  // O item da antevisão pode ter saído: fica o primeiro. Um alinhamento que estava vazio (ou acabado) e ganha itens
+  // volta a ter antevisão se nada foi ao ar a partir dele.
+  if (!cursor_.empty() && !findItem(rundown_, cursor_)) cursor_ = rundown_.items.empty() ? std::string() : rundown_.items.front().id;
+  else if (cursor_.empty() && lastTaken_.empty() && !rundown_.items.empty()) cursor_ = rundown_.items.front().id;
+  refreshPreview();
+  revision_++;
+}
+
 std::string RundownDesk::projectsCommand(std::string_view bodyText, double now) {
   (void)now;
   const Json body = parseBody(bodyText);

@@ -17,6 +17,8 @@ add_library(smartcg_core STATIC
   src/media.cpp
   src/media_import.cpp
   src/monitor_frame.cpp
+  src/mos.cpp
+  src/mos_gateway.cpp
   src/mov.cpp
   src/playout_shadow.cpp
   src/pose.cpp
@@ -37,6 +39,7 @@ add_library(smartcg_core STATIC
   src/version.cpp
   src/video_format.cpp
   src/video_source.cpp
+  src/xml.cpp
 )
 target_include_directories(smartcg_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -81,6 +84,8 @@ add_executable(smartcg_core_tests
   tests/protocol_test.cpp
   tests/restart_policy_test.cpp
   tests/rundown_desk_test.cpp
+  tests/mos_test.cpp
+  tests/mos_gateway_test.cpp
   tests/rosstalk_test.cpp
   tests/rundown_test.cpp
   tests/tsl_test.cpp
@@ -94,6 +99,7 @@ add_executable(smartcg_core_tests
   tests/video_format_test.cpp
   tests/media_import_test.cpp
   tests/video_source_test.cpp
+  tests/xml_test.cpp
 )
 target_link_libraries(smartcg_core_tests PRIVATE smartcg_core smartcg_test_support)
 add_test(NAME core COMMAND smartcg_core_tests)

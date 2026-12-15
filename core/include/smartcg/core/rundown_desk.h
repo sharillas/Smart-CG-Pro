@@ -6,6 +6,7 @@
 #include <smartcg/core/protocol.h>
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <optional>
 #include <span>
@@ -67,6 +68,14 @@ class RundownDesk {
   // Lançam RundownError com o código HTTP e o motivo. Um pedido recusado não muda nada.
   std::string command(std::string_view body, double now);
   std::string projectsCommand(std::string_view body, double now);
+
+  // Muda um alinhamento por fora do operador (o MOS): se for o que está aberto, a mudança faz-se nele sem tirar nada do ar,
+  // e o item da antevisão e a antevisão acompanham; senão altera-se o ficheiro. Grava antes de ficar com a alteração;
+  // lança RundownError se a mudança ou a gravação falharem, e nesse caso nada muda.
+  void changeRundown(const std::string& project, const std::string& rundown, const std::function<void(Rundown&)>& change);
+  bool isOpen(const std::string& project, const std::string& rundown) const { return project == project_ && rundown == rundownId_; }
+  SceneFacts sceneFacts(const std::string& scene) { return port_.sceneFacts(scene); }
+  int maxLayers() const { return maxLayers_; }
 
   std::string json(double now) const;  // GET /api/rundown
   std::string projectsJson() const;    // GET /api/projects
