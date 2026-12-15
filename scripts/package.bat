@@ -44,6 +44,20 @@ copy /y "ferramentas\illustrator\Exportar para Smart CG Pro.jsx" "%STAGE%\ferram
 copy /y LICENSE "%STAGE%\LICENSE.txt" >nul || exit /b 1
 copy /y installer\LICENCAS-TERCEIROS.txt "%STAGE%\" >nul || exit /b 1
 
+rem O ffmpeg (so para importar videos para HAP): uma versao LGPL, nunca GPL, numa pasta com ffmpeg.exe e a sua licenca.
+rem Sem SMARTCG_FFMPEG_DIR o instalador sai sem ele: o HAP e as sequencias de imagens tocam na mesma.
+if defined SMARTCG_FFMPEG_DIR (
+  if not exist "%SMARTCG_FFMPEG_DIR%\ffmpeg.exe" (
+    echo Nao encontro ffmpeg.exe em "%SMARTCG_FFMPEG_DIR%".
+    exit /b 1
+  )
+  copy /y "%SMARTCG_FFMPEG_DIR%\ffmpeg.exe" "%STAGE%\" >nul || exit /b 1
+  if exist "%SMARTCG_FFMPEG_DIR%\LICENSE*" copy /y "%SMARTCG_FFMPEG_DIR%\LICENSE*" "%STAGE%\licencas\" >nul
+  echo ffmpeg incluido a partir de "%SMARTCG_FFMPEG_DIR%".
+) else (
+  echo AVISO: sem SMARTCG_FFMPEG_DIR o instalador nao traz o ffmpeg: so se importam HAP e sequencias de imagens.
+)
+
 rem A versao e a que o motor diz, ja a correr a partir da pasta do pacote (prova que nao lhe falta nenhuma DLL).
 set "VERSION="
 for /f "usebackq delims=" %%V in (`"%STAGE%\smartcg-engine.exe" --version`) do set "VERSION=%%V"

@@ -47,7 +47,7 @@ Há 20 camadas. A 1 fica atrás e a 20 à frente. Cada camada tem um grafismo de
 ```json
 {
   "name": "Smart CG Pro",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "resolution": { "width": 1920, "height": 1080 },
   "maxLayers": 20,
   "fps": 50.0,
@@ -408,6 +408,16 @@ A antevisão sobre xadrez, em PNG, tal como `/api/program.png`. A antevisão mos
 
 É o nome de uma zona de memória partilhada onde o motor deixa o Programa (imagem 0, até 25 vezes por segundo), a Antevisão (imagem 1, quando muda) e o palco do editor (imagem 2, quando muda), reduzidos, em BGRA premultiplied com alfa. É por aí que o Studio mostra os monitores e o palco sem ocupar a API. O formato está em `core/include/smartcg/core/monitor_frame.h`. Só serve programas na mesma máquina e na mesma sessão do Windows; os outros usam as rotas PNG. `name` vem vazio se a zona não pôde ser criada.
 
+## Vídeo
+
+### GET /api/media
+
+`{"ffmpeg": true, "jobs": [{"id", "scene", "input", "state", "output", "message"}]}`. `ffmpeg` diz se o motor encontrou o programa de conversão (variável `SMARTCG_FFMPEG`, ou `ffmpeg.exe` ao lado do motor, ou no `PATH`). `state` é `fila`, `a converter`, `pronto` ou `falhou`; `output` é o caminho dentro da pasta da cena (`media/stinger.mov`) e `message` o motivo de uma falha. Guarda as últimas 50 tarefas.
+
+### POST /api/media
+
+`{"scene": "id", "file": "C:/videos/stinger.mov"}` converte o vídeo para HAP Alpha em `cenas/<id>/media/`. Responde `{"ok": true, "job": 3}`; o resultado vê-se em `GET /api/media`. Um HAP (`.mov`), uma imagem ou uma pasta de imagens não precisa de conversão e o Studio nem a pede (`playsAsIs` no núcleo). 400 para um pedido mal feito, um ficheiro que não existe, um formato que não é vídeo ou a falta do `ffmpeg`; 404 para uma cena que não existe. Converte uma tarefa de cada vez, num fio à parte, e nunca atrasa o ar.
+
 ## O editor de cenas
 
 O editor do Studio usa estas rotas; outro programa que gere cenas pode usá-las também.
@@ -475,7 +485,7 @@ Sem corpo. O motor responde `{"ok":true}` e fecha com o código 0. A guarda não
 Em `ws://127.0.0.1:5701`. O motor envia o estado sempre que ele muda e, pelo menos, de 500 em 500 ms:
 
 ```json
-{ "event": "state", "name": "Smart CG Pro", "version": "0.6.0", "layers": [], "outputs": [] }
+{ "event": "state", "name": "Smart CG Pro", "version": "0.7.0", "layers": [], "outputs": [] }
 ```
 
 A mensagem tem os mesmos campos de `/api/state`, mais `event`. O motor não lê mensagens do cliente.

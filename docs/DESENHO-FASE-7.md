@@ -63,9 +63,9 @@ HAP Alpha tem alfa direto (não premultiplicado); o motor multiplica-o no desenh
 
 ## Importação
 
-`POST /api/media` com `{"file": "C:/videos/stinger.mov"}` converte o ficheiro para `media/<nome>.mov` (HAP Alpha, com o tamanho de origem) e `media/<nome>.wav` (se tiver áudio), pela linha de comandos do `ffmpeg.exe` que vem com o instalador (ou que estiver no `PATH`). Corre num fio à parte, mostra o progresso em `GET /api/media` e nunca bloqueia o ar. O Studio ganha "Importar vídeo…" no editor.
+`POST /api/media` com `{"scene": "id", "file": "C:/videos/stinger.mov"}` converte o ficheiro para `<cena>/media/<nome>.mov` (HAP Alpha, com o tamanho de origem; a versão 0.7.0 não extrai áudio), pela linha de comandos do `ffmpeg.exe` que vem com o instalador (ou que estiver no `PATH`). Corre num fio à parte, mostra o estado em `GET /api/media` e nunca bloqueia o ar. O Studio ganha o botão «+ Vídeo» no editor, que junta o elemento quando a conversão acaba.
 
-O `ffmpeg.exe` vai no instalador mas não no repositório: uma versão LGPL, sem GPL, descarregada pelo `scripts\package.bat`, com a sua licença junto. O motor não o carrega nem liga a ele: só o lança como programa.
+O `ffmpeg.exe` vai no instalador mas não no repositório: uma versão LGPL, sem GPL, que o `scripts\package.bat` junta ao pacote a partir da pasta indicada em `SMARTCG_FFMPEG_DIR`, com a sua licença junto. O motor não o carrega nem liga a ele: só o lança como programa.
 
 ## Ordem de trabalho
 

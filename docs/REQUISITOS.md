@@ -63,15 +63,15 @@ O que isto implica:
 | Pipeline GPU de baixa latência, textura direta para a placa (1–2 frames) | Não | Só com motor nativo. A entrega direta da GPU à placa SDI depende da marca e da gama da gráfica; onde não existir faz-se por cópia, a confirmar em cada combinação |
 | Tipografia: anti-aliasing, kerning, sombras, contornos, máscaras | Parte | O HTML dá tudo isto, mas o editor ainda só expõe fonte, peso, tamanho e cor |
 | Auto-squeeze / quebra de linha em nomes compridos | Não | Editor e runtime dos grafismos |
-| Vídeo com alfa: ProRes 4444, DNxHR 444, HAP Alpha, Animation, sequências PNG/TGA | Não | O Chromium não os lê. Motor nativo ou CasparCG |
+| Vídeo com alfa: ProRes 4444, DNxHR 444, HAP Alpha, Animation, sequências PNG/TGA | Não | O Chromium não os lê. Motor nativo (HAP e sequências direto; ProRes e DNxHR convertidos para HAP ao importar) ou CasparCG |
 | Composições animadas com In → Loop → Out | Parte | Templates HTML/Lottie de terceiros funcionam; o editor só tem entrada e saída |
 | Várias camadas em simultâneo (mosca, ticker, oráculo, stinger) | Sim | 20 camadas |
 | Update/Replace inteligente (back-to-back) | Não | Hoje o update troca o texto sem animação |
 
-**No Smart CG Pro nativo (versão 0.6.0)**: a composição é na placa gráfica,
+**No Smart CG Pro nativo (versão 0.7.0)**: a composição é na placa gráfica,
 com 20 camadas; o texto tem anti-aliasing e kerning do DirectWrite, e
 aperta-se para caber numa largura máxima (auto-squeeze, sem quebra de linha).
-Sombras, contornos e máscaras ainda não existem; o vídeo com alfa é da fase 7.
+Sombras, contornos e máscaras ainda não existem; o vídeo com alfa (HAP e sequências PNG, TGA e TIFF; ProRes e DNxHR importam-se para HAP) está feito, sem áudio: ver [`VIDEO.md`](VIDEO.md).
 
 ## 3. Dados dinâmicos e automação
 

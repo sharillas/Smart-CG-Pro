@@ -56,3 +56,15 @@ licença do próprio SDK. O Smart CG Pro não inclui o SDK nem nenhum ficheiro d
 
 Blackmagic Design e DeckLink são marcas da Blackmagic Design Pty. Ltd. O Smart CG Pro não é feito nem
 apoiado pela Blackmagic Design.
+
+
+FFmpeg (opcional)
+-----------------
+Copyright (c) os autores do FFmpeg. https://ffmpeg.org
+
+Se o instalador trouxer o ficheiro ffmpeg.exe, é uma versão compilada com a licença GNU Lesser General
+Public License, versão 2.1 ou posterior (LGPL), sem componentes GPL. O Smart CG Pro não se liga a ele: só o
+lança como programa à parte, para converter vídeos para HAP ao importar. O texto da licença e a origem do
+código-fonte vêm junto, na pasta "licencas", e em https://ffmpeg.org/download.html.
+
+O HAP e o Snappy são formatos abertos; o Smart CG Pro tem o seu próprio leitor de ambos e não inclui código de terceiros para eles.

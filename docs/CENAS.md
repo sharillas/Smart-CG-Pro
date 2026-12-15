@@ -57,7 +57,7 @@ A ordem da lista é a ordem de desenho: o último fica por cima. Todos têm:
 | Chave | Valor |
 |---|---|
 | `id` | Único na cena |
-| `kind` | `"rect"`, `"ellipse"`, `"image"` ou `"text"` |
+| `kind` | `"rect"`, `"ellipse"`, `"image"`, `"video"` ou `"text"` |
 | `name` | O nome na lista de elementos do editor (opcional) |
 | `visible` | `false` esconde o elemento sem o apagar |
 | `x`, `y` | A posição, em píxeis da cena |
@@ -70,6 +70,7 @@ Conforme o tipo:
 | `rect` | `width`, `height`, `fill` (cor), `radius` (cantos redondos) |
 | `ellipse` | `width`, `height`, `fill` |
 | `image` | `file`, o caminho dentro da pasta da cena (`"assets/logo.png"`); `width` e `height`, ou nada para o tamanho da imagem. PNG, JPG, BMP, TIFF e SVG (o SVG desenha-se ao tamanho a que a cena sai, sem perder nitidez; o texto de um SVG não é desenhado: o Illustrator exporta-o em contornos) |
+| `video` | `file`, o caminho dentro da pasta da cena de um HAP (`"media/stinger.mov"`) ou de uma pasta com uma sequência de imagens PNG, TGA ou TIFF (`"media/fumo"`); `width` e `height`, ou nada para o tamanho do vídeo; `loop` (repete em ciclo, por omissão não); `end`, o que faz ao chegar ao fim sem ciclo: `"hold"` (fica no último frame, por omissão) ou `"hide"` (desaparece); `fps`, só para sequências (por omissão 25). O vídeo conta o tempo desde que o grafismo entra no ar: ver [`VIDEO.md`](VIDEO.md) |
 | `text` | `text`; `field`, o campo de onde vem o texto; `fontFamily`, `fontSize`, `fontWeight` (100 a 900), `color`; `align` (`"left"`, `"center"`, `"right"`: de que lado do `x` o texto fica); `maxWidth` |
 
 As cores escrevem-se `"#RRGGBB"` ou `"#RRGGBBAA"`.
