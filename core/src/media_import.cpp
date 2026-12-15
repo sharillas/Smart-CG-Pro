@@ -10,6 +10,12 @@ namespace fs = std::filesystem;
 
 namespace {
 
+// O caminho em UTF-8, que é como o resto do programa (e o JSON) fala; `.string()` no Windows daria a página de códigos.
+std::string utf8(const fs::path& path) {
+  const auto text = path.u8string();
+  return std::string(text.begin(), text.end());
+}
+
 std::string lower(std::string text) {
   std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c); });
   return text;
@@ -40,7 +46,7 @@ std::string tail(const std::string& text) {
 }  // namespace
 
 std::string importName(const fs::path& input) {
-  std::string stem = input.stem().string();
+  std::string stem = utf8(input.stem());
   for (char& c : stem) {
     const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
     if (!ok) c = '_';
@@ -50,18 +56,18 @@ std::string importName(const fs::path& input) {
 }
 
 std::vector<std::string> hapImportArguments(const fs::path& input, const fs::path& output) {
-  return {"-y",        "-hide_banner", "-loglevel", "error",   "-i",     input.string(),  "-an",
+  return {"-y",        "-hide_banner", "-loglevel", "error",   "-i",     utf8(input),  "-an",
           "-c:v",      "hap",          "-format",   "hap_alpha", "-compressor", "snappy", "-chunks", "4",
-          "-pix_fmt",  "rgba",         output.string()};
+          "-pix_fmt",  "rgba",         utf8(output)};
 }
 
 bool playsAsIs(const fs::path& file) {
   std::error_code ec;
   if (fs::is_directory(file, ec)) return true;  // uma pasta de imagens
-  const std::string ext = lower(file.extension().string());
+  const std::string ext = lower(utf8(file.extension()));
   if (ext == ".png" || ext == ".tga" || ext == ".tif" || ext == ".tiff") return true;
   if (ext != ".mov") {
-    if (!fs::exists(file, ec)) throw MediaError("o ficheiro não existe: " + file.filename().string());
+    if (!fs::exists(file, ec)) throw MediaError("o ficheiro não existe: " + utf8(file.filename()));
     return false;
   }
   const std::string codec = MovVideo::open(file).codec();
@@ -93,9 +99,9 @@ MediaImporter::~MediaImporter() {
 
 int MediaImporter::submit(const std::string& scene, const fs::path& sceneDir, const fs::path& input) {
   std::error_code ec;
-  if (!fs::is_regular_file(input, ec)) throw MediaError("o ficheiro não existe: " + input.string());
-  if (!isVideoExtension(lower(input.extension().string())))
-    throw MediaError("não sei importar " + input.filename().string() + ": só vídeos (.mov, .mp4, .mkv, .avi, .mxf, .webm...)");
+  if (!fs::is_regular_file(input, ec)) throw MediaError("o ficheiro não existe: " + utf8(input));
+  if (!isVideoExtension(lower(utf8(input.extension()))))
+    throw MediaError("não sei importar " + utf8(input.filename()) + ": só vídeos (.mov, .mp4, .mkv, .avi, .mxf, .webm...)");
   if (!available_ || !available_())
     throw MediaError("não encontro o ffmpeg.exe: tem de estar ao lado do motor ou no PATH (o instalador traz um)");
   int id = 0;
@@ -105,7 +111,7 @@ int MediaImporter::submit(const std::string& scene, const fs::path& sceneDir, co
     ImportJob job;
     job.id = id;
     job.scene = scene;
-    job.input = input.string();
+    job.input = utf8(input);
     jobs_.push_back(job);
     if (jobs_.size() > 50) jobs_.erase(jobs_.begin());
     queue_.push_back({id, sceneDir, input});
@@ -154,7 +160,7 @@ void MediaImporter::work() {
       if (code != 0 || !fs::exists(output, ec)) {
         fs::remove(output, ec);
         const std::string why = tail(log);
-        throw MediaError("o ffmpeg não conseguiu converter " + next.input.filename().string() + (why.empty() ? "" : ": " + why));
+        throw MediaError("o ffmpeg não conseguiu converter " + utf8(next.input.filename()) + (why.empty() ? "" : ": " + why));
       }
       update(ImportState::Done, "media/" + name + ".mov", "convertido para HAP Alpha");
     } catch (const std::exception& e) {
