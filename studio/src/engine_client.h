@@ -65,6 +65,8 @@ class EngineClient : public QObject {
   void requestSdi();      // as placas SDI que o motor vê
   void requestLinks();    // o estado dos leitores OSC, RossTalk e tally
   void requestData();     // o estado das fontes de dados
+  void requestMos();      // o estado do dispositivo MOS (redação)
+  void reloadMos();       // o motor volta a ler mos.json
   void reloadLinks();     // o motor volta a ler ligacoes.json
   void reloadData();      // o motor volta a ler fontes.json
   void requestOutputs();  // as saídas tal como foram pedidas (com o keyer e a fila das placas)
@@ -82,6 +84,7 @@ class EngineClient : public QObject {
   void sdiReceived(const QJsonObject& sdi);
   void linksReceived(const QJsonObject& links);
   void dataReceived(const QJsonObject& data);
+  void mosReceived(const QJsonObject& mos);
   void outputsReceived(const QJsonArray& outputs);
   void programReceived(const QImage& image);
   void scopeReceived(const QImage& image);

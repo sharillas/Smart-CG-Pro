@@ -51,6 +51,7 @@ struct ControlServer::Impl {
   PlayoutDirector* director = nullptr;
   RundownService* rundown = nullptr;
   LinksService* links = nullptr;
+  MosService* mos = nullptr;
   DataService* data = nullptr;
   PresetLibrary* presets = nullptr;
   std::unique_ptr<SceneStore> sceneStore;  // as cenas do lado de quem as edita
@@ -104,6 +105,7 @@ struct ControlServer::Impl {
   HttpReply sceneText(const HttpRequest& request);
   HttpReply rundownCommand(const HttpRequest& request, bool projects);
   HttpReply linksCommand(const HttpRequest& request);
+  HttpReply mosCommand(const HttpRequest& request);
   HttpReply dataCommand(const HttpRequest& request);
   HttpReply mediaCommand(const HttpRequest& request);
   HttpReply mediaJobs();
@@ -257,6 +259,18 @@ HttpReply ControlServer::Impl::linksCommand(const HttpRequest& request) {
     if (!body.is_object() || body.value("command", std::string()) != "reload") return httpError(400, "o único comando é \"reload\"");
     links->reload();
     return jsonReply(links->statusJson());
+  } catch (const json::exception&) {
+    return httpError(400, "o pedido não é JSON válido");
+  }
+}
+
+// POST /api/mos: {"command":"reload"} volta a ler mos.json e reabre as portas. Responde com o estado.
+HttpReply ControlServer::Impl::mosCommand(const HttpRequest& request) {
+  try {
+    const json body = json::parse(request.body);
+    if (!body.is_object() || body.value("command", std::string()) != "reload") return httpError(400, "o único comando é \"reload\"");
+    mos->reload();
+    return jsonReply(mos->statusJson());
   } catch (const json::exception&) {
     return httpError(400, "o pedido não é JSON válido");
   }
@@ -457,9 +471,10 @@ bool ControlServer::listen(int port, QString* error) {
 }
 
 void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirector& director, OutputsManager& outputs, RundownService& rundown,
-                           PresetLibrary& presets, const std::filesystem::path& workspace, LinksService& links, DataService& data) {
+                           PresetLibrary& presets, const std::filesystem::path& workspace, LinksService& links, DataService& data, MosService& mos) {
   Impl* s = impl_.get();
   s->links = &links;
+  s->mos = &mos;
   s->data = &data;
   s->outputsManager = &outputs;
   s->loop = &loop;
@@ -490,6 +505,8 @@ void ControlServer::attach(FrameLoop& loop, SceneLibrary& library, PlayoutDirect
   s->http.route("POST", "/api/rundown", [s](const HttpRequest& request) { return s->rundownCommand(request, false); });
   s->http.route("GET", "/api/links", [s](const HttpRequest&) { return jsonReply(s->links->statusJson()); });
   s->http.route("POST", "/api/links", [s](const HttpRequest& request) { return s->linksCommand(request); });
+  s->http.route("GET", "/api/mos", [s](const HttpRequest&) { return jsonReply(s->mos->statusJson()); });
+  s->http.route("POST", "/api/mos", [s](const HttpRequest& request) { return s->mosCommand(request); });
   s->http.route("GET", "/api/data", [s](const HttpRequest& request) {
     return jsonReply(s->data->statusJson(httpQueryValue(request.query, "values") == "1"));
   });

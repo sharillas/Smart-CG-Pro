@@ -31,6 +31,7 @@ class RundownService {
   void start(std::span<const JournalEntry> restored);
 
   RundownDesk& desk() { return *desk_; }
+  ProjectStore& store() { return store_; }
   double now() const;  // segundos desde que o serviço foi criado
 
   void saveSession();   // grava a sessão se mudou; chamar depois de cada pedido

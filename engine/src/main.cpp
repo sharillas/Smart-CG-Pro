@@ -26,6 +26,7 @@
 #include "frame_loop.h"
 #include "journal_writer.h"
 #include "links_service.h"
+#include "mos_service.h"
 #include "log.h"
 #include "output_factory.h"
 #include "outputs_manager.h"
@@ -179,11 +180,14 @@ int main(int argc, char** argv) {
       }
     });
     links.start();
+    // O MOS: um sistema de redação manda os seus alinhamentos. Só abre as portas se mos.json o pedir.
+    MosService mos(config.workspace, rundown.desk(), rundown.store(), [&] { rundown.saveSession(); });
+    mos.start();
     // Os presets: os que se instalam com o programa e os da pasta presets\ da pasta de trabalho.
     const std::filesystem::path libraryDir =
         !config.library.empty() ? config.library : std::filesystem::path(QCoreApplication::applicationDirPath().toStdWString()) / L"biblioteca";
     PresetLibrary presets(libraryDir, config.workspace / "presets");
-    server.attach(loop, library, director, outputs, rundown, presets, config.workspace, links, data);
+    server.attach(loop, library, director, outputs, rundown, presets, config.workspace, links, data, mos);
     JournalWriter journal(loop, config.workspace / "estado" / "no-ar.json");
 
     // Vigia o render: gráfica perdida ou frames parados fecham o motor, para a guarda o relançar.

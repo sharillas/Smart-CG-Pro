@@ -118,6 +118,15 @@ void EngineClient::requestData() {
   watch(send(QStringLiteral("/api/data"), nullptr), [this](const QByteArray& body) { Q_EMIT dataReceived(QJsonDocument::fromJson(body).object()); }, true);
 }
 
+void EngineClient::requestMos() {
+  watch(send(QStringLiteral("/api/mos"), nullptr), [this](const QByteArray& body) { Q_EMIT mosReceived(QJsonDocument::fromJson(body).object()); }, true);
+}
+
+void EngineClient::reloadMos() {
+  const QJsonObject body{{QStringLiteral("command"), QStringLiteral("reload")}};
+  watch(send(QStringLiteral("/api/mos"), &body), [this](const QByteArray& reply) { Q_EMIT mosReceived(QJsonDocument::fromJson(reply).object()); });
+}
+
 void EngineClient::reloadLinks() {
   const QJsonObject body{{QStringLiteral("command"), QStringLiteral("reload")}};
   watch(send(QStringLiteral("/api/links"), &body), [this](const QByteArray& reply) { Q_EMIT linksReceived(QJsonDocument::fromJson(reply).object()); });

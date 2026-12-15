@@ -36,6 +36,7 @@ class SystemPageTest : public QObject {
   void osAvisosDosFicheirosAparecemEDesapareceQuandoSaoCorrigidos();
   void asFontesDizemQuantasSaoEQualFalha();
   void osBotoesPedemAoMotorQueRelejaOsFicheiros();
+  void oMosDizSeEstaLigadoOndeEscutaEOQueFezPorUltimo();
 };
 
 void SystemPageTest::semLigacoesTudoApareceDesligadoESemAvisos() {
@@ -111,6 +112,38 @@ void SystemPageTest::osBotoesPedemAoMotorQueRelejaOsFicheiros() {
   rig.page.findChild<QPushButton*>(QStringLiteral("reloadData"))->click();
   QTRY_COMPARE(rig.fake.lastPath(), QStringLiteral("/api/data"));
   QCOMPARE(rig.fake.lastPostBody()[QStringLiteral("command")].toString(), QStringLiteral("reload"));
+  rig.page.findChild<QPushButton*>(QStringLiteral("reloadMos"))->click();
+  QTRY_COMPARE(rig.fake.lastPath(), QStringLiteral("/api/mos"));
+  QCOMPARE(rig.fake.lastPostBody()[QStringLiteral("command")].toString(), QStringLiteral("reload"));
+}
+
+void SystemPageTest::oMosDizSeEstaLigadoOndeEscutaEOQueFezPorUltimo() {
+  Rig rig;
+  rig.page.showMos(json(R"j({"enabled":false,"upper":{"port":10541,"listening":false,"error":""},"lower":{"port":10540,"listening":false,"error":""},
+    "connections":0,"received":0,"rejected":0,"problems":[],"alignments":[],"events":[]})j"));
+  QCOMPARE(rig.label("linkMos")->text(), QStringLiteral("desligado"));
+  QCOMPARE(rig.label("linkMosLast")->text(), QStringLiteral("nenhuma ainda"));
+
+  rig.page.showMos(json(R"j({"enabled":true,"bind":"127.0.0.1","upper":{"port":10541,"listening":true,"error":""},"lower":{"port":10540,"listening":true,"error":""},
+    "connections":1,"received":9,"rejected":2,"problems":[],"alignments":[{"roID":"R1"}],
+    "events":[{"time":"t","what":"roStoryAppend R1","result":"ok"}]})j"));
+  const QString text = rig.label("linkMos")->text();
+  QVERIFY2(text.contains(QStringLiteral("127.0.0.1:10541")) && text.contains(QStringLiteral("10540")) && text.contains(QStringLiteral("1 ligações")) &&
+               text.contains(QStringLiteral("9 mensagens")) && text.contains(QStringLiteral("2 recusadas")) && text.contains(QStringLiteral("1 alinhamentos")),
+           qPrintable(text));
+  QCOMPARE(rig.label("linkMosLast")->text(), QStringLiteral("roStoryAppend R1: cumprida"));
+
+  rig.page.showMos(json(R"j({"enabled":true,"bind":"127.0.0.1","upper":{"port":10541,"listening":true},"lower":{"port":10540,"listening":false,"error":"em uso"},
+    "problems":["mos.json: porta 99999 não serve"],"alignments":[],
+    "events":[{"time":"t","what":"roCreate X","result":"o ncsID \"x\" não está autorizado"}]})j"));
+  QVERIFY2(rig.label("linkMos")->text().contains(QStringLiteral("10540 dos objetos não abriu: em uso")), qPrintable(rig.label("linkMos")->text()));
+  QVERIFY(rig.label("linkMosLast")->text().contains(QStringLiteral("recusada")));
+  QVERIFY(!rig.label("linkProblems")->isHidden());
+  QVERIFY(rig.label("linkProblems")->text().contains(QStringLiteral("porta 99999")));
+
+  rig.page.showMos(json(R"j({"enabled":true,"upper":{"port":10541,"listening":false,"error":"Address already in use"},"lower":{},"problems":[],"alignments":[],"events":[]})j"));
+  QVERIFY(rig.label("linkMos")->text().contains(QStringLiteral("a porta 10541 não abriu: Address already in use")));
+  QVERIFY(rig.label("linkProblems")->isHidden());
 }
 
 QTEST_MAIN(SystemPageTest)

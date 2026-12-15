@@ -84,12 +84,14 @@ SystemPage::SystemPage(EngineClient* client, const QString& workspace, QWidget* 
   osc_ = addLink(QStringLiteral("OSC"), "linkOsc");
   rosstalk_ = addLink(QStringLiteral("RossTalk"), "linkRosstalk");
   tally_ = addLink(QStringLiteral("Tally (TSL UMD 3.1)"), "linkTally");
+  mos_ = addLink(QStringLiteral("MOS (redação)"), "linkMos");
+  lastMos_ = addLink(QStringLiteral("Última mensagem MOS"), "linkMosLast");
   data_ = addLink(QStringLiteral("Fontes de dados"), "linkData");
   lastTrigger_ = addLink(QStringLiteral("Último disparo"), "linkLast");
   problems_ = addLink(QStringLiteral("Avisos"), "linkProblems");
   problemsName_ = linksGrid->itemAtPosition(linksRow - 1, 0)->widget();
   problems_->setVisible(false);
-  problemsName_->setVisible(false);  // só aparecem quando ligacoes.json ou fontes.json têm problemas
+  problemsName_->setVisible(false);  // só aparecem quando ligacoes.json, mos.json ou fontes.json têm problemas
   auto* buttons = new QHBoxLayout;
   auto* reloadLinks = new QPushButton(QStringLiteral("Reler ligações"));
   auto* reloadData = new QPushButton(QStringLiteral("Reler fontes"));
@@ -97,6 +99,9 @@ SystemPage::SystemPage(EngineClient* client, const QString& workspace, QWidget* 
   reloadData->setObjectName(QStringLiteral("reloadData"));
   buttons->addWidget(reloadLinks);
   buttons->addWidget(reloadData);
+  auto* reloadMos = new QPushButton(QStringLiteral("Reler MOS"));
+  reloadMos->setObjectName(QStringLiteral("reloadMos"));
+  buttons->addWidget(reloadMos);
   buttons->addStretch();
   linksGrid->addLayout(buttons, linksRow, 1);
   linksGrid->setColumnStretch(1, 1);
@@ -106,7 +111,9 @@ SystemPage::SystemPage(EngineClient* client, const QString& workspace, QWidget* 
   connect(open, &QPushButton::clicked, this, [workspace] { QDesktopServices::openUrl(QUrl::fromLocalFile(workspace)); });
   connect(reloadLinks, &QPushButton::clicked, client, &EngineClient::reloadLinks);
   connect(reloadData, &QPushButton::clicked, client, &EngineClient::reloadData);
+  connect(reloadMos, &QPushButton::clicked, client, &EngineClient::reloadMos);
   connect(client, &EngineClient::linksReceived, this, [this](const QJsonObject& value) { showLinks(value); });
+  connect(client, &EngineClient::mosReceived, this, [this](const QJsonObject& value) { showMos(value); });
   connect(client, &EngineClient::dataReceived, this, [this](const QJsonObject& value) { showData(value); });
   // Com a página à vista, o estado das ligações atualiza-se de dois em dois segundos.
   auto* refresh = new QTimer(this);
@@ -114,6 +121,7 @@ SystemPage::SystemPage(EngineClient* client, const QString& workspace, QWidget* 
     if (!isVisible() || !client->connected()) return;
     client->requestLinks();
     client->requestData();
+    client->requestMos();
   });
   refresh->start(2000);
   connect(client, &EngineClient::stateChanged, this, [this](const QJsonObject& state) { showState(state); });
@@ -156,8 +164,38 @@ void SystemPage::showLinks(const QJsonObject& links) {
   showProblems();
 }
 
+// "desligado", ou onde escuta e quanto já recebeu; a última mensagem diz se foi cumprida.
+void SystemPage::showMos(const QJsonObject& mos) {
+  mosProblems_.clear();
+  for (const QJsonValue& problem : mos.value(key("problems")).toArray()) mosProblems_.append(problem.toString());
+  showProblems();
+  const QJsonObject upper = mos.value(key("upper")).toObject(), lower = mos.value(key("lower")).toObject();
+  if (!mos.value(key("enabled")).toBool()) {
+    mos_->setText(QStringLiteral("desligado"));
+  } else if (!upper.value(key("listening")).toBool()) {
+    mos_->setText(QStringLiteral("a porta %1 não abriu: %2").arg(upper.value(key("port")).toInt()).arg(upper.value(key("error")).toString()));
+  } else {
+    QString text = QStringLiteral("à escuta em %1:%2 (alinhamentos)").arg(mos.value(key("bind")).toString()).arg(upper.value(key("port")).toInt());
+    if (lower.value(key("listening")).toBool()) text += QStringLiteral(" e %1 (objetos)").arg(lower.value(key("port")).toInt());
+    else text += QStringLiteral("; a porta %1 dos objetos não abriu: %2").arg(lower.value(key("port")).toInt()).arg(lower.value(key("error")).toString());
+    text += QStringLiteral(", %1 ligações, %2 mensagens").arg(mos.value(key("connections")).toInt()).arg(mos.value(key("received")).toInt());
+    if (const int rejected = mos.value(key("rejected")).toInt(); rejected > 0) text += QStringLiteral(", %1 recusadas").arg(rejected);
+    text += QStringLiteral(", %1 alinhamentos").arg(mos.value(key("alignments")).toArray().size());
+    mos_->setText(text);
+  }
+  const QJsonArray events = mos.value(key("events")).toArray();
+  if (events.isEmpty()) {
+    lastMos_->setText(QStringLiteral("nenhuma ainda"));
+  } else {
+    const QJsonObject last = events.first().toObject();
+    const QString result = last.value(key("result")).toString();
+    lastMos_->setText(QStringLiteral("%1: %2").arg(last.value(key("what")).toString(),
+                                                   result == QLatin1String("ok") ? QStringLiteral("cumprida") : QStringLiteral("recusada (%1)").arg(result)));
+  }
+}
+
 void SystemPage::showProblems() {
-  const QStringList all = linkProblems_ + dataProblems_;
+  const QStringList all = linkProblems_ + mosProblems_ + dataProblems_;
   problems_->setText(all.join(QLatin1Char('\n')));
   problems_->setVisible(!all.isEmpty());
   problemsName_->setVisible(!all.isEmpty());

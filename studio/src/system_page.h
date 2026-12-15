@@ -15,13 +15,14 @@ class SystemPage : public QWidget {
   // O que GET /api/links e GET /api/data dizem: o estado dos leitores de rede e das fontes de dados.
   void showLinks(const QJsonObject& links);
   void showData(const QJsonObject& report);
+  void showMos(const QJsonObject& mos);  // o que GET /api/mos diz
 
  private:
   void showState(const QJsonObject& state);
   void showProblems();
 
   QLabel *engine_, *adapter_, *resolution_, *fps_, *render_, *frames_;
-  QLabel *osc_, *rosstalk_, *tally_, *data_, *lastTrigger_, *problems_;
+  QLabel *osc_, *rosstalk_, *tally_, *mos_, *lastMos_, *data_, *lastTrigger_, *problems_;
   QWidget* problemsName_;
-  QStringList linkProblems_, dataProblems_;
+  QStringList linkProblems_, dataProblems_, mosProblems_;
 };
