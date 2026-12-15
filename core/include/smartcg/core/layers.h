@@ -23,6 +23,7 @@ struct LayerSlot {
   std::shared_ptr<const Scene> scene;
   FieldValues fields;
   double t = 0;                        // segundos desde que entrou no estado atual
+  double age = 0;                      // segundos desde que a camada foi tomada: o relógio dos vídeos, que não recomeça a cada estado
   std::uint64_t revision = 0;          // sobe quando a cena ou os campos mudam
   std::shared_ptr<const LayerResources> resources;  // sem recursos a camada não é desenhada
 };

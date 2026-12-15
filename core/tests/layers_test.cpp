@@ -95,3 +95,18 @@ TEST_CASE("os recursos saem quando a animação de saída acaba e quando outra c
   s.advance(10); s.out(3); s.advance(10);        CHECK(s.slots()[2].state == LayerState::Empty);
   CHECK(r2.use_count() == 1);
 }
+
+TEST_CASE("age conta desde que a camada foi tomada e não recomeça a cada estado") {
+  auto scene = exampleScene();            // entrada e saída de 0,4 s
+  LayerStack stack;
+  stack.take(4, scene, {});
+  stack.advance(0.25); CHECK(stack.slots()[3].age == doctest::Approx(0.25));
+  stack.advance(0.25); CHECK(stack.slots()[3].state == LayerState::Hold);
+  CHECK(stack.slots()[3].t == 0);
+  CHECK(stack.slots()[3].age == doctest::Approx(0.5));                 // o t recomeçou, o age não
+  stack.advance(1.0); stack.out(4);
+  CHECK(stack.slots()[3].age == doctest::Approx(1.5));                 // pôr a sair não o recomeça
+  stack.advance(0.1); CHECK(stack.slots()[3].age == doctest::Approx(1.6));
+  stack.take(4, scene, {}); CHECK(stack.slots()[3].age == 0);          // tomar de novo recomeça
+  stack.restore(5, scene, {}); CHECK(stack.slots()[4].age == 0);
+}

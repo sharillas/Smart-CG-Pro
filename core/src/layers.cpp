@@ -22,6 +22,7 @@ void LayerStack::empty(LayerSlot& s) {
   s.fields.clear();
   s.resources.reset();
   s.t = 0;
+  s.age = 0;
 }
 
 void LayerStack::put(int layer, std::shared_ptr<const Scene> scene, FieldValues fields, Resources resources, LayerState state) {
@@ -32,6 +33,7 @@ void LayerStack::put(int layer, std::shared_ptr<const Scene> scene, FieldValues 
   s.resources = std::move(resources);
   s.state = state;
   s.t = 0;
+  s.age = 0;
   s.revision = nextRevision_++;
 }
 
@@ -79,6 +81,7 @@ void LayerStack::advance(double dt) {
       case LayerState::Empty:
         break;
       case LayerState::In:
+        s.age += dt;
         s.t += dt;
         if (s.t >= s.scene->in.duration) {
           s.state = LayerState::Hold;
@@ -86,9 +89,11 @@ void LayerStack::advance(double dt) {
         }
         break;
       case LayerState::Hold:
+        s.age += dt;
         s.t += dt;
         break;
       case LayerState::Out:
+        s.age += dt;
         s.t += dt;
         if (s.t >= s.scene->out.duration) empty(s);
         break;
