@@ -1,6 +1,7 @@
 #include <smartcg/core/tga.h>
 
 #include <cstring>
+#include <string>
 
 namespace smartcg {
 
