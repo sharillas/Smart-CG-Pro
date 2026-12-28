@@ -224,6 +224,18 @@ class AnimationPresetsTest : public QObject {
     QCOMPARE(refusal(rebuilt), QString());
   }
 
+  void refazerAsPistasNaoApagaOCicloDaCena() {
+    QJsonObject scene = plainScene();
+    QJsonObject segments = scene.value(QStringLiteral("segments")).toObject();
+    const QJsonObject loop{{"duration", 6.0}, {"tracks", QJsonArray{QJsonObject{{"node", "nome"}, {"property", "opacity"}, {"keys", QJsonArray{QJsonObject{{"t", 0.0}, {"v", 1.0}}, QJsonObject{{"t", 6.0}, {"v", 1.0}}}}}}}};
+    segments.insert(QStringLiteral("loop"), loop);
+    scene.insert(QStringLiteral("segments"), segments);
+    const QJsonObject changed = animation::withChoice(scene, QStringLiteral("nome"), QStringLiteral("in"), choice("fade", 0.5, 0));
+    QCOMPARE(changed.value(QStringLiteral("segments")).toObject().value(QStringLiteral("loop")).toObject(), loop);
+    QCOMPARE(trackText(changed, "in", "nome", "opacity"), QStringLiteral("0→1 @0–0.5 easeOut"));
+    QCOMPARE(refusal(changed), QString());
+  }
+
   void reconheceCadaEscolhaQueElaPropriaEscreve() {
     for (const QString& segment : {QStringLiteral("in"), QStringLiteral("out")})
       for (const animation::Preset& preset : animation::presetsFor(segment)) {
@@ -942,6 +954,17 @@ class EditorPageTest : public QObject {
     rig.find<QSpinBox>("opacitySpin")->setValue(100);
     QVERIFY(!rig.node("nome").contains(QStringLiteral("maxWidth")));
     QVERIFY(!rig.node("nome").contains(QStringLiteral("opacity")));
+    // Um texto que corre precisa da largura máxima: sem ela o campo fica desligado e a chave sai da cena.
+    QVERIFY(!rig.find<QDoubleSpinBox>("marqueeSpin")->isEnabled());
+    rig.find<QDoubleSpinBox>("maxWidthSpin")->setValue(600);
+    QVERIFY(rig.find<QDoubleSpinBox>("marqueeSpin")->isEnabled());
+    rig.find<QDoubleSpinBox>("marqueeSpin")->setValue(140);
+    QCOMPARE(rig.node("nome").value(QStringLiteral("marquee")).toDouble(), 140.0);
+    QCOMPARE(refusal(rig.document()->scene()), QString());
+    rig.find<QDoubleSpinBox>("maxWidthSpin")->setValue(0);
+    QVERIFY(!rig.node("nome").contains(QStringLiteral("marquee")));
+    QVERIFY(!rig.find<QDoubleSpinBox>("marqueeSpin")->isEnabled());
+    QCOMPARE(refusal(rig.document()->scene()), QString());
     // Uma cor que não se percebe não entra: volta a que estava.
     rig.type("colorEdit", QStringLiteral("amarelo"));
     QCOMPARE(rig.node("nome").value(QStringLiteral("color")).toString(), QStringLiteral("#FFCC00"));

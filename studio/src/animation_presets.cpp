@@ -198,7 +198,11 @@ QJsonObject withChoice(QJsonObject scene, const QString& node, const QString& se
 }
 
 QJsonObject withSegments(QJsonObject scene) {
-  scene.insert(QStringLiteral("segments"), QJsonObject{{"in", segmentFor(scene, QStringLiteral("in"))}, {"out", segmentFor(scene, QStringLiteral("out"))}});
+  // O ciclo (segments.loop) não vem das escolhas do editor: quem o escreveu à mão (ou numa biblioteca) tem-no de volta.
+  const QJsonValue loop = scene.value(QStringLiteral("segments")).toObject().value(QStringLiteral("loop"));
+  QJsonObject segments{{"in", segmentFor(scene, QStringLiteral("in"))}, {"out", segmentFor(scene, QStringLiteral("out"))}};
+  if (loop.isObject()) segments.insert(QStringLiteral("loop"), loop);
+  scene.insert(QStringLiteral("segments"), segments);
   return scene;
 }
 

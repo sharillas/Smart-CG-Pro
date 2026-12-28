@@ -171,7 +171,7 @@ class EditorPage : public QWidget {
   QWidget* propertiesBody_ = nullptr;
   QFormLayout* propertiesForm_ = nullptr;
   QLineEdit *nameEdit_ = nullptr, *textEdit_ = nullptr, *fillEdit_ = nullptr, *colorEdit_ = nullptr;
-  QDoubleSpinBox *xSpin_ = nullptr, *ySpin_ = nullptr, *widthSpin_ = nullptr, *heightSpin_ = nullptr, *radiusSpin_ = nullptr, *fontSizeSpin_ = nullptr, *maxWidthSpin_ = nullptr;
+  QDoubleSpinBox *xSpin_ = nullptr, *ySpin_ = nullptr, *widthSpin_ = nullptr, *heightSpin_ = nullptr, *radiusSpin_ = nullptr, *fontSizeSpin_ = nullptr, *maxWidthSpin_ = nullptr, *marqueeSpin_ = nullptr;
   QSpinBox* opacitySpin_ = nullptr;
   QComboBox *fieldCombo_ = nullptr, *fontCombo_ = nullptr, *weightCombo_ = nullptr, *alignCombo_ = nullptr;
   QWidget *fillRow_ = nullptr, *colorRow_ = nullptr, *fileRow_ = nullptr;

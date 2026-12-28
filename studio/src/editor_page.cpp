@@ -448,6 +448,10 @@ QWidget* EditorPage::buildProperties() {
   maxWidthSpin_->setSpecialValueText(QStringLiteral("Sem limite"));
   maxWidthSpin_->setToolTip(QStringLiteral("Um texto mais largo do que isto aperta-se até caber"));
   form->addRow(QStringLiteral("Largura máxima"), maxWidthSpin_);
+  marqueeSpin_ = numberBox(QStringLiteral("marqueeSpin"), 0, 5000, 0, QStringLiteral(" px/s"));
+  marqueeSpin_->setSpecialValueText(QStringLiteral("Parado"));
+  marqueeSpin_->setToolTip(QStringLiteral("Faz o texto correr, da direita para a esquerda, dentro da largura máxima (que tem de estar definida)"));
+  form->addRow(QStringLiteral("Rolar"), marqueeSpin_);
 
   fileRow_ = new QWidget;
   fileRow_->setObjectName(QStringLiteral("itemBody"));
@@ -504,7 +508,13 @@ QWidget* EditorPage::buildProperties() {
   connect(fontSizeSpin_, &QDoubleSpinBox::valueChanged, this, [this](double value) { setSelectedValue(QStringLiteral("fontSize"), value); });
   connect(weightCombo_, &QComboBox::activated, this, [this](int index) { setSelectedValue(QStringLiteral("fontWeight"), weightCombo_->itemData(index).toInt()); });
   connect(alignCombo_, &QComboBox::activated, this, [this](int index) { setSelectedValue(QStringLiteral("align"), alignCombo_->itemData(index).toString()); });
-  connect(maxWidthSpin_, &QDoubleSpinBox::valueChanged, this, [this](double value) { setSelectedValue(QStringLiteral("maxWidth"), value > 0 ? QJsonValue(value) : QJsonValue()); });
+  connect(maxWidthSpin_, &QDoubleSpinBox::valueChanged, this, [this](double value) {
+    setSelectedValue(QStringLiteral("maxWidth"), value > 0 ? QJsonValue(value) : QJsonValue());
+    if (filling_) return;
+    marqueeSpin_->setEnabled(value > 0);
+    if (value <= 0 && marqueeSpin_->value() > 0) marqueeSpin_->setValue(0);  // o texto só corre dentro de uma largura: sem ela, pára
+  });
+  connect(marqueeSpin_, &QDoubleSpinBox::valueChanged, this, [this](double value) { setSelectedValue(QStringLiteral("marquee"), value > 0 ? QJsonValue(value) : QJsonValue()); });
   connect(loopCheck_, &QCheckBox::toggled, this, [this](bool on) { setSelectedValue(QStringLiteral("loop"), on ? QJsonValue(true) : QJsonValue()); });
   connect(endCombo_, &QComboBox::activated, this, [this](int index) {
     const QString end = endCombo_->itemData(index).toString();
@@ -832,7 +842,7 @@ void EditorPage::refreshProperties() {
   const bool text = kind == QLatin1String("text"), image = kind == QLatin1String("image"), video = kind == QLatin1String("video"), rect = kind == QLatin1String("rect"), ellipse = kind == QLatin1String("ellipse");
   QFormLayout* form = propertiesForm_;
   for (QWidget* widget : {static_cast<QWidget*>(textEdit_), static_cast<QWidget*>(fieldCombo_), static_cast<QWidget*>(fontCombo_), static_cast<QWidget*>(fontSizeSpin_),
-                          static_cast<QWidget*>(weightCombo_), colorRow_, static_cast<QWidget*>(alignCombo_), static_cast<QWidget*>(maxWidthSpin_)})
+                          static_cast<QWidget*>(weightCombo_), colorRow_, static_cast<QWidget*>(alignCombo_), static_cast<QWidget*>(maxWidthSpin_), static_cast<QWidget*>(marqueeSpin_)})
     form->setRowVisible(widget, text);
   form->setRowVisible(widthSpin_, !text);
   form->setRowVisible(heightSpin_, !text);
@@ -886,6 +896,8 @@ void EditorPage::refreshProperties() {
     setText(colorEdit_, node.value(QStringLiteral("color")).toString(QStringLiteral("#FFFFFF")).toUpper());
     selectData(alignCombo_, node.value(QStringLiteral("align")).toString(QStringLiteral("left")));
     setNumber(maxWidthSpin_, node.value(QStringLiteral("maxWidth")).toDouble());
+    setNumber(marqueeSpin_, node.value(QStringLiteral("marquee")).toDouble());
+    marqueeSpin_->setEnabled(node.value(QStringLiteral("maxWidth")).toDouble() > 0);
   }
   filling_ = false;
 }
