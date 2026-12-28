@@ -19,12 +19,22 @@ rem O runtime de C++ que vai ao lado dos programas.
 set "CRT="
 if defined VCToolsRedistDir if exist "%VCToolsRedistDir%x64\Microsoft.VC143.CRT\vcruntime140.dll" set "CRT=%VCToolsRedistDir%x64\Microsoft.VC143.CRT"
 if not defined CRT for /d %%D in ("%VCINSTALLDIR%Redist\MSVC\14.*") do if exist "%%D\x64\Microsoft.VC143.CRT\vcruntime140.dll" set "CRT=%%D\x64\Microsoft.VC143.CRT"
+rem MSVC portatil (sem a pasta Redist): os DLLs do runtime estao ao lado do compilador; os de depuracao (...d.dll) nao vao.
+if not defined CRT if defined VCToolsInstallDir if exist "%VCToolsInstallDir%bin\Hostx64\x64\vcruntime140.dll" (
+  set "CRT=%BUILD%\runtime"
+  if exist "%BUILD%\runtime" rmdir /s /q "%BUILD%\runtime"
+  mkdir "%BUILD%\runtime" || exit /b 1
+  for %%F in (vcruntime140 vcruntime140_1 msvcp140 msvcp140_1 msvcp140_2 msvcp140_atomic_wait msvcp140_codecvt_ids concrt140) do if exist "%VCToolsInstallDir%bin\Hostx64\x64\%%F.dll" copy /y "%VCToolsInstallDir%bin\Hostx64\x64\%%F.dll" "%BUILD%\runtime\" >nul
+  set "CRT=%CD%\%BUILD%\runtime"
+)
 if not defined CRT (
   echo Nao encontro o runtime redistribuivel do Visual C++ ^(VC\Redist\MSVC^).
   exit /b 1
 )
 
 echo == Compilar em Release
+rem Uma configuracao antiga pode apontar para ferramentas que ja nao existem: volta-se a configurar.
+if exist "%BUILD%\CMakeCache.txt" del /q "%BUILD%\CMakeCache.txt"
 cmake -S . -B %BUILD% -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=%SMARTCG_QT_DIR%" || exit /b 1
 cmake --build %BUILD% --target smartcg smartcg-engine smartcg-guard || exit /b 1
 
