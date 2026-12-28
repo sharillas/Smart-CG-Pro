@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Versão 0.9.0" src="https://img.shields.io/badge/vers%C3%A3o-0.9.0-3FC1F2">
+  <img alt="Versão 0.9.1" src="https://img.shields.io/badge/vers%C3%A3o-0.9.1-3FC1F2">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-3DA639">
   <img alt="Windows 10 e 11, 64 bits" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20(64%20bits)-0078D4">
   <img alt="Último commit" src="https://img.shields.io/github/last-commit/sharillas/Smart-CG-Pro?label=%C3%BAltimo%20commit&color=4A453F">
@@ -42,7 +42,7 @@ Cada saída mostra a cor (fill) ou o recorte (key) do mesmo programa, para o mis
 ## O que já faz
 
 - **Janela de operação**: um alinhamento de itens preparados, Antevisão e Programa lado a lado, e o teclado a comandar tudo (Espaço põe no ar, F1 a F12 para o que entra e sai fora da ordem).
-- **Biblioteca de presets**: 36 oráculos, marcadores e avisos já desenhados, metade deles animados elemento a elemento (linhas que abrem, blocos em cascata, textos que sobem), para escolher em "Nova" e adaptar; os teus presets ficam numa pasta à parte ([`docs/PRESETS.md`](docs/PRESETS.md)).
+- **Biblioteca de presets**: 42 oráculos, marcadores e avisos já desenhados, metade deles animados elemento a elemento (linhas que abrem, blocos em cascata, textos que sobem), para escolher em "Nova" e adaptar; os teus presets ficam numa pasta à parte ([`docs/PRESETS.md`](docs/PRESETS.md)).
 - **Editor de cenas**: desenhar um oráculo ou um marcador no Studio, com texto, formas e imagens, campos para o operador e animações de entrada e de saída. O palco é desenhado pelo motor: o que se vê no editor é o que sai.
 - **20 camadas**, cada uma com entrada, permanência e saída animadas.
 - **Cenas em JSON**: retângulos, elipses, imagens (PNG, JPG, BMP, TIFF e SVG) e texto que se aperta para caber, com campos que o operador preenche: ver [`docs/CENAS.md`](docs/CENAS.md).
@@ -174,7 +174,7 @@ A API só escuta em `127.0.0.1`.
 
 ## Instalar
 
-O instalador (`SmartCGPro-0.9.0-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
+O instalador (`SmartCGPro-0.9.1-setup.exe`) faz-se com `scripts\package.bat`. Instala para o utilizador atual, sem pedir administrador, e traz o Qt e o runtime de C++.
 
 Precisa do Windows 10 (22H2) ou 11, de 64 bits, e de uma placa gráfica com Direct3D 11.
 

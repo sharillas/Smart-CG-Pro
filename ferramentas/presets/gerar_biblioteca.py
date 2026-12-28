@@ -492,6 +492,47 @@ def marcadores_animados():
     c.espelhar()
     yield c
 
+    c = Cena("marcador-de-tenis", "Marcador de ténis", MARCADORES, "Duas linhas com o serviço, três sets e os pontos do jogo em curso: ténis e padel.", 140)
+    fundo = c.rect("Fundo", 80, 60, 700, 160, "#0C1B2E", 12)
+    divisoria = c.rect("Divisória", 80, 140, 700, 2, "#2A3F5F")
+    nomes, servicos, sets, pontos = [], [], [], []
+    for jogador, y in ((1, 70), (2, 150)):
+        servicos.append(c.texto("Serviço %d" % jogador, 112, y + 6, "●" if jogador == 1 else "", 30, 800, "#F2B705", "Serviço · jogador %d" % jogador, "center", 40))
+        nomes.append(c.texto("Jogador %d" % jogador, 140, y + 2, "JOGADOR %d" % jogador, 38, 700, "#FFFFFF", "Jogador %d" % jogador, None, 300))
+        for numero, x in ((1, 470), (2, 530), (3, 590)):
+            sets.append(c.texto("Set %d jogador %d" % (numero, jogador), x, y + 2, "0", 40, 700, "#3FC1F2", "Set %d · jogador %d" % (numero, jogador), "center", 56))
+    caixas = [c.rect("Caixa do jogo %d" % jogador, 645, y, 110, 66, "#F2B705", 8) for jogador, y in ((1, 70), (2, 150))]
+    for jogador, y in ((1, 70), (2, 150)):
+        pontos.append(c.texto("Jogo jogador %d" % jogador, 700, y + 6, "0", 42, 800, "#0C1B2E", "Jogo · jogador %d" % jogador, "center", 100))
+    c.entra(fundo, "revela-direita", 0, 0.4)
+    c.entra(divisoria, "revela-direita", 0.2, 0.3)
+    c.entra(nomes, "da-esquerda", 0.25, 0.35, passo=0.08, distancia=90)
+    c.entra(servicos, "fade", 0.4, 0.25, passo=0.05)
+    c.entra(sets, "fade", 0.45, 0.25, passo=0.04)
+    c.entra(caixas + pontos, "de-cima", 0.7, 0.3, passo=0.04, distancia=40)
+    c.espelhar()
+    yield c
+
+    c = Cena("marcador-com-compensacao", "Marcador com compensação", MARCADORES, "O marcador clássico com uma etiqueta amarela por baixo do tempo para o tempo de compensação (+3).", 150)
+    fundo = c.rect("Fundo", 80, 60, 800, 96, "#101626", 12)
+    casa = c.texto("Equipa da casa", 350, 85, "CASA", 40, 700, "#FFFFFF", "Equipa da casa", "right", 240)
+    caixa1 = c.rect("Caixa golos casa", 370, 70, 70, 76, "#FFFFFF", 8)
+    golos1 = c.texto("Golos da casa", 405, 76, "0", 52, 800, "#101626", "Golos da casa", "center", 60)
+    caixa2 = c.rect("Caixa golos visitante", 460, 70, 70, 76, "#FFFFFF", 8)
+    golos2 = c.texto("Golos do visitante", 495, 76, "0", 52, 800, "#101626", "Golos do visitante", "center", 60)
+    fora = c.texto("Equipa visitante", 550, 85, "VISITANTE", 40, 700, "#FFFFFF", "Equipa visitante", None, 210)
+    tempo_caixa = c.rect("Caixa tempo", 770, 70, 100, 76, "#E4572E", 8)
+    tempo = c.texto("Tempo", 820, 90, "90:00", 34, 800, "#FFFFFF", "Tempo", "center", 90)
+    etiqueta = c.rect("Etiqueta de compensação", 770, 158, 100, 46, "#FFD23F", 8)
+    extra = c.texto("Compensação", 820, 163, "+3", 32, 800, "#101626", "Compensação", "center", 90)
+    c.entra(fundo, "revela-direita", 0, 0.45)
+    c.entra([casa, caixa1, golos1], "da-esquerda", 0.2, 0.35, passo=0.05, distancia=120)
+    c.entra([caixa2, golos2, fora], "da-direita", 0.2, 0.35, passo=0.05, distancia=120)
+    c.entra([tempo_caixa, tempo], "de-cima", 0.45, 0.3, passo=0.04, distancia=60)
+    c.entra([etiqueta, extra], "de-cima", 0.75, 0.3, passo=0.04, distancia=50)
+    c.espelhar()
+    yield c
+
 
 def titulos_animados():
     c = Cena("titulo-com-regua", "Título com régua", TITULOS, "Título e subtítulo à esquerda, com uma régua vertical de cor que se desenha primeiro.", 110)
@@ -584,6 +625,72 @@ def titulos_animados():
     c.entra(pilula, "revela-direita", 0.12, 0.45)
     c.entra(rede, "de-baixo", 0.4, 0.3, distancia=24)
     c.entra(utilizador, "da-esquerda", 0.48, 0.3, distancia=80)
+    c.espelhar()
+    yield c
+
+    c = Cena("contagem-decrescente", "Contagem decrescente", TITULOS, "Quatro blocos (dias, horas, minutos, segundos) sob um título; os valores vêm dos campos.", 180)
+    veu = c.rect("Véu", 460, 370, 1000, 300, "#000000", None, 0.55)
+    titulo = c.texto("Título", 960, 388, "FALTAM", 36, 700, "#F2B705", "Título", "center", 900)
+    blocos = []
+    for i, (rotulo, valor) in enumerate((("DIAS", "02"), ("HORAS", "14"), ("MINUTOS", "35"), ("SEGUNDOS", "09"))):
+        x = 500 + i * 240
+        caixa = c.rect("Bloco %s" % rotulo.lower(), x, 460, 200, 170, "#101626", 14)
+        numero = c.texto("Valor %s" % rotulo.lower(), x + 100, 468, valor, 88, 800, "#FFFFFF", rotulo.capitalize(), "center", 180)
+        legenda = c.texto("Rótulo %s" % rotulo.lower(), x + 100, 592, rotulo, 26, 600, "#9AA3B5", None, "center", 180)
+        blocos.append((caixa, numero, legenda))
+    c.entra(veu, "fade", 0, 0.3)
+    c.entra(titulo, "sobe", 0.15, 0.4, distancia=30)
+    for i, grupo in enumerate(blocos):
+        c.entra(grupo, "de-baixo", 0.3 + i * 0.1, 0.35, distancia=50)
+    c.espelhar()
+    yield c
+
+    c = Cena("rodape-de-noticias", "Rodapé de notícias", TITULOS, "Rótulo, manchete numa só linha e a hora, numa barra a toda a largura em baixo.", 190)
+    rotulo_caixa = c.rect("Bloco do rótulo", 120, 900, 240, 90, "#D7263D")
+    rotulo = c.texto("Rótulo", 240, 922, "NOTÍCIAS", 32, 800, "#FFFFFF", "Rótulo", "center", 220)
+    barra = c.rect("Barra", 360, 900, 1200, 90, "#FFFFFF", None, 0.96)
+    noticia = c.texto("Manchete", 390, 918, "Escreva aqui a manchete numa só linha", 38, 700, "#14181F", "Manchete", None, 1140)
+    hora_caixa = c.rect("Bloco da hora", 1560, 900, 240, 90, "#14181F")
+    hora = c.texto("Hora", 1680, 918, "21:30", 40, 800, "#FFFFFF", "Hora", "center", 200)
+    c.entra(rotulo_caixa, "revela-direita", 0, 0.3)
+    c.entra(rotulo, "fade", 0.15, 0.25)
+    c.entra(barra, "revela-direita", 0.2, 0.45)
+    c.entra(noticia, "da-esquerda", 0.45, 0.35, distancia=80)
+    c.entra([hora_caixa, hora], "da-direita", 0.4, 0.35, passo=0.04, distancia=120)
+    c.espelhar()
+    yield c
+
+    c = Cena("redes-em-linha", "Redes em linha", TITULOS, "Três pílulas lado a lado em baixo, cada uma com uma rede e um utilizador; abrem uma a seguir à outra.", 200)
+    cores = ("#1D9BF0", "#E4572E", "#7C5CFF")
+    for i, (rede, utilizador) in enumerate((("INSTAGRAM", "o_seu_utilizador"), ("TIKTOK", "o_seu_utilizador"), ("YOUTUBE", "o_seu_canal"))):
+        x, atraso = 150 + i * 550, i * 0.2
+        pilula = c.rect("Pílula %d" % (i + 1), x, 900, 520, 90, "#101626", 45, 0.96)
+        circulo = c.elipse("Círculo %d" % (i + 1), x, 900, 90, 90, cores[i])
+        arroba = c.texto("Arroba %d" % (i + 1), x + 45, 918, "@", 48, 800, "#FFFFFF", None, "center", 70)
+        nome = c.texto("Rede %d" % (i + 1), x + 112, 910, rede, 20, 700, "#9AA3B5", "Rede %d" % (i + 1), None, 390)
+        user = c.texto("Utilizador %d" % (i + 1), x + 112, 934, utilizador, 34, 700, "#FFFFFF", "Utilizador %d" % (i + 1), None, 390)
+        c.entra([circulo, arroba], "fade", atraso, 0.25)
+        c.entra(pilula, "revela-direita", atraso + 0.12, 0.4)
+        c.entra(nome, "de-baixo", atraso + 0.4, 0.3, distancia=20)
+        c.entra(user, "da-esquerda", atraso + 0.46, 0.3, distancia=60)
+    c.espelhar()
+    yield c
+
+    c = Cena("pontos-de-conversa", "Pontos de conversa", TITULOS, "Quadro à esquerda com um título e quatro pontos que entram um a um.", 210)
+    quadro = c.rect("Quadro", 120, 220, 760, 500, "#101626", 14, 0.95)
+    cabeca = c.texto("Título", 160, 240, "PONTOS-CHAVE", 34, 800, "#F2B705", "Título", None, 680)
+    linha = c.rect("Linha", 160, 292, 680, 3, "#F2B705")
+    marcas, textos = [], []
+    for i in range(4):
+        y = 320 + i * 100
+        marcas.append(c.elipse("Marca %d" % (i + 1), 160, y + 16, 20, 20, "#3FC1F2"))
+        textos.append(c.texto("Ponto %d" % (i + 1), 200, y, "Ponto %d" % (i + 1), 38, 600, "#FFFFFF", "Ponto %d" % (i + 1), None, 640))
+    c.entra(quadro, "da-esquerda", 0, 0.4, distancia=240)
+    c.entra(cabeca, "sobe", 0.25, 0.35, distancia=30)
+    c.entra(linha, "revela-direita", 0.35, 0.35)
+    for i in range(4):
+        c.entra(marcas[i], "fade", 0.5 + i * 0.15, 0.2)
+        c.entra(textos[i], "da-esquerda", 0.5 + i * 0.15, 0.3, distancia=60)
     c.espelhar()
     yield c
 

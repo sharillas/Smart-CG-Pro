@@ -61,6 +61,8 @@ entrar é o primeiro a sair. Todos os campos são editáveis.
 | Listras de cor | Três listras de cor abrem uma a seguir à outra e o painel escuro desce por baixo delas. | Nome, Cargo |
 | Terço central | Nome e cargo centrados, com duas linhas que se abrem do meio para os lados. | Nome, Cargo |
 | Nome grande | Nome em letras grandes sobre um bloco de cor que se abre, com uma etiqueta branca por baixo. | Nome, Cargo |
+| Marcador de ténis | Duas linhas com o serviço (●), três sets e os pontos do jogo em curso: ténis e padel. | Jogador 1, Jogador 2, Serviço · jogador 1 e 2, Set 1 a 3 · jogador 1 e 2, Jogo · jogador 1 e 2 |
+| Marcador com compensação | O marcador clássico com uma etiqueta amarela por baixo do tempo para o tempo de compensação. | Equipa da casa, Golos da casa, Golos do visitante, Equipa visitante, Tempo, Compensação |
 | Marcador em cascata | O marcador clássico com cada peça a entrar por si: o fundo abre, as equipas deslizam e o tempo cai. | Equipa da casa, Golos da casa, Golos do visitante, Equipa visitante, Tempo |
 | Marcador lateral | Quadro vertical à esquerda, uma linha por equipa, com o tempo numa etiqueta por cima. | Tempo, Equipa da casa, Golos da casa, Equipa visitante, Golos do visitante |
 | Marcador de cantos | Uma equipa em cada canto de cima e o tempo ao meio; cada bloco vem do seu lado. | Equipa da casa, Golos da casa, Tempo, Equipa visitante, Golos do visitante |
@@ -71,6 +73,14 @@ entrar é o primeiro a sair. Todos os campos são editáveis.
 | Estatística | Um número enorme que sobe, uma legenda e um traço que se desenha por baixo. | Valor, Legenda |
 | Créditos | Dois pares de função e nome, centrados, que entram um a um. | Função 1, Nome 1, Função 2, Nome 2 |
 | Redes sociais | Pílula no canto inferior esquerdo com a rede e o utilizador; abre a partir de um círculo. | Rede, Utilizador |
+| Contagem decrescente | Quatro blocos (dias, horas, minutos, segundos) sob um título, que entram em cascata. | Título, Dias, Horas, Minutos, Segundos |
+| Rodapé de notícias | Rótulo, manchete numa só linha e a hora, numa barra a toda a largura em baixo. | Rótulo, Manchete, Hora |
+| Redes em linha | Três pílulas lado a lado em baixo, cada uma com uma rede e um utilizador; abrem uma a seguir à outra. | Rede e Utilizador, por pílula (1 a 3) |
+| Pontos de conversa | Quadro à esquerda com um título e quatro pontos que entram um a um. | Título, Ponto 1 a 4 |
+
+**A contagem decrescente não tem relógio.** Os blocos mostram o que os campos dizem: o operador escreve os valores, ou
+ligam-se a uma fonte de dados com `{{fonte.caminho}}` (um ficheiro ou endereço que se atualiza, ver [`FONTES.md`](FONTES.md)).
+Do mesmo modo, o texto do rodapé não corre: uma cena tem uma entrada e uma saída, sem animação em ciclo.
 
 Os textos de exemplo são genéricos (CASA, VISITANTE, "Nome do local"): trocam-se pelos campos, no Operar.
 
