@@ -30,7 +30,7 @@ PreparedLayer::FileStamp stampOf(const std::filesystem::path& file) {
 // Dois nós de texto desenham-se iguais se o texto for o mesmo?
 bool sameLook(const Node& a, const Node& b) {
   return a.kind == NodeKind::Text && b.kind == NodeKind::Text && a.fontFamily == b.fontFamily && a.fontSize == b.fontSize &&
-         a.fontWeight == b.fontWeight && a.align == b.align && a.color.r == b.color.r && a.color.g == b.color.g && a.color.b == b.color.b &&
+         a.fontWeight == b.fontWeight && a.align == b.align && (a.marquee > 0) == (b.marquee > 0) && a.color.r == b.color.r && a.color.g == b.color.g && a.color.b == b.color.b &&
          a.color.a == b.color.a;
 }
 
@@ -155,7 +155,9 @@ std::shared_ptr<const PreparedLayer> LayerPreparer::prepare(std::shared_ptr<cons
         item.originX = old->originX;
         item.originY = old->originY;
       } else {
-        const TextStyle style{widen(node.fontFamily), static_cast<float>(node.fontSize), node.fontWeight, node.color, node.align};
+        // Um texto que corre desenha-se alinhado à esquerda: é a janela que o alinhamento põe no sítio, não o texto.
+        const bool running = node.marquee > 0 && node.maxWidth > 0;
+        const TextStyle style{widen(node.fontFamily), static_cast<float>(node.fontSize), node.fontWeight, node.color, running ? TextAlign::Left : node.align};
         const TextPixels drawn = text_.rasterize(widen(item.text), style);
         item.texture = uploadBgra(gpu_, drawn.bgra.data(), drawn.width, drawn.height, static_cast<std::size_t>(drawn.width) * 4);
         item.originX = drawn.originX;

@@ -18,6 +18,14 @@ Box boxOf(const Node& node, const PreparedLayer::Item& item) {
   if (node.kind == NodeKind::Text) {
     // Um texto mais largo do que maxWidth aperta-se na horizontal; a origem (que depende do alinhamento) acompanha.
     const double drawn = item.texture.width;
+    if (node.marquee > 0 && node.maxWidth > 0) {
+      // Um texto que corre não se aperta: a caixa é a janela por onde passa, que começa onde o alinhamento a põe.
+      box.x = node.x - (node.align == TextAlign::Center ? node.maxWidth * 0.5 : node.align == TextAlign::Right ? node.maxWidth : 0.0);
+      box.y -= item.originY;
+      box.width = node.maxWidth;
+      box.height = item.texture.height;
+      return box;
+    }
     const double squeeze = node.maxWidth > 0 && drawn > node.maxWidth ? node.maxWidth / drawn : 1.0;
     box.x -= item.originX * squeeze;
     box.y -= item.originY;
@@ -59,7 +67,7 @@ void SceneRenderer::render(std::span<const LayerSlot> slots) {
       const Node& node = scene.nodes[i];
       if (!node.visible) continue;
       const PreparedLayer::Item& item = prepared->items[i];
-      const Pose pose = poseOf(scene, node.id, kind, slot.t);
+      const Pose pose = poseOf(scene, node.id, kind, slot.t, slot.age);
       const double opacity = node.opacity * pose.opacity;
       if (opacity <= 0) continue;
       const Box box = boxOf(node, item);
@@ -71,8 +79,12 @@ void SceneRenderer::render(std::span<const LayerSlot> slots) {
       const Placement placement{static_cast<float>(fitX + sceneX * fit), static_cast<float>(fitY + sceneY * fit),
                                 static_cast<float>(box.width * scale), static_cast<float>(box.height * scale), static_cast<float>(opacity)};
 
+      // Um texto que corre desenha-se duas vezes (o fim de uma cópia e o princípio da seguinte) dentro da janela, que é a
+      // sua caixa: os recortes da pose escondem frações da janela, e nada do texto passa dela.
+      const bool running = node.kind == NodeKind::Text && node.marquee > 0 && node.maxWidth > 0;
+
       // Os recortes escondem uma fração do nó de cada lado: é o que faz as animações de revelar.
-      const bool clipped = pose.clipLeft > 0 || pose.clipRight > 0 || pose.clipTop > 0 || pose.clipBottom > 0;
+      const bool clipped = running || pose.clipLeft > 0 || pose.clipRight > 0 || pose.clipTop > 0 || pose.clipBottom > 0;
       if (clipped) {
         const float keptWidth = placement.width * static_cast<float>(1.0 - pose.clipLeft - pose.clipRight);
         const float keptHeight = placement.height * static_cast<float>(1.0 - pose.clipTop - pose.clipBottom);
@@ -80,7 +92,19 @@ void SceneRenderer::render(std::span<const LayerSlot> slots) {
         compositor_.setClip(placement.x + placement.width * static_cast<float>(pose.clipLeft),
                             placement.y + placement.height * static_cast<float>(pose.clipTop), keptWidth, keptHeight);
       }
-      if (node.kind == NodeKind::Rect) compositor_.drawRect(placement, node.fill, static_cast<float>(node.radius * scale));
+      if (running) {
+        const double textWidth = item.texture.width;
+        const double cycle = marqueeCycle(node, textWidth);
+        const double shift = marqueeShift(node, textWidth, slot.age);
+        const double left = box.x - item.originX + shift;  // a origem do texto (alinhado à esquerda) fica no início da janela
+        for (int copy = 0; copy < 2; copy++) {
+          const double x = left + copy * cycle;
+          if (x >= box.x + box.width || x + textWidth <= box.x) continue;  // fora da janela
+          const Placement drawn{static_cast<float>(fitX + (centerX + (x - centerX) * pose.scale + pose.offsetX) * fit), placement.y,
+                                static_cast<float>(textWidth * scale), static_cast<float>(box.height * scale), static_cast<float>(opacity)};
+          compositor_.drawTexture(drawn, item.texture);
+        }
+      } else if (node.kind == NodeKind::Rect) compositor_.drawRect(placement, node.fill, static_cast<float>(node.radius * scale));
       else if (node.kind == NodeKind::Ellipse) compositor_.drawEllipse(placement, node.fill);
       else if (node.kind == NodeKind::Video) {
         // O frame vem do tempo da camada (os frames de saída que já passaram), nunca do relógio da parede.

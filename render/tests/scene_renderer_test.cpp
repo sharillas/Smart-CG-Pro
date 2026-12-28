@@ -122,6 +122,35 @@ int rightmostPainted(const std::vector<std::uint8_t>& px, int y0, int y1) {
   return -1;
 }
 
+// Desenha uma cena feita à mão em permanência, quando a camada está no ar há `age` segundos. Devolve também a largura (em píxeis
+// da cena) do primeiro nó de texto, se `textWidth` não for nulo.
+std::vector<std::uint8_t> renderAged(const std::string& sceneJson, double age, double* textWidth = nullptr) {
+  auto gpu = GpuDevice::create(true); SceneRenderer r(gpu, 1920, 1080); LayerPreparer prep(gpu);
+  auto scene = std::make_shared<const Scene>(parseScene(sceneJson));
+  auto prepared = prep.prepare(scene, {}, kExampleDir, nullptr);
+  if (textWidth) *textWidth = prepared->items.at(0).texture.width;
+  LayerStack stack;
+  stack.restore(10, scene, {}, prepared);
+  stack.advance(age);
+  r.render(stack.slots());
+  return readBgra8(gpu, r.compositor().target());
+}
+
+// A coluna mais à esquerda com alguma coisa desenhada entre as linhas y0 e y1; -1 se não houver nada.
+int leftmostPainted(const std::vector<std::uint8_t>& px, int y0, int y1) {
+  for (int x = 0; x < 1920; x++)
+    for (int y = y0; y < y1; y++)
+      if (alphaAt(px, x, y) > 0) return x;
+  return -1;
+}
+
+// A maior diferença, num canal de um píxel, entre duas imagens.
+int maxDifference(const std::vector<std::uint8_t>& a, const std::vector<std::uint8_t>& b) {
+  int worst = 0;
+  for (std::size_t i = 0; i < a.size(); i++) worst = std::max(worst, std::abs(static_cast<int>(a[i]) - static_cast<int>(b[i])));
+  return worst;
+}
+
 }  // namespace
 
 TEST_CASE("uma elipse enche o meio da sua caixa e deixa os cantos vazios") {
@@ -207,4 +236,49 @@ TEST_CASE("as caixas dos nós são as do que se desenha") {
   CHECK(boxes[3].width == doctest::Approx(200)); CHECK(boxes[3].height == doctest::Approx(boxes[2].height));
   // Recursos de outra cena não servem.
   CHECK(nodeBoxes(*exampleScene(), *prepared).empty());
+}
+
+TEST_CASE("o ciclo da cena corre com o relógio da camada, em permanência") {
+  const std::string scene = sceneWith(R"("nodes":[{"id":"a","kind":"rect","x":300,"y":100,"width":200,"height":100,"fill":"#FFFFFF"}],
+    "segments":{"loop":{"duration":10,"tracks":[{"node":"a","property":"offsetX","keys":[{"t":0,"v":0},{"t":10,"v":-100}]}]}})");
+  const auto start = renderAged(scene, 0.0);        // ainda no sítio: 300 a 500
+  CHECK(alphaAt(start, 260, 150) == 0); CHECK(alphaAt(start, 480, 150) == 255);
+  const auto middle = renderAged(scene, 5.0);       // andou 50 píxeis: 250 a 450
+  CHECK(alphaAt(middle, 260, 150) == 255); CHECK(alphaAt(middle, 480, 150) == 0);
+  const auto again = renderAged(scene, 15.0);       // um ciclo depois, na mesma fase
+  CHECK(maxDifference(middle, again) <= 2);
+}
+
+TEST_CASE("um texto que corre fica dentro da sua janela, anda à velocidade pedida e dá a volta") {
+  const std::string node = R"({"id":"t","kind":"text","x":100,"y":100,"text":"WWWWWWWWWWWW","fontSize":64,"maxWidth":300,"marquee":100})";
+  const std::string scene = sceneWithNodes(node);
+  double textWidth = 0;
+  const auto start = renderAged(scene, 0.0, &textWidth);
+  REQUIRE(textWidth > 600);                                           // mais largo do que a janela: não se aperta
+  CHECK(leftmostPainted(start, 60, 240) >= 98); CHECK(rightmostPainted(start, 60, 240) <= 402);
+  CHECK(rightmostPainted(start, 60, 240) >= 380);                     // e enche a janela
+  for (double age : {1.0, 2.5, 4.0, 6.5}) {
+    CAPTURE(age);
+    const auto moved = renderAged(scene, age);
+    CHECK(leftmostPainted(moved, 60, 240) >= 98);                     // nada sai da janela, para nenhum dos lados
+    CHECK(rightmostPainted(moved, 60, 240) <= 402);
+    CHECK(maxDifference(start, moved) > 60);                          // e o que se vê mudou
+  }
+  // Uma volta inteira depois, volta a ser o que era.
+  const double cycleSeconds = (std::max(textWidth, 300.0) + 120.0) / 100.0;
+  CHECK(maxDifference(renderAged(scene, 1.0), renderAged(scene, 1.0 + cycleSeconds)) <= 8);
+  // Perto do fim da volta, a primeira cópia já saiu pela esquerda e a seguinte já ocupa o resto da janela.
+  const auto next = renderAged(scene, cycleSeconds - 1.0);
+  CHECK(rightmostPainted(next, 60, 240) >= 380);
+}
+
+TEST_CASE("um texto que corre respeita o alinhamento da janela e os recortes da animação") {
+  const std::string centered = sceneWithNodes(R"({"id":"t","kind":"text","x":960,"y":100,"text":"WWWWWWWWWWWW","fontSize":64,"align":"center","maxWidth":400,"marquee":100})");
+  const auto px = renderAged(centered, 0.0);
+  CHECK(leftmostPainted(px, 60, 240) >= 758); CHECK(rightmostPainted(px, 60, 240) <= 1162);   // a janela fica centrada no x do nó
+  const auto hidden = renderScene(sceneWith(R"("nodes":[{"id":"t","kind":"text","x":100,"y":100,"text":"WWWWWWWWWWWW","fontSize":64,"maxWidth":300,"marquee":100}],
+    "segments":{"in":{"duration":1,"tracks":[{"node":"t","property":"clipRight","keys":[{"t":0,"v":0.5},{"t":1,"v":0.5}]}]}})"), 0.0);
+  const auto shown = renderAged(sceneWithNodes(R"({"id":"t","kind":"text","x":100,"y":100,"text":"WWWWWWWWWWWW","fontSize":64,"maxWidth":300,"marquee":100})"), 0.0);
+  CHECK(rightmostPainted(shown, 60, 240) >= 380);
+  CHECK(rightmostPainted(hidden, 60, 240) <= 252);                    // o recorte esconde metade da janela, não do texto
 }
