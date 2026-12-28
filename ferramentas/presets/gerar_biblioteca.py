@@ -27,6 +27,7 @@ class Cena:
         self.campos, self.nos = [], []
         self.entrada, self.saida = ("subir", 0.4), ("subir", 0.4)
         self.entradas, self.saidas = {}, {}  # animação por elemento: id -> [(tipo, atraso, duração, distância)]
+        self.ciclo = None  # (duração, pistas): o que se repete enquanto o grafismo está no ar
 
     def campo(self, titulo, valor):
         identificador = "f%d" % len(self.campos)
@@ -50,7 +51,7 @@ class Cena:
     def elipse(self, nome, x, y, w, h, cor):
         return self._no("ellipse", nome, {"x": x, "y": y, "width": w, "height": h, "fill": cor})
 
-    def texto(self, nome, x, y, valor, tamanho, peso, cor, titulo=None, alinhar=None, largura=None):
+    def texto(self, nome, x, y, valor, tamanho, peso, cor, titulo=None, alinhar=None, largura=None, corre=None):
         """Um texto. Com `titulo` é um campo que o operador preenche; sem ele, é texto fixo."""
         extra = {"x": x, "y": y, "text": valor, "fontFamily": FONTE, "fontSize": tamanho, "fontWeight": peso, "color": cor}
         if titulo:
@@ -59,11 +60,18 @@ class Cena:
             extra["align"] = alinhar
         if largura:
             extra["maxWidth"] = largura
+        if corre:
+            extra["marquee"] = corre  # píxeis por segundo; precisa da largura máxima, que é a janela por onde o texto passa
         return self._no("text", nome, extra)
 
     def animar(self, entrada, saida=None, duracao=0.4):
         self.entrada = (entrada, duracao)
         self.saida = (saida or entrada, duracao)
+
+    def repetir(self, duracao, pistas):
+        """O ciclo da cena: `pistas` é uma lista de (nó, propriedade, [(t, valor), ...]). A primeira e a última chave de cada pista têm
+        de ter o mesmo valor, senão o ciclo dá um salto quando recomeça."""
+        self.ciclo = (duracao, [{"node": no, "property": prop, "keys": [{"t": t, "v": v} for t, v in teclas]} for no, prop, teclas in pistas])
 
     # --- Animação elemento a elemento -------------------------------------------------------------------------
     # Cada elemento entra e sai por si, com o seu atraso: é o que dá o efeito de cascata. Tipos:
@@ -153,6 +161,8 @@ class Cena:
                          {"in": self._segmento(self.entrada[0], self.entrada[1], True),
                           "out": self._segmento(self.saida[0], self.saida[1], False)}),
         }
+        if self.ciclo:
+            cena["segments"]["loop"] = {"duration": self.ciclo[0], "tracks": self.ciclo[1]}
         ficha = {"category": self.categoria, "description": self.descricao, "order": self.ordem}
         for nome, conteudo in (("scene.json", cena), ("preset.json", ficha)):
             (pasta / nome).write_text(json.dumps(conteudo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -691,6 +701,52 @@ def titulos_animados():
     for i in range(4):
         c.entra(marcas[i], "fade", 0.5 + i * 0.15, 0.2)
         c.entra(textos[i], "da-esquerda", 0.5 + i * 0.15, 0.3, distancia=60)
+    c.espelhar()
+    yield c
+
+    c = Cena("rodape-deslizante", "Rodapé deslizante", TITULOS, "Rótulo, hora e uma faixa de manchetes que corre sem parar da direita para a esquerda.", 220)
+    rotulo_caixa = c.rect("Bloco do rótulo", 120, 900, 240, 90, "#D7263D")
+    rotulo = c.texto("Rótulo", 240, 922, "ÚLTIMA HORA", 30, 800, "#FFFFFF", "Rótulo", "center", 220)
+    barra = c.rect("Barra", 360, 900, 1200, 90, "#FFFFFF", None, 0.96)
+    texto = ("Escreva aqui as manchetes, uma a seguir à outra, separadas por um sinal  +++  e o texto corre sozinho  +++  "
+             "a velocidade acerta-se na propriedade «Rolar»")
+    noticia = c.texto("Manchetes", 390, 918, texto, 38, 700, "#14181F", "Manchetes", None, 1140, corre=140)
+    hora_caixa = c.rect("Bloco da hora", 1560, 900, 240, 90, "#14181F")
+    hora = c.texto("Hora", 1680, 918, "21:30", 40, 800, "#FFFFFF", "Hora", "center", 200)
+    c.entra(rotulo_caixa, "revela-direita", 0, 0.3)
+    c.entra(rotulo, "fade", 0.15, 0.25)
+    c.entra(barra, "revela-direita", 0.2, 0.45)
+    c.entra(noticia, "revela-direita", 0.5, 0.5)
+    c.entra([hora_caixa, hora], "da-direita", 0.4, 0.35, passo=0.04, distancia=120)
+    c.espelhar()
+    yield c
+
+    c = Cena("redes-em-rotacao", "Redes em rotação", TITULOS, "Uma pílula em baixo que muda sozinha de rede de quatro em quatro segundos: três redes, cada uma com o seu utilizador.", 230)
+    fundo = c.rect("Pílula", 150, 900, 560, 90, "#101626", 45, 0.96)
+    ciclo = 12.0
+    redes = (("INSTAGRAM", "o_seu_utilizador", "#1D9BF0"), ("TIKTOK", "o_seu_utilizador", "#E4572E"), ("YOUTUBE", "o_seu_canal", "#7C5CFF"))
+    grupos, pistas = [], []
+    for i, (rede, utilizador, cor) in enumerate(redes):
+        circulo = c.elipse("Círculo %d" % (i + 1), 150, 900, 90, 90, cor)
+        arroba = c.texto("Arroba %d" % (i + 1), 195, 918, "@", 48, 800, "#FFFFFF", None, "center", 70)
+        nome = c.texto("Rede %d" % (i + 1), 262, 910, rede, 20, 700, "#9AA3B5", "Rede %d" % (i + 1), None, 420)
+        user = c.texto("Utilizador %d" % (i + 1), 262, 934, utilizador, 34, 700, "#FFFFFF", "Utilizador %d" % (i + 1), None, 420)
+        grupos.append((circulo, arroba, nome, user))
+        # Cada rede está à vista 4 s: 3,6 s paradas e 0,4 s a trocar com a vizinha. Primeira e última chave iguais: o ciclo fecha sem salto.
+        inicio, fim = i * 4.0, (i + 1) * 4.0
+        teclas = [(0.0, 1 if i == 0 else 0)]
+        if i == 0:
+            teclas += [(fim - 0.4, 1), (fim, 0), (ciclo - 0.4, 0), (ciclo, 1)]
+        else:
+            teclas += [(inicio - 0.4, 0), (inicio, 1), (fim - 0.4, 1), (fim, 0)]
+            if fim < ciclo:
+                teclas.append((ciclo, 0))
+        for no in grupos[-1]:
+            pistas.append((no, "opacity", teclas))
+    c.repetir(ciclo, pistas)
+    c.entra(fundo, "revela-direita", 0, 0.45)
+    for grupo in grupos:
+        c.entra(grupo, "fade", 0.2, 0.3)
     c.espelhar()
     yield c
 

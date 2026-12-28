@@ -68,7 +68,7 @@ O que isto implica:
 | Várias camadas em simultâneo (mosca, ticker, oráculo, stinger) | Sim | 20 camadas |
 | Update/Replace inteligente (back-to-back) | Não | Hoje o update troca o texto sem animação |
 
-**No Smart CG Pro nativo (versão 0.9.1)**: a composição é na placa gráfica,
+**No Smart CG Pro nativo (versão 0.10.0)**: a composição é na placa gráfica,
 com 20 camadas; o texto tem anti-aliasing e kerning do DirectWrite, e
 aperta-se para caber numa largura máxima (auto-squeeze, sem quebra de linha).
 Sombras, contornos e máscaras ainda não existem; o vídeo com alfa (HAP e sequências PNG, TGA e TIFF; ProRes e DNxHR importam-se para HAP) está feito, sem áudio: ver [`VIDEO.md`](VIDEO.md).

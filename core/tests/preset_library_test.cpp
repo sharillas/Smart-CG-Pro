@@ -178,3 +178,38 @@ TEST_CASE("nos presets da biblioteca a entrada acaba em repouso e a saída come�
     }
   }
 }
+
+TEST_CASE("nos presets da biblioteca o ciclo fecha sem salto e o texto que corre tem janela") {
+  PresetLibrary library(BIBLIOTECA_DIR, fs::path(BIBLIOTECA_DIR) / "nao-existe");
+  int withLoop = 0, withMarquee = 0;
+  for (const auto& preset : library.list()) {
+    CAPTURE(preset.id);
+    const Scene scene = parseScene(library.read(preset.id));
+    if (!scene.loop.tracks.empty()) {
+      withLoop++;
+      CHECK(scene.loop.duration > 0);
+      for (const TrackBinding& binding : scene.loop.tracks) {
+        CAPTURE(binding.node);
+        const auto& keys = binding.track.keys();
+        REQUIRE(keys.size() >= 2);
+        CHECK(keys.front().t == doctest::Approx(0));
+        CHECK(keys.back().t == doctest::Approx(scene.loop.duration));       // a pista cobre o ciclo todo
+        CHECK(keys.front().v == doctest::Approx(keys.back().v));            // e acaba onde começou
+      }
+      // Dois ciclos seguidos dão a mesma pose no mesmo ponto da volta.
+      for (const Node& node : scene.nodes)
+        for (double t : {0.0, 1.3, 5.7, 9.9}) {
+          const Pose a = poseOf(scene, node.id, SegmentKind::Hold, 0, t), b = poseOf(scene, node.id, SegmentKind::Hold, 0, t + scene.loop.duration);
+          CHECK(a.opacity == doctest::Approx(b.opacity)); CHECK(a.offsetX == doctest::Approx(b.offsetX)); CHECK(a.offsetY == doctest::Approx(b.offsetY));
+        }
+    }
+    for (const Node& node : scene.nodes)
+      if (node.marquee > 0) {
+        withMarquee++;
+        CHECK(node.kind == NodeKind::Text);
+        CHECK(node.maxWidth > 0);
+      }
+  }
+  CHECK(withLoop >= 1);
+  CHECK(withMarquee >= 1);
+}

@@ -77,10 +77,14 @@ entrar é o primeiro a sair. Todos os campos são editáveis.
 | Rodapé de notícias | Rótulo, manchete numa só linha e a hora, numa barra a toda a largura em baixo. | Rótulo, Manchete, Hora |
 | Redes em linha | Três pílulas lado a lado em baixo, cada uma com uma rede e um utilizador; abrem uma a seguir à outra. | Rede e Utilizador, por pílula (1 a 3) |
 | Pontos de conversa | Quadro à esquerda com um título e quatro pontos que entram um a um. | Título, Ponto 1 a 4 |
+| Rodapé deslizante | Rótulo, hora e uma faixa de manchetes que corre sem parar da direita para a esquerda. | Rótulo, Manchetes, Hora |
+| Redes em rotação | Uma pílula em baixo que muda sozinha de rede de quatro em quatro segundos: três redes, cada uma com o seu utilizador. | Rede e Utilizador, por rede (1 a 3) |
 
 **A contagem decrescente não tem relógio.** Os blocos mostram o que os campos dizem: o operador escreve os valores, ou
 ligam-se a uma fonte de dados com `{{fonte.caminho}}` (um ficheiro ou endereço que se atualiza, ver [`FONTES.md`](FONTES.md)).
-Do mesmo modo, o texto do rodapé não corre: uma cena tem uma entrada e uma saída, sem animação em ciclo.
+O texto do «Rodapé de notícias» também não corre; para uma faixa que corre, há o «Rodapé deslizante» (texto que corre,
+`marquee`) e, para uma pílula que vai trocando de rede sozinha, as «Redes em rotação» (animação em ciclo, `segments.loop`):
+ver [`CENAS.md`](CENAS.md).
 
 Os textos de exemplo são genéricos (CASA, VISITANTE, "Nome do local"): trocam-se pelos campos, no Operar.
 

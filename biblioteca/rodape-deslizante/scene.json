@@ -1,0 +1,415 @@
+{
+  "format": "smartcg.scene",
+  "version": 1,
+  "id": "rodape-deslizante",
+  "name": "Rodapé deslizante",
+  "width": 1920,
+  "height": 1080,
+  "defaultLayer": 10,
+  "fields": [
+    {
+      "id": "f0",
+      "title": "Rótulo",
+      "type": "text",
+      "default": "ÚLTIMA HORA"
+    },
+    {
+      "id": "f1",
+      "title": "Manchetes",
+      "type": "text",
+      "default": "Escreva aqui as manchetes, uma a seguir à outra, separadas por um sinal  +++  e o texto corre sozinho  +++  a velocidade acerta-se na propriedade «Rolar»"
+    },
+    {
+      "id": "f2",
+      "title": "Hora",
+      "type": "text",
+      "default": "21:30"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n0",
+      "kind": "rect",
+      "name": "Bloco do rótulo",
+      "x": 120,
+      "y": 900,
+      "width": 240,
+      "height": 90,
+      "fill": "#D7263D"
+    },
+    {
+      "id": "n1",
+      "kind": "text",
+      "name": "Rótulo",
+      "x": 240,
+      "y": 922,
+      "text": "ÚLTIMA HORA",
+      "fontFamily": "Segoe UI",
+      "fontSize": 30,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "field": "f0",
+      "align": "center",
+      "maxWidth": 220
+    },
+    {
+      "id": "n2",
+      "kind": "rect",
+      "name": "Barra",
+      "x": 360,
+      "y": 900,
+      "width": 1200,
+      "height": 90,
+      "fill": "#FFFFFF",
+      "opacity": 0.96
+    },
+    {
+      "id": "n3",
+      "kind": "text",
+      "name": "Manchetes",
+      "x": 390,
+      "y": 918,
+      "text": "Escreva aqui as manchetes, uma a seguir à outra, separadas por um sinal  +++  e o texto corre sozinho  +++  a velocidade acerta-se na propriedade «Rolar»",
+      "fontFamily": "Segoe UI",
+      "fontSize": 38,
+      "fontWeight": 700,
+      "color": "#14181F",
+      "field": "f1",
+      "maxWidth": 1140,
+      "marquee": 140
+    },
+    {
+      "id": "n4",
+      "kind": "rect",
+      "name": "Bloco da hora",
+      "x": 1560,
+      "y": 900,
+      "width": 240,
+      "height": 90,
+      "fill": "#14181F"
+    },
+    {
+      "id": "n5",
+      "kind": "text",
+      "name": "Hora",
+      "x": 1680,
+      "y": 918,
+      "text": "21:30",
+      "fontFamily": "Segoe UI",
+      "fontSize": 40,
+      "fontWeight": 800,
+      "color": "#FFFFFF",
+      "field": "f2",
+      "align": "center",
+      "maxWidth": 200
+    }
+  ],
+  "segments": {
+    "in": {
+      "duration": 1.0,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.3,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.15,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.2,
+              "v": 1
+            },
+            {
+              "t": 0.65,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.5,
+              "v": 1
+            },
+            {
+              "t": 1.0,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.4,
+              "v": 0
+            },
+            {
+              "t": 0.75,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 120
+            },
+            {
+              "t": 0.4,
+              "v": 120
+            },
+            {
+              "t": 0.75,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n5",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.44,
+              "v": 0
+            },
+            {
+              "t": 0.79,
+              "v": 1,
+              "ease": "easeOut"
+            }
+          ]
+        },
+        {
+          "node": "n5",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 120
+            },
+            {
+              "t": 0.44,
+              "v": 120
+            },
+            {
+              "t": 0.79,
+              "v": 0,
+              "ease": "easeOut"
+            }
+          ]
+        }
+      ]
+    },
+    "out": {
+      "duration": 0.72,
+      "tracks": [
+        {
+          "node": "n0",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.42,
+              "v": 0
+            },
+            {
+              "t": 0.72,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n1",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.36,
+              "v": 1
+            },
+            {
+              "t": 0.66,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n2",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.21,
+              "v": 0
+            },
+            {
+              "t": 0.51,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n3",
+          "property": "clipRight",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.3,
+              "v": 1,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.15,
+              "v": 1
+            },
+            {
+              "t": 0.45,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n4",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.15,
+              "v": 0
+            },
+            {
+              "t": 0.45,
+              "v": 120,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n5",
+          "property": "opacity",
+          "keys": [
+            {
+              "t": 0,
+              "v": 1
+            },
+            {
+              "t": 0.126,
+              "v": 1
+            },
+            {
+              "t": 0.426,
+              "v": 0,
+              "ease": "easeIn"
+            }
+          ]
+        },
+        {
+          "node": "n5",
+          "property": "offsetX",
+          "keys": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 0.126,
+              "v": 0
+            },
+            {
+              "t": 0.426,
+              "v": 120,
+              "ease": "easeIn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
