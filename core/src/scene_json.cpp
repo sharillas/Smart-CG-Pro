@@ -151,6 +151,9 @@ Node parseNode(const json& j, const std::string& prefix, const std::set<std::str
   else if (align == "right") node.align = TextAlign::Right;
   else fail(prefix + "align", "tem de ser \"left\", \"center\" ou \"right\"");
   node.maxWidth = number(j, "maxWidth", prefix, 0, 0, far);
+  node.marquee = number(j, "marquee", prefix, 0, 0, 5000);
+  if (node.marquee > 0 && node.kind != NodeKind::Text) fail(prefix + "marquee", "só um texto pode correr");
+  if (node.marquee > 0 && node.maxWidth <= 0) fail(prefix + "marquee", "um texto só corre dentro de uma janela: falta o maxWidth");
   return node;
 }
 
@@ -327,6 +330,13 @@ Scene parseScene(std::string_view input) {
     if (!segments->is_object()) fail("segments", "tem de ser um objeto");
     scene.in = parseSegment(*segments, "in", nodeIds);
     scene.out = parseSegment(*segments, "out", nodeIds);
+    scene.loop = parseSegment(*segments, "loop", nodeIds);
+    if (!scene.loop.tracks.empty()) {
+      if (scene.loop.duration <= 0) fail("segments.loop.duration", "o ciclo precisa de uma duração maior que 0");
+      for (const TrackBinding& binding : scene.loop.tracks)
+        if (binding.track.keys().back().t > scene.loop.duration)
+          fail("segments.loop.tracks", "as chaves do ciclo não podem passar da duração (" + std::to_string(scene.loop.duration) + " s)");
+    }
   }
   return scene;
 }
@@ -379,12 +389,14 @@ std::string serializeScene(const Scene& scene) {
         j["color"] = colorText(n.color);
         j["align"] = n.align == TextAlign::Left ? "left" : n.align == TextAlign::Center ? "center" : "right";
         if (n.maxWidth > 0) j["maxWidth"] = n.maxWidth;
+        if (n.marquee > 0) j["marquee"] = n.marquee;
         break;
     }
     nodes.push_back(std::move(j));
   }
   root["nodes"] = std::move(nodes);
   root["segments"] = {{"in", segmentJson(scene.in)}, {"out", segmentJson(scene.out)}};
+  if (scene.loop.duration > 0 || !scene.loop.tracks.empty()) root["segments"]["loop"] = segmentJson(scene.loop);
   return root.dump(2);
 }
 

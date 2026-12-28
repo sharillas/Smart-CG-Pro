@@ -55,6 +55,9 @@ struct Node {
   Color color{1, 1, 1, 1};
   TextAlign align = TextAlign::Left;
   double maxWidth = 0;  // se o texto for mais largo aperta-se na horizontal até caber; 0: sem limite
+  // Com maxWidth, o texto corre dentro dessa janela, da direita para a esquerda, a esta velocidade (píxeis da cena por
+  // segundo) e sem se apertar; 0: parado. Só conta num texto com maxWidth.
+  double marquee = 0;
 };
 
 // Os recortes são a fração (0 a 1) do nó escondida desse lado: animá-los "revela" o nó.
@@ -82,6 +85,7 @@ struct Scene {
   std::vector<Field> fields;
   std::vector<Node> nodes;
   Segment in, out;
+  Segment loop;  // o ciclo: repete-se de `duration` em `duration` segundos enquanto o grafismo está no ar (entrada, permanência e saída)
 };
 
 using FieldValues = std::map<std::string, std::string>;

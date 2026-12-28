@@ -1,13 +1,13 @@
 #include <smartcg/core/pose.h>
 
 #include <algorithm>
+#include <cmath>
 
 namespace smartcg {
 
-Pose poseOf(const Scene& scene, std::string_view nodeId, SegmentKind kind, double t) {
-  Pose pose;
-  if (kind == SegmentKind::Hold) return pose;
-  const Segment& segment = kind == SegmentKind::In ? scene.in : scene.out;
+namespace {
+
+void apply(Pose& pose, const Segment& segment, std::string_view nodeId, double t) {
   for (const TrackBinding& binding : segment.tracks) {
     if (binding.track.empty()) continue;
     if (binding.node != "*" && binding.node != nodeId) continue;
@@ -39,7 +39,30 @@ Pose poseOf(const Scene& scene, std::string_view nodeId, SegmentKind kind, doubl
         break;
     }
   }
+}
+
+}  // namespace
+
+Pose poseOf(const Scene& scene, std::string_view nodeId, SegmentKind kind, double t) {
+  Pose pose;
+  if (kind == SegmentKind::Hold) return pose;
+  apply(pose, kind == SegmentKind::In ? scene.in : scene.out, nodeId, t);
   return pose;
+}
+
+Pose poseOf(const Scene& scene, std::string_view nodeId, SegmentKind kind, double t, double age) {
+  Pose pose = poseOf(scene, nodeId, kind, t);
+  const double period = scene.loop.duration;
+  if (period > 0 && !scene.loop.tracks.empty()) apply(pose, scene.loop, nodeId, std::fmod(std::max(age, 0.0), period));
+  return pose;
+}
+
+double marqueeCycle(const Node& node, double textWidth) { return std::max(textWidth, node.maxWidth) + kMarqueeGap; }
+
+double marqueeShift(const Node& node, double textWidth, double age) {
+  if (node.marquee <= 0 || node.maxWidth <= 0) return 0;
+  const double shift = -std::fmod(std::max(age, 0.0) * node.marquee, marqueeCycle(node, textWidth));
+  return shift == 0 ? 0.0 : shift;  // sem -0
 }
 
 std::string textOf(const Node& node, const FieldValues& fields) {

@@ -124,3 +124,38 @@ TEST_CASE("o elemento video também é validado") {
   CHECK(error(R"({"id":"v","kind":"video","file":"a.mov","audio":"C:/som.wav"})").find("audio") != std::string::npos);
   CHECK(error(R"({"id":"v","kind":"video","file":"a.mov"})").empty());
 }
+
+TEST_CASE("o ciclo (segments.loop) e o texto que corre (marquee) lêem-se e guardam-se") {
+  const Scene scene = parseScene(sceneWith(R"("nodes":[{"id":"t","kind":"text","text":"x","maxWidth":800,"marquee":120},{"id":"r","kind":"rect"}],
+    "segments":{"loop":{"duration":8,"tracks":[{"node":"r","property":"opacity","keys":[{"t":0,"v":1},{"t":8,"v":1}]}]}})"));
+  CHECK(scene.nodes[0].marquee == 120);
+  CHECK(scene.nodes[1].marquee == 0);
+  CHECK(scene.loop.duration == 8);
+  CHECK(scene.loop.tracks.size() == 1);
+  CHECK(scene.in.tracks.empty());
+  const Scene again = parseScene(serializeScene(scene));
+  CHECK(again.nodes[0].marquee == 120);
+  CHECK(again.loop.duration == 8);
+  CHECK(again.loop.tracks.size() == 1);
+  // Uma cena sem nada disto não escreve nem uma coisa nem outra.
+  const std::string plain = serializeScene(parseScene(sceneWithNodes(R"({"id":"t","kind":"text","text":"x"})")));
+  CHECK(plain.find("loop") == std::string::npos);
+  CHECK(plain.find("marquee") == std::string::npos);
+}
+
+TEST_CASE("o ciclo e o texto que corre também são validados") {
+  const auto error = [](const std::string& fragment) -> std::string {
+    try { parseScene(sceneWith(fragment)); } catch (const SceneError& e) { return e.what(); }
+    return "";
+  };
+  const std::string text = R"("nodes":[{"id":"t","kind":"text","text":"x","maxWidth":800,"marquee":100}])";
+  CHECK(error(text).empty());
+  CHECK(error(R"("nodes":[{"id":"t","kind":"text","text":"x","marquee":100}])").find("maxWidth") != std::string::npos);  // sem janela não há por onde correr
+  CHECK(error(R"("nodes":[{"id":"r","kind":"rect","maxWidth":800,"marquee":100}])").find("marquee") != std::string::npos);   // só texto
+  CHECK(error(R"("nodes":[{"id":"t","kind":"text","text":"x","maxWidth":800,"marquee":-5}])").find("marquee") != std::string::npos);
+  const std::string track = R"({"node":"*","property":"opacity","keys":[{"t":0,"v":1},{"t":5,"v":1}]})";
+  CHECK(error(R"("nodes":[],"segments":{"loop":{"duration":0,"tracks":[)" + track + "]}}").find("loop") != std::string::npos);   // pistas sem duração
+  CHECK(error(R"("nodes":[],"segments":{"loop":{"duration":3,"tracks":[)" + track + "]}}").find("loop") != std::string::npos);   // chaves além da duração
+  CHECK(error(R"("nodes":[],"segments":{"loop":{"duration":5,"tracks":[)" + track + "]}}").empty());
+  CHECK(error(R"("nodes":[],"segments":{"loop":{"duration":0,"tracks":[]}})").empty());                                          // sem ciclo é válido
+}
